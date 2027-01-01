@@ -136,6 +136,18 @@ class Seite:
         time.sleep(warten)
 
 
+def knopf(muster):
+    """Tippt oben auf einen Knopf eines Systemfensters."""
+    shell('uiautomator dump /sdcard/u.xml')
+    x = shell('cat /sdcard/u.xml')
+    m = re.search(muster + r'[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+    if m:
+        a = [int(v) for v in m.groups()[-4:]]
+        shell(f'input -d 0 tap {(a[0] + a[2]) // 2} {(a[1] + a[3]) // 2}')
+        time.sleep(1.5)
+    return bool(m)
+
+
 def protokoll():
     return root(f'cat "$(find /data/data/{APP} /data/media/0 -name protokoll.txt 2>/dev/null | head -1)" 2>/dev/null')
 
@@ -175,14 +187,7 @@ def ablauf():
     unten.tipp('[data-a=ask]', 3)
     sag('Erlaubnisseite', vorn())
     foto('erlaubnis')
-    shell('uiautomator dump /sdcard/u.xml')
-    x = shell('cat /sdcard/u.xml')
-    (AUS / 'erlaubnis.xml').write_text(x)
-    m = re.search(r'class="android.widget.Switch"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x) or re.search(r'text="(?:Zulassen|Allow|ALLOW)[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
-    if m:
-        a = [int(v) for v in m.groups()[-4:]]
-        shell(f'input -d 0 tap {(a[0] + a[2]) // 2} {(a[1] + a[3]) // 2}')
-        time.sleep(1.5)
+    knopf('class="android.widget.Switch"')
     shell('input -d 0 keyevent BACK')
     time.sleep(2)
     if not pruefe('Zugriff auf alle Dateien lässt sich einschalten', unten.js('Native.canRead()'), vorn()):
@@ -206,6 +211,8 @@ def ablauf():
     # Steam-Seite der Laufzeit
     unten.tipp('text=Bei Steam anmelden', 8)
     warte(lambda: unten.js("S.phase==='laufzeit'"), 20)
+    if 'GrantPermissions' in vorn():
+        pruefe('Frage nach Benachrichtigungen lässt sich beantworten', knopf('text="(?:Allow|ALLOW)"'))
     foto('steam', (unten,))
     pruefe('Steam-Anmeldung öffnet sich, Menü bleibt unten', vorn() == 'Laufzeit' and unten.js('S.phase') == 'laufzeit', vorn() + ' ' + str(unten.js('S.phase')))
     unten.tipp('text=Fertig', 3)
