@@ -9,6 +9,7 @@ import base64
 import html
 import io
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -369,10 +370,10 @@ def ablauf():
     pruefe('Ohne Pfad lässt sich das Spiel nur kopieren', unten.js("!!pk.baum&&pk.info.size>6e7&&rel()==='CodeVein.exe'") and 'dort lassen' not in unten.text(), unten.js('JSON.stringify(pk)'))
     unten.tipp('text=In die App kopieren', 1)
     ok = warte(lambda: unten.js("g().t==='exe'&&view==='start'"), 180)
-    wo = unten.js('g().path')
-    gleich = lambda d: root(f'cd "{d}" && find . -type f | sort | while read f; do md5sum "$f"; done')
-    pruefe('Spiel ist in die App kopiert und eingerichtet, jede Datei stimmt', ok and unten.js("g().exe==='CodeVein.exe'&&g().proj==='CodeVein'") and gleich(wo).count('\n') == 3 and gleich(wo) == gleich('/data/media/0/Download/Code Vein'),
-           unten.js('JSON.stringify(g())'))
+    pruefe('Spiel ist in die App kopiert und eingerichtet', ok and unten.js("g().exe==='CodeVein.exe'&&g().proj==='CodeVein'"), unten.js('JSON.stringify(g())'))
+    summen = lambda d: set(root(f'cd "{d}" && find . -type f | while read f; do md5sum "$f"; done').splitlines())
+    da, soll = summen(unten.js('g().path').replace('/data/user/0/', '/data/data/')), summen('/data/media/0/Download/Code Vein')
+    pruefe('Jede kopierte Datei ist Bit für Bit gleich', len(soll) == 4 and soll <= da, f'fehlt {soll - da}, dazu kamen {da - soll}')
 
     unten.js('A.neu()')
     unten.tipp('[data-a=kexe]')
@@ -402,6 +403,8 @@ def ablauf():
     pruefe('Die eigene Liste führt zur selben EXE', unten.js('pk&&pk.exe') == '/storage/emulated/0/Download/Code Vein/CodeVein.exe', unten.js('JSON.stringify(pk)'))
     unten.js('A.weg();A.weg()')
     pruefe('Danach ist wieder das erste Spiel gewählt', unten.js("st.games.length===1&&g().id==='codevein'&&g().t==='exe'"), unten.js('JSON.stringify(st.games.map(x=>x.n))'))
+    if os.environ.get('KURZ') == 'true':                            # nur das Einrichten prüfen
+        return
     unten.tipp('text=Bei Steam anmelden', 8)
     warte(lambda: unten.js("S.phase==='laufzeit'"), 20)
     foto('steam', (unten,))

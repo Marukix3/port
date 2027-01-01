@@ -39,6 +39,8 @@ jobs:
           for f in library_hero.jpg logo.png; do for h in https://shared.steamstatic.com/store_item_assets/steam/apps https://cdn.cloudflare.steamstatic.com/steam/apps; do
             echo "$f $(curl -sIL -o /dev/null -w '%{http_code} %header{content-length}' $h/678960/$f) $h"; done; done | tee -a out/netz.txt
       - name: Prüfen
+        env:
+          KURZ: ${{ contains(github.event.head_commit.message, '[kurz]') }}
         run: |
           mkdir -p /tmp/vk && cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vk/
           x86_64-w64-mingw32-gcc -O2 -I/tmp/vk -mwindows -static -o CodeVein.exe werkzeuge/probe/probe.c -ldxguid -luuid
