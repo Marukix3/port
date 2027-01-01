@@ -168,6 +168,8 @@ def ablauf():
     shell('mkdir -p "/sdcard/Download/Code Vein/CodeVein/Content/Paks" "/sdcard/Download/Code Vein/CodeVein/Binaries/Win64"')
     adb('push', 'CodeVein.exe', '/sdcard/Download/Code Vein/CodeVein.exe')
     shell('head -c 60000000 /dev/urandom > "/sdcard/Download/Code Vein/CodeVein/Content/Paks/pakchunk0-WindowsNoEditor.pak"')
+    # Der zweite Bildschirm ist hier ein Fenster über dem ersten. Androids Frage nach Benachrichtigungen nimmt verdeckt keine Berührung an.
+    shell(f'pm grant {APP} android.permission.POST_NOTIFICATIONS; pm set-permission-flags {APP} android.permission.POST_NOTIFICATIONS user-set')
     shell('logcat -G 16M; logcat -c')
 
     symbol()
@@ -211,8 +213,6 @@ def ablauf():
     # Steam-Seite der Laufzeit
     unten.tipp('text=Bei Steam anmelden', 8)
     warte(lambda: unten.js("S.phase==='laufzeit'"), 20)
-    if 'GrantPermissions' in vorn():
-        pruefe('Frage nach Benachrichtigungen lässt sich beantworten', knopf('text="(?:Allow|ALLOW)"'))
     foto('steam', (unten,))
     pruefe('Steam-Anmeldung öffnet sich, Menü bleibt unten', vorn() == 'Laufzeit' and unten.js('S.phase') == 'laufzeit', vorn() + ' ' + str(unten.js('S.phase')))
     unten.tipp('text=Fertig', 3)
