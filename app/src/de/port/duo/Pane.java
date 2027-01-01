@@ -9,9 +9,6 @@ import android.content.IntentFilter;
 import android.content.MutableContextWrapper;
 import android.net.Uri;
 import android.os.BatteryManager;
-import android.os.Build;
-import android.os.Environment;
-import android.provider.Settings;
 import android.util.Log;
 import android.view.ViewGroup;
 import android.webkit.ConsoleMessage;
@@ -124,75 +121,35 @@ final class Pane {
             catch (Throwable e) { Log.w(Second.TAG, "Steam", e); return "{}"; }
         }
 
-        // Zugriff auf Dateien
-        @JavascriptInterface public boolean canRead() {
-            return Build.VERSION.SDK_INT >= 30 ? Environment.isExternalStorageManager()
-                : c.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED;
-        }
-        @JavascriptInterface public void askRead() {
-            ui(new Runnable() { @Override public void run() {
-                Activity a = Second.owner();
-                if (a == null) return;
-                if (Build.VERSION.SDK_INT >= 30) Second.away("Dort ist die Einstellung von Android offen. Schalte den Zugriff auf alle Dateien ein und geh dann zurück.");
-                if (Build.VERSION.SDK_INT < 30) { a.requestPermissions(new String[] { android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE }, 1); return; }
-                try { a.startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + c.getPackageName()))); }
-                catch (RuntimeException e) { a.startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
-            } });
-        }
-        @JavascriptInterface public String list(String path) { try { return Files.list(c, path).toString(); } catch (Exception e) { return "{}"; } }
-        @JavascriptInterface public boolean allowed(String path) { return Files.game(c, new File(path)); }
-
-        /** Größe, freier Platz, Unreal-Projekt und ob das Spiel Steam braucht. */
-        @JavascriptInterface public void look(final String path) {
-            new Thread(new Runnable() { @Override public void run() {
-                try {
-                    File f = new File(path);
-                    js("looked(" + new JSONObject().put("path", path).put("size", Files.size(f)).put("free", Engine.home().getUsableSpace())
-                        .put("proj", Unreal.project(f)).put("drm", Files.steam(f, 7)) + ")");
-                } catch (Throwable e) { say(e); }
-            } }, "duo-ansehen").start();
-        }
-
-        /** Öffnet Androids Dateiauswahl für eine EXE oder einen ganzen Ordner. Das Ergebnis holt sich die Seite mit picked ab. */
-        @JavascriptInterface public void pick(final boolean folder) {
-            ui(new Runnable() { @Override public void run() {
-                Activity a = Second.owner();
-                if (a == null) return;
-                Second.away(Pick.hint(folder));
-                a.startActivity(new Intent(a, Pick.class).putExtra("ordner", folder));
-            } });
-        }
+        // Spielordner
+        /** Apps wie GameHub Lite, aus denen sich ein Spiel übernehmen lässt. */
+        @JavascriptInterface public String apps() { try { return Folder.apps(c).toString(); } catch (Exception e) { Log.w(Second.TAG, "Apps", e); return "[]"; } }
+        /** Öffnet die Ordnerauswahl von Android. Was gewählt wurde, holt sich die Seite mit picked ab. */
+        @JavascriptInterface public void pick(final String app, final String name) { ui(new Runnable() { @Override public void run() { Pick.open(app, name); } }); }
+        @JavascriptInterface public String picked() { return Pick.take(); }
+        @JavascriptInterface public void choose(int i) { Pick.choose(i); }
         /** Schließt, was die App oben von Android geöffnet hat. */
         @JavascriptInterface public void front() { ui(new Runnable() { @Override public void run() { Second.front(); } }); }
         /** Warum die App beim letzten Mal unerwartet endete. Jeden Grund nennt sie nur einmal. */
         @JavascriptInterface public String crash() { try { return Crash.last(c); } catch (RuntimeException e) { Log.w(Second.TAG, "Absturz", e); return ""; } }
-        @JavascriptInterface public String picked() { return Pick.take(); }
-        /** Was unter einem eingetippten Pfad liegt: dir, exe oder nichts. */
-        @JavascriptInterface public String find(String path) {
-            File f = new File(path);
-            String k = !Files.known(c, f) ? "" : f.isDirectory() ? "dir" : Files.exe(f) ? "exe" : "";
-            return k.isEmpty() ? "{}" : "{\"" + k + "\":" + JSONObject.quote(f.getPath()) + "}";
-        }
 
-        /** Meldet den Ordner an, auf Wunsch nach dem Kopieren in die App. */
-        @JavascriptInterface public void add(String path, boolean copy) { add(path, null, copy); }
-        /** Ein Ordner aus Androids Dateiauswahl, zu dem es keinen lesbaren Pfad gibt. Der lässt sich nur kopieren. */
-        @JavascriptInterface public void addTree(String uri) { add(null, Uri.parse(uri), true); }
-        private void add(final String path, final Uri tree, final boolean copy) {
-            new Thread(new Runnable() { @Override public void run() {
+        /** Übernimmt das gewählte Spiel: in die App kopiert oder dort, wo es liegt. */
+        @JavascriptInterface public void take(final boolean copy) {
+            final Folder f = Pick.folder;
+            final Folder.Game g = Pick.game;
+            final Runnable go = new Runnable() { @Override public void run() { new Thread(new Runnable() { @Override public void run() {
                 try {
-                    File dir = path == null ? null : new File(path);
-                    if (dir != null && (!Files.game(c, dir) || !dir.isDirectory())) throw new Engine.Say("Dieser Ordner geht nicht. Leg das Spiel in einen eigenen Ordner.");
-                    if (copy) dir = Files.copyIn(dir, tree == null ? null : new Files.Tree(c, tree), Engine.home(), new Files.Progress() {
+                    File dir = copy ? f.copy(g, new Folder.Progress() {
                         @Override public void at(long done, long total, String file) { js("copying(" + done + "," + total + "," + JSONObject.quote(file) + ")"); }
-                    });
+                    }) : f.path(g);
+                    Pick.forget(c);
                     String id = Engine.register(dir.getPath()).getAppId();
                     js("added(" + new JSONObject().put("path", dir.getPath()).put("app", id).put("proj", Unreal.project(dir)) + ")");
                 } catch (Throwable e) { say(e); js("added(null)"); }
-                if (tree != null) try { c.getContentResolver().releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (RuntimeException e) { Log.w(Second.TAG, "Zugriff zurückgeben", e); }
-            } }, "duo-hinzufügen").start();
+            } }, "duo-übernehmen").start(); } };
+            ui(new Runnable() { @Override public void run() { if (copy) go.run(); else Pick.allow(go); } });
         }
-        @JavascriptInterface public void stopCopy() { Files.stop = true; }
+        @JavascriptInterface public void stopCopy() { Folder.stop = true; }
 
         // Starten und steuern
         @JavascriptInterface public void play(final String game) {
@@ -228,10 +185,13 @@ final class Pane {
 
         /** Schreibt den Bericht. Das Auslesen des Spiels dauert ein paar Sekunden. */
         @JavascriptInterface public void report() {
-            new Thread(new Runnable() { @Override public void run() {
+            allowed(new Runnable() { @Override public void run() { new Thread(new Runnable() { @Override public void run() {
                 try { js("reported(" + JSONObject.quote(Report.write(c).getName()) + ")"); } catch (Throwable e) { say(e); js("reported('')"); }
-            } }, "duo-bericht").start();
+            } }, "duo-bericht").start(); } });
         }
+
+        /** Berichte und Sicherungen landen in Dokumente, dafür fragt Android einmal um Erlaubnis. */
+        private static void allowed(final Runnable r) { ui(new Runnable() { @Override public void run() { Pick.allow(r); } }); }
 
         // Spielstände
         private File saves(JSONObject g) throws Exception {
@@ -239,16 +199,16 @@ final class Pane {
             if (k == null) throw new Engine.Say("Starte das Spiel zuerst einmal.");
             return Unreal.saves(k, g.getString("proj"));
         }
-        @JavascriptInterface public String backups(String game) { try { return Files.backupList(new JSONObject(game).getString("proj")).toString(); } catch (Exception e) { return "[]"; } }
+        @JavascriptInterface public String backups(String game) { try { return Saves.backupList(new JSONObject(game).getString("proj")).toString(); } catch (Exception e) { return "[]"; } }
         @JavascriptInterface public void backup(final String game) {
-            Engine.work.execute(new Runnable() { @Override public void run() {
-                try { JSONObject g = new JSONObject(game); File f = Files.backup(saves(g), g.getString("proj"), ""); js("backedUp(" + JSONObject.quote(f.getName()) + ")"); }
+            allowed(new Runnable() { @Override public void run() { Engine.work.execute(new Runnable() { @Override public void run() {
+                try { JSONObject g = new JSONObject(game); File f = Saves.backup(saves(g), g.getString("proj"), ""); js("backedUp(" + JSONObject.quote(f.getName()) + ")"); }
                 catch (Throwable e) { say(e); }
-            } });
+            } }); } });
         }
         @JavascriptInterface public void restore(final String game, final String name) {
             Engine.work.execute(new Runnable() { @Override public void run() {
-                try { JSONObject g = new JSONObject(game); Files.restore(saves(g), g.getString("proj"), name); js("restored()"); }
+                try { JSONObject g = new JSONObject(game); Saves.restore(saves(g), g.getString("proj"), name); js("restored()"); }
                 catch (Throwable e) { say(e); }
             } });
         }

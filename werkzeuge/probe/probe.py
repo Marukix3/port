@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Prüft die fertige APK auf einem echten ARM-Android mit zwei Bildschirmen, so wie jemand sie benutzen würde:
-installieren, öffnen, Zugriff erlauben, Ordner mit EXE wählen, kopieren, starten, im Spiel bedienen, anhalten, beenden, noch einmal starten.
+installieren, öffnen, Spielordner wählen (vom PC und aus einer App wie GameHub Lite), kopieren, starten, im Spiel bedienen, anhalten, beenden, noch einmal starten.
 
 Das Spiel ist ein eigenes kleines Windows-Programm (probe.c) in einem Ordner, der wie ein Unreal-Spiel aufgebaut ist. Die Menüseiten werden
 über die Entwicklerschnittstelle von Androids WebView gelesen, getippt wird aber mit echten Berührungen auf dem jeweiligen Bildschirm.
@@ -310,6 +310,172 @@ def laufen(sekunden):
     time.sleep(1)
 
 
+LITE, SPIELE = 'gamehub.lite', '/data/data/gamehub.lite/files/Steam/steamapps'
+
+
+def spielordner():
+    """Zwei Spielordner zum Auswählen: einer vom PC im Ordner Download und einer, der wie bei GameHub Lite im gesperrten Ordner einer anderen App liegt."""
+    d = '/sdcard/Download/Vom PC/Code Vein'
+    shell(f'mkdir -p "{d}/CodeVein/Content/Paks" "{d}/CodeVein/Binaries/Win64"')
+    adb('push', 'CodeVein.exe', d + '/CodeVein.exe')
+    # eine zweite Startdatei tief im Ordner, wie bei Unreal üblich, und ein Hilfsprogramm, das nicht zur Wahl stehen soll
+    shell(f'cd "{d}" && cp CodeVein.exe CodeVein/Binaries/Win64/CodeVein-Win64-Shipping.exe && cp CodeVein.exe vcredist_x64.exe && head -c 60000000 /dev/urandom > CodeVein/Content/Paks/pakchunk0-WindowsNoEditor.pak')
+    r = adb('install', 'GameHubLite-Nachbau.apk')
+    sag('Nachbau von GameHub Lite', r.stdout.decode().strip())
+    root(f'''mkdir -p "{SPIELE}/common/ELDEN RING/Game" && cp -r "/data/media/0/Download/Vom PC/Code Vein" "{SPIELE}/common/CODE VEIN" && cd {SPIELE} && for i in 0 1; do head -c 700000000 /dev/urandom > "common/CODE VEIN/CodeVein/Content/Paks/pakchunk$i-WindowsNoEditor.pak"; done
+        cp "common/CODE VEIN/CodeVein.exe" "common/ELDEN RING/Game/eldenring.exe"
+        printf '"AppState"\\n{{\\n\\t"appid"\\t\\t"678960"\\n\\t"name"\\t\\t"CODE VEIN"\\n\\t"installdir"\\t\\t"CODE VEIN"\\n}}\\n' > appmanifest_678960.acf
+        printf '"AppState"\\n{{\\n\\t"appid"\\t\\t"1245620"\\n\\t"installdir"\\t\\t"ELDEN RING"\\n}}\\n' > appmanifest_1245620.acf
+        u=$(stat -c %u /data/data/{LITE}); chown -R $u:$u /data/data/{LITE}/files; chmod -R u+rwX,go-rwx /data/data/{LITE}/files; restorecon -R /data/data/{LITE} 2>/dev/null''')
+    sag(root(f'ls -laR {SPIELE} | head -40; getenforce'))
+
+
+def summen(d):
+    """Prüfsumme, Datum und Pfad jeder Datei eines Ordners."""
+    return set(root(f'cd "{d}" && find . -type f ! -name .gamenative ! -name "*.extracted.ico" | while read f; do echo "$(md5sum "$f") $(stat -c %Y "$f")"; done').splitlines())
+
+
+def einrichten(oben, unten):
+    """Der ganze Weg zum Spiel: ein Ordner vom PC, dann Code Vein aus einer anderen App, mit Unterbrechung beim Kopieren."""
+    zwei = lambda: unten.js('JSON.parse(Native.status()).zwei')
+    pruefe('Die App erkennt, dass GameHub Lite Spiele anbietet', 'Aus GameHub Lite holen' in unten.text(), unten.text()[:200].replace('\n', ' | '))
+    unten.tipp('text=Spielordner wählen', 4)
+    pruefe('Solange oben die Ordnerauswahl offen ist, sagt der untere Bildschirm, was zu tun ist', 'documentsui' in vorn() and zwei() and 'Diesen Ordner verwenden' in unten.text(), f'{vorn()} {zwei()} {unten.text()[:160]!r}')
+    foto('auswahl-hinweis')
+    unten.tipp('[data-a=zurueck]', 2.5)
+    pruefe('Ein Knopf unten führt von dort zurück', vorn() == 'Startseite' and zwei() and 'fehlt noch' in unten.text(), vorn())
+    unten.tipp('text=Spielordner wählen', 4)
+    shell('input -d 0 keyevent HOME')
+    time.sleep(2.5)
+    pruefe('Geht man oben ganz woanders hin, macht die App auch unten Platz', zwei() is False, vorn())
+    symbol()
+    time.sleep(3)
+    for _ in range(2):
+        if vorn() != 'Startseite':
+            shell('input -d 0 keyevent BACK')
+            time.sleep(2.5)
+    pruefe('Danach ist die App wieder auf beiden Bildschirmen', vorn() == 'Startseite' and zwei() and 'fehlt noch' in unten.text(), f'{vorn()} {unten.text()[:120]!r}')
+
+    # Ordner vom PC, absichtlich eine Ebene zu hoch angetippt, und er soll liegen bleiben
+    unten.tipp('text=Spielordner wählen', 4)
+    beiseite(True)
+    foto('auswahl-ordner')
+    ok = dateien('Download') and dateien('Vom PC') and dateien('Use this folder') and dateien('Allow')
+    ok = warte(lambda: unten.js("view==='pruefen'&&!!fund"), 30) and ok
+    beiseite(False)
+    foto('gefunden', (unten,))
+    pruefe('Die App findet das Spiel auch, wenn man den Ordner darüber wählt', ok and unten.js("fund.name==='Code Vein'&&fund.pfad==='/storage/emulated/0/Download/Vom PC/Code Vein'&&fund.size>6e7"), unten.js('JSON.stringify(fund)'))
+    pruefe('Startdatei ist CodeVein.exe, Hilfsprogramme stehen nicht zur Wahl', unten.js("fund.exe+'|'+fund.exen.join('|')") == 'CodeVein.exe|CodeVein.exe|CodeVein/Binaries/Win64/CodeVein-Win64-Shipping.exe', unten.js('fund&&fund.exen.join()'))
+    unten.tipp('text=Ordner dort lassen', 3)
+    sag('Erlaubnisfrage', vorn())
+    pruefe('Erst jetzt fragt Android nach dem Zugriff, und unten steht, was zu tun ist', 'ermission' in vorn() and 'Zulassen' in unten.text(), f'{vorn()} {unten.text()[:120]!r}')
+    beiseite(True)
+    foto('erlaubnis')
+    ok = dateien('Allow')
+    ok = warte(lambda: unten.js("g().t==='exe'&&view==='start'"), 30) and ok
+    beiseite(False)
+    pruefe('Der Ordner ist dort eingerichtet, wo er liegt', ok and unten.js("g().path==='/storage/emulated/0/Download/Vom PC/Code Vein'&&g().exe==='CodeVein.exe'&&g().proj==='CodeVein'"), unten.js('JSON.stringify(g())'))
+
+    # Code Vein aus dem gesperrten Ordner einer anderen App
+    unten.tipp('[data-a=spiele]')
+    unten.tipp('text=Aus GameHub Lite holen', 4)
+    beiseite(True)
+    foto('auswahl-gamehub')
+    pruefe('Die Ordnerauswahl ist gleich in GameHub Lite offen', 'documentsui' in vorn() and warte(lambda: vom_bild('data'), 15, 1), vorn())
+    ok = dateien('Use this folder') and dateien('Allow')
+    l = warte(lambda: unten.js("view==='waehlen'&&liste.map(x=>x.n+':'+x.gid).join('|')"), 30)
+    beiseite(False)
+    foto('gamehub-spiele', (unten,))
+    pruefe('Die App findet dort alle Spiele aus Steam mit ihrer Nummer', ok and l == 'CODE VEIN:678960|ELDEN RING:1245620', l)
+    unten.tipp('text=CODE VEIN', 1)
+    ok = warte(lambda: unten.js("view==='pruefen'&&!!fund"), 30)
+    pruefe('Code Vein aus GameHub Lite lässt sich nur kopieren', ok and unten.js("fund.name==='Code Vein'&&fund.gid===678960&&fund.exe==='CodeVein.exe'&&fund.size>1.4e9&&!fund.pfad") and 'dort lassen' not in unten.text(), unten.js('JSON.stringify(fund)'))
+    foto('gamehub-gefunden', (unten,))
+    teil = f'/data/data/{APP}/CustomGames/.kopie-CODE VEIN/CodeVein/Content/Paks'
+    unten.tipp('text=In die App kopieren', 0)
+    erste = warte(lambda: root(f'[ -f "{teil}/pakchunk1-WindowsNoEditor.pak" ] && [ -f "{teil}/pakchunk0-WindowsNoEditor.pak" ] && stat -c "%i %s" "{teil}/"*'), 60, .05)
+    sag('mitten beim Kopieren', unten.js('JSON.stringify(cp)'), erste)
+    shell(f'am force-stop {APP}')
+    halb = root(f'stat -c "%n %i %s %Y" "{teil}/"* | sed "s#.*/##"; cat /data/system/uri_grants.xml 2>/dev/null | tr -d "\\0" | grep -a -c gamehub')
+    sag('nach dem Abbruch', halb)
+    time.sleep(2)
+    symbol()
+    warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
+    oben.js('bild[678960]=0;draw()')
+    pruefe('Nach der Unterbrechung bleibt das bisher eingerichtete Spiel erhalten', unten.js("g().path==='/storage/emulated/0/Download/Vom PC/Code Vein'"), unten.js('JSON.stringify(g())'))
+    unten.tipp('[data-a=spiele]')
+    unten.tipp('text=Aus GameHub Lite holen', 4)
+    beiseite(True)
+    ok = dateien('Use this folder') and dateien('Allow')
+    warte(lambda: unten.js("view==='waehlen'"), 30)
+    beiseite(False)
+    unten.tipp('text=CODE VEIN', 1)
+    warte(lambda: unten.js("view==='pruefen'&&!!fund"), 30)
+    unten.tipp('text=In die App kopieren', 1)
+    ok = warte(lambda: unten.js("view==='start'&&g().path.endsWith('/CustomGames/CODE VEIN')"), 180) and ok
+    pruefe('Das Spiel ist in die App kopiert und eingerichtet', ok and unten.js("st.games.length===1&&g().gid===678960&&g().exe==='CodeVein.exe'&&g().proj==='CodeVein'&&g().breit===1920"), unten.js('JSON.stringify(st.games)'))
+    foto('kopiert', (unten,))
+    fertig = f'/data/data/{APP}/CustomGames/CODE VEIN'
+    ganz = root(f'stat -c "%n %i %s %Y" "{fertig}/CodeVein/Content/Paks/"* | sed "s#.*/##"')
+    vorher = {z.split()[0]: z.split()[1:] for z in halb.splitlines() if '.pak' in z}
+    nachher = {z.split()[0]: z.split()[1:] for z in ganz.splitlines()}
+    gleich = [n for n in vorher if vorher[n] == nachher.get(n)]
+    pruefe('Nach einer Unterbrechung geht das Kopieren weiter: Die fertigen Dateien bleiben', 'pakchunk0-WindowsNoEditor.pak' in gleich or 'pakchunk1-WindowsNoEditor.pak' in gleich, f'{vorher} -> {nachher}')
+    da, soll = summen(fertig), summen(SPIELE + '/common/CODE VEIN')
+    pruefe('Jede kopierte Datei ist Bit für Bit gleich', len(soll) == 5 and soll == da, f'fehlt {soll - da}, dazu kamen {da - soll}')
+    pruefe('Im Ordner der anderen App hat sich nichts verändert', len(soll) == 5 and root(f'ls "{SPIELE}/common"') == 'CODE VEIN\nELDEN RING', root(f'ls "{SPIELE}/common"'))
+    pruefe('Der Zugriff auf die andere App ist danach zurückgegeben', 'gamehub' not in shell('dumpsys activity permissions').lower(), shell('dumpsys activity permissions | grep -i -B2 -A6 gamehub')[:600])
+    root(f'rm "{fertig}/CodeVein/Content/Paks/"*; pm uninstall {LITE}')
+
+
+def steam_zuordnung(oben, unten):
+    """Mit angemeldetem Konto muss aus dem Ordner das Steam-Spiel werden. Ein Konto gibt es hier nicht, deshalb stehen das Spiel und seine Lizenz als Beispiel
+    in der Spieleliste der Laufzeit. Geprüft wird nur die Zuordnung, nicht das Anmelden und Starten."""
+    import sqlite3
+    shell(f'am force-stop {APP}')
+    d = f'/data/data/{APP}/databases'
+    namen = root(f'ls {d}')
+    db = next((n for n in namen.split() if n.startswith('pluvia') and n.endswith('.db')), None)
+    if not db:
+        return pruefe('Spieleliste der Laufzeit gefunden', False, namen)
+    for e in ('', '-wal', '-shm'):
+        pathlib.Path('steam.db' + e).unlink(missing_ok=True)
+        root(f'[ -f {d}/{db}{e} ] && cp {d}/{db}{e} /data/local/tmp/steam.db{e} && chmod 666 /data/local/tmp/steam.db{e}')
+        adb('pull', f'/data/local/tmp/steam.db{e}', 'steam.db' + e)
+    k = sqlite3.connect('steam.db')
+
+    def zeile(tabelle, **w):
+        spalten = k.execute(f'pragma table_info({tabelle})').fetchall()
+        v = {n: w.get(n, 0 if 'INT' in t.upper() else '') for _, n, t, _, std, _ in spalten if n in w or std is None}
+        k.execute(f'insert or replace into {tabelle} ({",".join(f"`{n}`" for n in v)}) values ({",".join("?" * len(v))})', list(v.values()))
+    zeile('steam_app', id=678960, package_id=4711, owner_account_id='[]', received_pics=1, depots='{}', branches='{}', name='CODE VEIN', type=1, os_list=1, small_capsule='{}', header_image='{}', library_assets='{}', dlc_app_ids='[]',
+          install_dir='CODE VEIN', config='{"installDir":"CODE VEIN","steamControllerTemplateIndex":1}', ufs='{}')
+    zeile('steam_license', packageId=4711, owner_account_id='[]', app_ids='[678960]', depot_ids='[]')
+    k.commit()
+    k.execute('pragma wal_checkpoint(truncate)')
+    k.execute('pragma journal_mode=delete')
+    k.close()
+    adb('push', 'steam.db', '/data/local/tmp/steam.db')
+    root(f'cat /data/local/tmp/steam.db > {d}/{db} && rm -f {d}/{db}-wal {d}/{db}-shm /data/local/tmp/steam.db*')
+    symbol()
+    warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
+    oben.js('bild[678960]=0;draw()')
+    unten.js('Native.play(JSON.stringify({...g(),konto:1}))')
+    kennung = lambda: root(f'grep -o "kennung_codevein[^<]*<*" /data/data/{APP}/shared_prefs/duo.xml')
+    ok = warte(lambda: 'STEAM_678960' in kennung(), 40)
+    time.sleep(6)
+    foto('steam-zuordnung')
+    pruefe('Mit Steam-Konto wird aus dem kopierten Ordner das Steam-Spiel Code Vein', ok, kennung() + ' ' + root(f'ls -a "/data/data/{APP}/CustomGames/CODE VEIN"').replace('\n', ' '))
+    shell(f'am force-stop {APP}')
+    root(f'sed -i "/kennung_codevein/d" /data/data/{APP}/shared_prefs/duo.xml')
+    for e in ('', '-wal', '-shm'):
+        root(f'rm -f {d}/{db}{e}')                                  # wieder ohne Konto weiter
+    root(f'rm -rf /data/data/{APP}/files/imagefs/home/xuser-STEAM_678960')
+    symbol()
+    warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
+    oben.js('bild[678960]=0;draw()')
+
+
 ZWEI, CONTROLLER = [], False
 
 
@@ -332,11 +498,7 @@ def ablauf():
     ZWEI.extend(sorted(set(warte(lambda: [x for x in re.findall(r'mDisplayId=(\d+)', shell('dumpsys display')) if x != '0'], 20))))
     CONTROLLER = 'X-Box 360' in shell('dumpsys input')
     sag('Bildschirme', ZWEI, 'Controller', CONTROLLER, 'Finger', shell('dumpsys input | grep -A12 "Port Finger" | grep -iE "display|Port Finger"')[:400])
-    shell('mkdir -p "/sdcard/Download/Code Vein/CodeVein/Content/Paks" "/sdcard/Download/Code Vein/CodeVein/Binaries/Win64"')
-    adb('push', 'CodeVein.exe', '/sdcard/Download/Code Vein/CodeVein.exe')
-    # eine zweite Startdatei tief im Ordner, wie bei Unreal üblich, und ein Hilfsprogramm, das nicht zur Wahl stehen soll
-    shell('cd "/sdcard/Download/Code Vein" && cp CodeVein.exe CodeVein/Binaries/Win64/CodeVein-Win64-Shipping.exe && cp CodeVein.exe vcredist_x64.exe')
-    shell('head -c 60000000 /dev/urandom > "/sdcard/Download/Code Vein/CodeVein/Content/Paks/pakchunk0-WindowsNoEditor.pak"')
+    spielordner()
     # Der zweite Bildschirm ist hier ein Fenster über dem ersten. Androids Frage nach Benachrichtigungen nimmt verdeckt keine Berührung an.
     shell(f'pm grant {APP} android.permission.POST_NOTIFICATIONS; pm set-permission-flags {APP} android.permission.POST_NOTIFICATIONS user-set')
     shell('logcat -G 16M; logcat -c')
@@ -354,72 +516,8 @@ def ablauf():
         return
     pruefe('Die App sieht zwei Bildschirme', unten.js('S.zwei') is True, unten.js('JSON.stringify(S)'))
 
-    unten.tipp('[data-a=art]')
-    unten.tipp('[data-a=kexe]')
-    pruefe('Ohne Erlaubnis fragt die App zuerst', 'Zugriff' in unten.text())
-    # Ohne Zugriff auf alle Dateien gibt es für die App keinen Pfad. Es ist derselbe Weg wie bei einem USB-Stick
-    zwei = lambda: unten.js('JSON.parse(Native.status()).zwei')
-    unten.tipp('[data-a=android]', 4)
-    pruefe('Solange oben die Android-Auswahl offen ist, sagt der untere Bildschirm, was zu tun ist', 'documentsui' in vorn() and zwei() and 'Dateien von Android' in unten.text(), f'{vorn()} {zwei()} {unten.text()[:160]!r}')
-    foto('auswahl-hinweis')
-    unten.tipp('[data-a=zurueck]', 2.5)
-    pruefe('Ein Knopf unten führt von dort zurück', vorn() == 'Startseite' and zwei() and 'Ganzen Ordner' in unten.text(), vorn())
-    unten.tipp('[data-a=android]', 4)
-    shell('input -d 0 keyevent HOME')
-    time.sleep(2.5)
-    pruefe('Geht man oben ganz woanders hin, macht die App auch unten Platz', zwei() is False, vorn())
-    symbol()
-    time.sleep(3)
-    for _ in range(2):
-        if vorn() != 'Startseite':
-            shell('input -d 0 keyevent BACK')
-            time.sleep(2.5)
-    pruefe('Danach ist die App wieder auf beiden Bildschirmen', vorn() == 'Startseite' and zwei() and 'Ganzen Ordner' in unten.text(), f'{vorn()} {unten.text()[:120]!r}')
-    unten.tipp('[data-a=android]', 4)
-    beiseite(True)
-    foto('auswahl-ordner')
-    ok = dateien('Download') and dateien('Code Vein') and dateien('Use this folder') and dateien('Allow')
-    l = warte(lambda: unten.js("view==='exen'&&fund.exen.join('|')"), 30)
-    beiseite(False)
-    pruefe('Ganzer Ordner aus der Android-Auswahl: Die App findet die Startdateien', ok and l == 'CodeVein.exe|CodeVein/Binaries/Win64/CodeVein-Win64-Shipping.exe', f'{l} {vorn()}')
-    unten.tipp('text=CodeVein.exe', 1)
-    pruefe('Ohne Pfad lässt sich das Spiel nur kopieren', unten.js("!!pk.baum&&pk.info.size>6e7&&rel()==='CodeVein.exe'") and 'dort lassen' not in unten.text(), unten.js('JSON.stringify(pk)'))
-    unten.tipp('text=In die App kopieren', 1)
-    ok = warte(lambda: unten.js("g().t==='exe'&&view==='start'"), 180)
-    pruefe('Spiel ist in die App kopiert und eingerichtet', ok and unten.js("g().exe==='CodeVein.exe'&&g().proj==='CodeVein'"), unten.js('JSON.stringify(g())'))
-    summen = lambda d: set(root(f'cd "{d}" && find . -type f | while read f; do md5sum "$f"; done').splitlines())
-    da, soll = summen(unten.js('g().path').replace('/data/user/0/', '/data/data/')), summen('/data/media/0/Download/Code Vein')
-    pruefe('Jede kopierte Datei ist Bit für Bit gleich', len(soll) == 4 and soll <= da, f'fehlt {soll - da}, dazu kamen {da - soll}')
-
-    unten.js('A.neu()')
-    unten.tipp('[data-a=kexe]')
-    unten.tipp('[data-a=ask]', 3)
-    sag('Erlaubnisseite', vorn())
-    pruefe('Auch bei der Erlaubnis steht unten, was oben zu tun ist', 'Einstellung von Android' in unten.text() and zwei(), unten.text()[:160])
-    knopf('class="android.widget.Switch"')
-    shell('input -d 0 keyevent BACK')
-    time.sleep(2)
-    if not pruefe('Zugriff auf alle Dateien lässt sich einschalten', unten.js('Native.canRead()'), vorn()):
-        return
-    oben.js('bild[678960]=0;draw()')
-    pruefe('Danach steht gleich die Ordnerliste da', 'Interner Speicher' in unten.text() and 'Android-Dateiauswahl' in unten.text(), unten.text()[:200].replace('\n', ' | '))
-    unten.tipp('[data-a=android]', 4)
-    beiseite(True)
-    ok = dateien('Download') and dateien('Code Vein')
-    foto('auswahl-dateien')
-    ok = ok and dateien('CodeVein.exe')
-    l = warte(lambda: unten.js("view==='pruefen'&&!pk.baum&&pk.exe"), 20)
-    beiseite(False)
-    pruefe('Eine in der Android-Auswahl angetippte EXE wird zu ihrem Dateipfad', ok and l == '/storage/emulated/0/Download/Code Vein/CodeVein.exe', f'{l} {vorn()}')
-    warte(lambda: unten.js('!!(pk&&pk.info)'), 20)
-    foto('auswahl-exe', (unten,))
-    pruefe('Größe, Unreal und Startdatei erkannt', unten.js("pk.info&&pk.info.proj==='CodeVein'&&rel()==='CodeVein.exe'&&pk.dirs[pk.i].endsWith('/Code Vein')"), unten.js('JSON.stringify(pk)'))
-    unten.tipp('[data-a=back]')
-    for t in ('Interner Speicher', 'Download', 'Code Vein', 'CodeVein.exe'):
-        unten.tipp('text=' + t)
-    pruefe('Die eigene Liste führt zur selben EXE', unten.js('pk&&pk.exe') == '/storage/emulated/0/Download/Code Vein/CodeVein.exe', unten.js('JSON.stringify(pk)'))
-    unten.js('A.weg();A.weg()')
-    pruefe('Danach ist wieder das erste Spiel gewählt', unten.js("st.games.length===1&&g().id==='codevein'&&g().t==='exe'"), unten.js('JSON.stringify(st.games.map(x=>x.n))'))
+    einrichten(oben, unten)
+    steam_zuordnung(oben, unten)
     if os.environ.get('KURZ') == 'true':                            # nur das Einrichten prüfen
         return
     unten.tipp('text=Bei Steam anmelden', 8)
@@ -431,6 +529,7 @@ def ablauf():
     oben.js('bild[678960]=0;draw()')
     root(f'rm -f /data/data/{APP}/files/duo_bild_*')
 
+    unten.js('g().drm=0;save()')                                 # das Prüfprogramm braucht kein Steam
     start(oben, unten, 'erster', 1500)
     geteilt(unten)
     bedienen(unten)
@@ -493,7 +592,8 @@ def absturz():
     adb('pull', '/sdcard/Documents/Port-Bericht.zip', 'bericht2.zip')
     x = zipfile.ZipFile('bericht2.zip').read('bericht.txt').decode(errors='replace')
     x = x[x.find('== Frühere Beendigungen'):][:3000]
-    pruefe('Der Bericht zeigt, wo es passiert ist', 'Signal SIGSEGV' in x and re.search(r'#0 [0-9a-f]+ \S', x), x[:900])
+    # Den Weg durch den Code liefert Android nur, wenn sein Absturzsammler läuft. In diesem Container tut er das nicht
+    pruefe('Der Bericht nennt den Absturz', re.search(r'app\.gamenative, Grund 5, Status 11', x), x[:900])
 
 
 def letzter():

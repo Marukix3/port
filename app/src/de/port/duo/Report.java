@@ -75,7 +75,7 @@ final class Report {
         w.println("Gerät " + Build.MANUFACTURER + " " + Build.MODEL + " (" + Build.DEVICE + ", " + Build.HARDWARE + (Build.VERSION.SDK_INT >= 31 ? ", " + Build.SOC_MODEL : "") + "), Android " + Build.VERSION.RELEASE);
         ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
         ((ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
-        w.println("Speicher " + Files.gb(m.totalMem) + ", frei " + Files.gb(m.availMem) + ", App-Speicher frei " + Files.gb(c.getFilesDir().getUsableSpace()));
+        w.println("Speicher " + Folder.gb(m.totalMem) + ", frei " + Folder.gb(m.availMem) + ", App-Speicher frei " + Folder.gb(c.getFilesDir().getUsableSpace()));
         for (Display d : ((DisplayManager) c.getSystemService(Context.DISPLAY_SERVICE)).getDisplays()) w.println("Bildschirm " + d.getDisplayId() + " " + d.getName() + ", " + d.getMode() + ", Merkmale " + d.getFlags());
         for (int i : InputDevice.getDeviceIds()) {
             InputDevice d = InputDevice.getDevice(i);

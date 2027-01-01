@@ -56,19 +56,25 @@ final class Engine {
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("duo", 0); }
 
-    /** Einmalig: Werbung und Vorschläge der Laufzeit aus, Steam-Ordner als Steam-Spiele erkennen, ihr eigenes Zweitbild aus. */
+    private static boolean ready;
+    /** Beim Öffnen der App. Einmalig: Werbung und Vorschläge der Laufzeit aus, Steam-Ordner als Steam-Spiele erkennen, ihr eigenes Zweitbild aus. */
     static void first(Context c) {
+        if (ready) return;
+        ready = true;
         app = c.getApplicationContext();
-        if (prefs(app).getInt("setup", 0) >= 1) return;
+        Pick.forget(app);
         work.execute(new Runnable() { @Override public void run() {
             try {
-                PrefManager m = PrefManager.INSTANCE;
-                m.setImportCustomGameAsSteamGame(true);
-                m.setExternalDisplayInputMode("off");
-                m.setExternalDisplaySwap(false);
-                m.setBootScreenRecommendationsEnabled(false);
-                m.setShowRecommendations(false);
-                prefs(app).edit().putInt("setup", 1).apply();
+                if (prefs(app).getInt("setup", 0) < 1) {
+                    PrefManager m = PrefManager.INSTANCE;
+                    m.setImportCustomGameAsSteamGame(true);
+                    m.setExternalDisplayInputMode("off");
+                    m.setExternalDisplaySwap(false);
+                    m.setBootScreenRecommendationsEnabled(false);
+                    m.setShowRecommendations(false);
+                    prefs(app).edit().putInt("setup", 1).apply();
+                }
+                Folder.tidy(home());
             } catch (Throwable e) { Log.w(Second.TAG, "Voreinstellungen", e); }
         } });
     }
@@ -180,15 +186,37 @@ final class Engine {
         } });
     }
 
+    /** Das Spiel, das auch ohne erkanntes Steam-Konto starten soll. */
+    private static String anyway = "";
+    /**
+     * Gehört der Spielordner zu einem Steam-Spiel des angemeldeten Kontos? Die Laufzeit erkennt das am Ordnernamen, aber nur, solange ihr Steam-Dienst
+     * läuft. Der startet sonst erst mit ihrer eigenen Oberfläche.
+     */
+    private static boolean owned(String path) {
+        if (SteamService.Companion.getInstance$app_legacyRelease() == null) app.startForegroundService(new Intent(app, SteamService.class));
+        for (int i = 0; i < 40; i++) {
+            List<SteamApp> l = SteamService.Companion.findSteamAppWithInstallDir(new File(path).getName());
+            if (l != null && l.size() == 1 && SteamService.Companion.isAppLicensed(l.get(0).getPackageId())) return true;
+            SystemClock.sleep(250);
+        }
+        return false;
+    }
+
     private static String prepare(JSONObject g) throws Exception {
-        String id;
+        String id, me = g.optString("id");
         if ("exe".equals(g.optString("t"))) {
-            if (!new File(g.getString("path")).isDirectory()) throw new Say("Der Spielordner ist nicht mehr da. Richte das Spiel neu ein.");
-            id = register(g.getString("path")).getAppId();
+            String path = g.getString("path");
+            if (!new File(path).isDirectory()) throw new Say("Der Spielordner ist nicht mehr da. Wähle ihn neu aus.");
+            if (g.optInt("gid") > 0 && g.optInt("konto") > 0 && !owned(path) && !me.equals(anyway)) {
+                anyway = me;
+                throw new Say("Steam kennt dieses Spiel noch nicht. Öffne kurz die Steam-Bibliothek, bis du es dort siehst. Oder tippe noch einmal auf „Starten“, um es ohne Steam zu versuchen.");
+            }
+            id = register(path).getAppId();
         } else {
             id = "STEAM_" + g.getInt("gid");
             if (!account()) throw new Say("Melde dich zuerst bei Steam an.");
         }
+        prefs(app).edit().putString("kennung_" + me, id).apply();
         Container c = ContainerUtils.INSTANCE.getOrCreateContainer(app, id);
         String exe = g.optString("exe");
         if (id.startsWith("CUSTOM") && !exe.isEmpty() && new File(g.getString("path"), exe).isFile()) c.setExecutablePath(exe);
@@ -239,7 +267,8 @@ final class Engine {
     static void library(Activity from) { from.startActivity(new Intent(from, MainActivity.class).setAction(Intent.ACTION_MAIN)); }
 
     static Container container(JSONObject g) throws Exception {
-        String id = "exe".equals(g.optString("t")) ? register(g.getString("path")).getAppId() : "STEAM_" + g.getInt("gid");
+        String id = prefs(app).getString("kennung_" + g.optString("id"), "");       // wie beim letzten Start
+        if (id.isEmpty()) id = "exe".equals(g.optString("t")) ? register(g.getString("path")).getAppId() : "STEAM_" + g.getInt("gid");
         return ContainerUtils.INSTANCE.hasContainer(app, id) ? ContainerUtils.INSTANCE.getContainer(app, id) : null;
     }
 
