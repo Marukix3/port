@@ -219,7 +219,10 @@ def knopf_am_controller(name, warten=1.2):
     """Ein echter Tastendruck am nachgebauten Controller, sonst über Androids Eingabebefehl."""
     if CONTROLLER:
         for w in (1, 0):
-            subprocess.run(['sudo', 'sh', '-c', f'echo "{name} {w}" > /tmp/pad'])
+            # ohne sudo: In /tmp darf nur der Eigentümer in die Warteschlange schreiben
+            r = subprocess.run(['sh', '-c', f'echo "{name} {w}" > /tmp/pad'], capture_output=True, timeout=10)
+            if r.returncode:
+                sag('Controller-Taste ging nicht raus', r.stderr.decode().strip())
             time.sleep(0.12)
     else:
         shell('input gamepad -d 0 keyevent ' + {'BTN_START': 'BUTTON_START', 'BTN_SELECT': 'BUTTON_SELECT', 'BTN_EAST': 'BUTTON_B', 'BTN_SOUTH': 'BUTTON_A'}[name])
