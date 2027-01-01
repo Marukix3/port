@@ -6,13 +6,14 @@ const J = (s, d) => { try { return JSON.parse(s) || d } catch (e) { return d } }
 
 // breit: Bildbreite, hoch: zusätzliche Höhe für die Anzeigen unten (0 aus, 1 normal, 2 groß, 3 von selbst), cap: höchste Bildrate, tune und scale: nur Unreal-Spiele
 const NEU = n => ({ id: 'g' + Date.now().toString(36), n, t: '', path: '', exe: '', gid: 0, proj: '', drm: 0, breit: 1280, hoch: 3, cap: 30, tune: 1, scale: 100, runs: [] });
-const CV = { ...NEU('Code Vein'), id: 'codevein', gid: 678960 };
+// Code Vein hält seine Anzeigen im 16:9-Bild fest, deshalb dort keine zusätzliche Höhe
+const CV = { ...NEU('Code Vein'), id: 'codevein', gid: 678960, hoch: 0, breit: 1920, scale: 70 };
+// Unreal-Spiele zeichnen die 3D-Welt auf Wunsch gröber als Schrift und Anzeigen. Das spart Leistung, und die Ausschnitte unten bleiben scharf
 const ART = {
-  schoen: ['Schön', '900p, 30 FPS', { breit: 1600, cap: 30, tune: 0, scale: 100 }],
-  mitte: ['Ausgewogen', '720p, 30 FPS', { breit: 1280, cap: 30, tune: 1, scale: 100 }],
-  flott: ['Flüssig', 'bis 60 FPS', { breit: 1280, cap: 60, tune: 2, scale: 70 }],
-  spar: ['Sparsam', 'kühl, leise', { breit: 960, cap: 30, tune: 2, scale: 85 }]
+  schoen: ['Schön', 'feines Bild, 30 FPS', { cap: 30, tune: 0 }, [1920, 85], 1600], mitte: ['Ausgewogen', '30 FPS', { cap: 30, tune: 1 }, [1920, 70], 1280],
+  flott: ['Flüssig', 'bis 60 FPS', { cap: 60, tune: 2 }, [1600, 55], 1280], spar: ['Sparsam', 'kühl, leise', { cap: 30, tune: 2 }, [1280, 70], 960]
 };
+const art = (k, x) => { const [, , o, u, b] = ART[k]; return { ...o, breit: x.proj ? u[0] : b, scale: x.proj ? u[1] : 100 } };
 
 let st = { games: [CV], sel: 'codevein' }, S = { phase: 'leer' }, acc = {}, role = location.hash.slice(1) || 'allein';
 let schreibt = false, view = 'start', sure = '', mehr = false, dir = '', fl = {}, pk = null, cp = null, mess = null, opad = 0, last = '', bild = {};
@@ -53,7 +54,7 @@ const V = {
     if (p === 'laufzeit') return `<div class="karte"><p>Oben ist die Steam-Seite offen. Melde dich dort an. Spiele aus deinem Konto kannst du dort auch herunterladen.</p></div><button class="go big" data-a="quit">Fertig, zurück zur Startseite</button>` + steamliste();
     if (!fertig(x)) return `<p>Kopiere den ganzen Spielordner vom PC auf das Gerät, nicht nur die EXE. Dann wählst du hier aus, wo er liegt.</p><button class="go big" data-a="art">${esc(x.n)} einrichten</button>`;
     return (brauchtSteam(x) ? `<div class="karte"><p>Dieses Spiel gehört zu Steam. Melde dich einmal mit deinem Konto an, sonst startet es wegen des Kopierschutzes wahrscheinlich nicht.</p><button data-a="lib">Bei Steam anmelden</button></div>` : '') +
-      `<button class="go big" data-a="play">Starten</button><h2>Leistung</h2><div class="seg">${Object.entries(ART).map(([k, v]) => `<button data-a="art1" data-i="${k}" aria-pressed="${Object.entries(v[2]).every(([a, b]) => x[a] === b)}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div>` +
+      `<button class="go big" data-a="play">Starten</button><h2>Leistung</h2><div class="seg">${Object.entries(ART).map(([k, v]) => `<button data-a="art1" data-i="${k}" aria-pressed="${Object.entries(art(k, x)).every(([a, b]) => x[a] === b)}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div>` +
       (mehr ? einzeln(x) : '<button data-a="mehr">Einzeln einstellen</button>') + liste(x) + (x.proj ? staende(x) : '') +
       `<h2>Spiel</h2><div class="row"><button data-a="art">Neu einrichten</button><button data-a="lib">${acc.konto ? 'Steam-Bibliothek' : 'Bei Steam anmelden'}</button><button data-a="opt">Optionen</button></div>`;
   },
@@ -62,7 +63,8 @@ const V = {
     return `<div class="werte"><div><small>FPS</small><b id="fps"></b></div><div><small>Prozessor</small><b id="cpu"></b></div><div><small>Grafik</small><b id="gpu"></b></div><div><small>Chip</small><b id="chip"></b></div></div>
       <div class="row"><button data-a="pause" style="flex:1">Anhalten</button><button data-a="mess" style="flex:1" ${mess ? 'disabled' : ''}>${mess ? 'Misst noch <span id="mrest"></span>' : '30 s messen'}</button><button data-a="ende" style="flex:1">${sure === 'ende' ? 'Wirklich?' : 'Beenden'}</button></div>
       <h2>Unterer Bildschirm</h2><div class="row"><button data-a="split" data-i="4">Ausschnitte anpassen</button><button data-a="still" aria-pressed="${!!S.still}">Oben einfrieren, wenn unten ein Menü offen ist</button></div>
-      <div class="row"><button data-a="bericht" ${schreibt ? 'disabled' : ''}>${schreibt ? 'Bericht wird geschrieben …' : 'Bericht speichern'}</button></div>
+      <p><small>Menü und Karte lassen sich mit zwei Fingern vergrößern und schieben.</small></p>
+      <h2>Bericht</h2><button data-a="bericht" ${schreibt ? 'disabled' : ''}>${schreibt ? 'Bericht wird geschrieben …' : 'Bericht speichern'}</button>
       <p><small>Der Bericht hilft, die App genauer auf dein Spiel einzustellen. Spiele kurz, tippe dann hier. Er enthält technische Angaben und ein Bild des Spiels, keine Konten und keine Spieldateien. Er liegt danach unter Dokumente/Port-Bericht.zip.</small></p>
       <h2>Tastatur und Maus</h2><div class="row"><button data-a="tasten">Tasten und Maus</button><button data-a="tippen">Text tippen</button><button data-a="waffe">Waffe wechseln</button></div>${liste(x)}`;
   },
@@ -92,7 +94,7 @@ const steamliste = () => (acc.spiele || []).length ? '<h2>Heruntergeladen</h2>' 
 const seg = (t, k, l) => `<p style="margin-bottom:2px">${t}</p><div class="seg">${l.map(([v, n]) => `<button data-a="set" data-i="${k}|${v}" aria-pressed="${g()[k] === v}">${n}</button>`).join('')}</div>`;
 const einzeln = x => seg('Auflösung', 'breit', [[960, '540p'], [1280, '720p'], [1600, '900p'], [1920, '1080p']]) + seg('Höchste Bildrate', 'cap', [[30, '30'], [40, '40'], [60, '60'], [0, 'Frei']]) +
   seg('Höheres Bild, damit Anzeigen nur unten stehen', 'hoch', [[3, 'Automatisch'], [0, 'Aus'], [1, 'Normal'], [2, 'Groß']]) +
-  (x.proj ? seg('Grafik im Spiel', 'tune', [[0, 'Original'], [1, 'Sparsam'], [2, 'Minimal']]) + seg('3D-Auflösung, Schrift bleibt scharf', 'scale', [[100, '100 %'], [85, '85 %'], [70, '70 %'], [50, '50 %']]) : '') + '<p><small>Gilt ab dem nächsten Start. Ruckelt es, senke zuerst die Grafik, dann die 3D-Auflösung.</small></p>';
+  (x.proj ? seg('Grafik im Spiel', 'tune', [[0, 'Original'], [1, 'Sparsam'], [2, 'Minimal']]) + seg('3D-Auflösung, Schrift bleibt scharf', 'scale', [[100, '100 %'], [85, '85 %'], [70, '70 %'], [55, '55 %']]) : '') + '<p><small>Gilt ab dem nächsten Start. Ruckelt es, senke zuerst die Grafik, dann die 3D-Auflösung.</small></p>';
 const liste = x => x.runs.length ? '<h2>Gemessen</h2>' + x.runs.map((r, i) => `<div class="run"><span>${esc(r.n)}</span><b>${zahl(r.f)} FPS</b><button data-a="runweg" data-i="${i}" aria-label="Messung löschen">×</button></div>`).join('') : '';
 function staende(x) { const l = J(N.backups(P(x)), []); return `<h2>Spielstände</h2><button data-a="sichern">Jetzt sichern</button>` + l.slice(0, 4).map(n => `<div class="zwei" style="margin-top:8px"><span style="align-self:center">${esc(n)}</span><button data-a="holen" data-i="${esc(n)}">${sure === n ? 'Wirklich?' : 'Zurückholen'}</button></div>`).join('') + (l.length ? '' : '<p><small>Sicherungen landen in Dokumente/Port-Spielstände.</small></p>') }
 
@@ -103,7 +105,7 @@ function draw() {
   const x = g(), key = view + x.id + S.phase, y = $('m').scrollTop, wurzel = view === 'start' || view === 'imspiel';
   $('head').innerHTML = (wurzel ? '' : '<button data-a="back" aria-label="Zurück">‹</button>') + `<h1>${esc(wurzel ? x.n : TITEL[view])}</h1>` + (view === 'start' && S.phase === 'leer' ? '<button data-a="spiele">Spiele</button>' : '');
   $('m').innerHTML = E ? `<div class="feld" id="feld"></div>` : V[view](); $('m').scrollTop = key === last ? y : 0; last = key; $('kb').hidden = !E;
-  $('nav').innerHTML = S.phase === 'spiel' && !E ? ['Items', 'Menü', 'Karte', 'Mehr'].map((n, i) => `<button data-a="split" data-i="${i}" ${i === 3 ? 'aria-current="page"' : ''}>${n}</button>`).join('') : '';
+  $('nav').innerHTML = S.phase === 'spiel' && !E ? [['Items', 0], ['Menü', 1], ['Karte', 2], ['Mehr', 3], x.gid === CV.gid ? ['Alle Items', 5] : ['', 3]].map(([n, i]) => `<button data-a="split" data-i="${i}" ${n === 'Mehr' ? 'aria-current="page"' : ''}>${n}</button>`).join('') : '';
   werte(); if (E) feld();
 }
 /** Oben steht das Artwork, das auch der Steam-Shop zeigt. Die App lädt es auf dem Gerät, mitgeliefert wird es nicht. */
@@ -153,8 +155,8 @@ function looked(o) { if (view === 'pruefen' && pk && o.path === pk.dirs[pk.i]) {
 function copying(d, t, f) { const q = n => zahl((n / 1073741824).toFixed(1)); cp = { p: Math.floor(d / t * 100), f, t: q(d) + ' von ' + q(t) + ' GB' }; if (view === 'pruefen') draw() }
 function added(o) {
   if (!pk) return; const neu = cp; cp = null; if (!o) { pk.busy = 0; return draw() }
-  const x = g(), m = o.app.match(/^STEAM_(\d+)$/); Object.assign(x, { t: 'exe', path: o.path, exe: rel(), proj: o.proj, drm: pk.info && pk.info.drm ? 1 : 0, gid: m ? +m[1] : x.gid });
-  pk = null; view = 'start'; toast(neu ? 'Fertig kopiert und eingerichtet.' : 'Eingerichtet.'); save();
+  const x = g(), m = o.app.match(/^STEAM_(\d+)$/), frisch = !x.t && x.breit === 1280 && x.scale === 100; Object.assign(x, { t: 'exe', path: o.path, exe: rel(), proj: o.proj, drm: pk.info && pk.info.drm ? 1 : 0, gid: m ? +m[1] : x.gid });
+  if (frisch) Object.assign(x, art('mitte', x)); pk = null; view = 'start'; toast(neu ? 'Fertig kopiert und eingerichtet.' : 'Eingerichtet.'); save();
 }
 function backedUp(n) { if (role !== 'oben') { toast('Gesichert: ' + n); draw() } }
 function reported(n) { schreibt = false; if (role !== 'oben') { if (n) toast('Fertig: Dokumente/' + n); draw() } }
@@ -171,7 +173,7 @@ const A = {
   pause: () => { N.pause(true); setTimeout(tick, 250) }, weiter: () => { N.pause(false); setTimeout(tick, 250) },
   ende: () => { if (sure !== 'ende') { sure = 'ende'; return draw() } sure = ''; N.quit(); toast('Das Spiel wird beendet …'); draw() },
   mess: () => { mess = { bis: Date.now() + 30000 }; N.measureStart(); draw() }, runweg: i => { g().runs.splice(i, 1); save() },
-  art1: i => { Object.assign(g(), ART[i][2]); save() }, mehr: () => { mehr = true; draw() }, set: i => { const [k, v] = i.split('|'); g()[k] = +v; save() },
+  art1: i => { Object.assign(g(), art(i, g())); save() }, mehr: () => { mehr = true; draw() }, set: i => { const [k, v] = i.split('|'); g()[k] = +v; save() },
   wahl: i => { st.sel = st.games[i].id; view = 'start'; save() }, neu: () => { const x = NEU('Neues Spiel'); st.games.push(x); st.sel = x.id; konto(); view = 'art'; save() },
   kexe: () => { dir = ''; view = 'ordner'; draw() }, ksteam: () => { konto(); view = 'steam'; draw() }, ask: () => N.askRead(), dir: i => { dir = fl.dirs[i]; draw(); $('m').scrollTop = 0 },
   exe: i => {

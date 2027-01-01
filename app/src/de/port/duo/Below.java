@@ -28,14 +28,21 @@ final class Below extends View {
     static final int ITEMS = 0, MENU = 1, MAP = 2, MORE = 3, EDIT = 4, QUICK = 5, WORLD = 6;
     private static final String[] TABS = { "Items", "Menü", "Karte", "Mehr" };
 
-    // Die drei Ausschnitte: rechts unten, rechts oben, links unten. Bei Code Vein stehen dort Gaben und Ichor, die Minikarte und Item mit Leben.
+    // Die Ausschnitte. Jedes Spiel bekommt die drei Ecken rechts unten, rechts oben und links unten. Bei Code Vein stehen dort Gaben mit Ichor, die
+    // Minikarte und das Item. Leben und Begleiter bekommen dort eigene Ausschnitte.
     private static final int SIDE = 0, MINI = 1, HAND = 2;
-    private static final String[] NAMES = { "seite", "karte", "items" }, LABELS = { "Gaben", "Karte", "Items" };
+    private static final String[] NAMES = { "seite", "karte", "items", "leben", "begleiter" }, LABELS = { "Gaben", "Karte", "Item", "Leben", "Begleiter" };
     private static final int[] WHERE = { Hud.BR, Hud.TR, Hud.BL };
-    /** Übliche Größe der Ausschnitte in einem Bild mit 1080 Zeilen. */
+    /** Übliche Größe der Ecken in einem Bild mit 1080 Zeilen. */
     private static final float[][] SIZE = { { 480, 290 }, { 310, 310 }, { 640, 300 } };
     /** Ihr Platz auf dem unteren Bildschirm, als Anteile der Fläche über der Leiste. */
     private static final RectF[] PLACE = { new RectF(.02f, .03f, .60f, .48f), new RectF(.63f, .03f, .98f, .48f), new RectF(.11f, .51f, .89f, .98f) };
+    /** Code Vein hält seine Anzeigen im 16:9-Bild immer an denselben Stellen. Gemessen in Bildern mit 1920 x 1080: links, oben, rechts, unten. */
+    private static final int[][] VEIN = { { 1355, 742, 1815, 1026 }, { 1588, 41, 1877, 332 }, { 130, 724, 286, 880 }, { 114, 886, 574, 1046 }, { 90, 552, 330, 664 } };
+    private static final RectF[] VEIN_PLACE = { new RectF(.02f, .03f, .60f, .46f), new RectF(.63f, .03f, .98f, .46f), new RectF(.065f, .51f, .415f, .957f), new RectF(.475f, .51f, .98f, .735f),
+        new RectF(.475f, .775f, .781f, .957f) };
+    /** Die Karte des Gebiets im geöffneten Menü von Code Vein. */
+    private static final int[] VEIN_AREA = { 1046, 46, 1822, 914 };
 
     int mode = ITEMS;
     /** Was die App im Spiel gerade geöffnet hat und vermutlich noch offen ist: menü, schnell, karte oder null. */
@@ -48,6 +55,7 @@ final class Below extends View {
     private int pressed = -1, beats;
     private long flash, walked;
     private volatile boolean inner;                                 // die Ränder sind leer, das Menü liegt in der Mitte
+    private Lens menu = new Lens(), map = new Lens();               // mit zwei Fingern vergrößert
     private View still;
 
     Below(Context c) {
@@ -66,11 +74,13 @@ final class Below extends View {
         opened = null;
         own = null;
         hud = new Hud();
+        menu = new Lens();
+        map = new Lens();
         try {
             JSONObject s = new JSONObject(Engine.prefs(getContext()).getString("ausschnitte_" + game, "{}"));
             if (s.length() > 0) {
-                RectF[] o = new RectF[3];
-                for (int i = 0; i < 3; i++) { JSONArray a = s.getJSONArray(NAMES[i]); o[i] = new RectF((float) a.getDouble(0), (float) a.getDouble(1), (float) a.getDouble(2), (float) a.getDouble(3)); }
+                RectF[] o = new RectF[s.length() < NAMES.length ? 3 : NAMES.length];
+                for (int i = 0; i < o.length; i++) { JSONArray a = s.getJSONArray(NAMES[i]); o[i] = new RectF((float) a.getDouble(0), (float) a.getDouble(1), (float) a.getDouble(2), (float) a.getDouble(3)); }
                 own = o;
             }
         } catch (JSONException e) { Log.w(Second.TAG, "Ausschnitte", e); }
@@ -79,14 +89,25 @@ final class Below extends View {
         if (own == null) return;
         try {
             JSONObject s = new JSONObject();
-            for (int i = 0; i < 3; i++) s.put(NAMES[i], new JSONArray().put(own[i].left).put(own[i].top).put(own[i].right).put(own[i].bottom));
+            for (int i = 0; i < own.length; i++) s.put(NAMES[i], new JSONArray().put(own[i].left).put(own[i].top).put(own[i].right).put(own[i].bottom));
             Engine.prefs(getContext()).edit().putString("ausschnitte_" + game, s.toString()).apply();
         } catch (JSONException e) { Log.w(Second.TAG, "Ausschnitte", e); }
+    }
+
+    /** Sitzen die Anzeigen dort, wo sie bei Code Vein gemessen wurden? */
+    private boolean exact() { return hud.inside && Engine.vein(); }
+    private int count() { return own != null ? own.length : exact() ? VEIN.length : WHERE.length; }
+    /** Ein Feld aus einem Bild mit 1920 x 1080 als Anteile des Spielbereichs. */
+    private static RectF field(int[] p, RectF g) {
+        RectF q = Split.scene(g);
+        return new RectF((q.left + p[0] / 1920f * q.width() - g.left) / g.width(), (q.top + p[1] / 1080f * q.height() - g.top) / g.height(),
+            (q.left + p[2] / 1920f * q.width() - g.left) / g.width(), (q.top + p[3] / 1080f * q.height() - g.top) / g.height());
     }
 
     /** Ausschnitt i als Anteile des Spielbereichs. */
     private RectF crop(int i, RectF g) {
         if (own != null) return own[i];
+        if (exact()) return field(VEIN[i], g);
         RectF q = hud.inside ? Split.scene(g) : g, r;
         float s = Math.min(q.width(), q.height()) / 1080, w = Math.min(.6f, SIZE[i][0] * s / q.width()), h = Math.min(.6f, SIZE[i][1] * s / q.height());
         r = i == MINI ? new RectF(1 - w, 0, 1, h) : i == HAND ? new RectF(0, 1 - h, w, 1) : new RectF(1 - w, 1 - h, 1, 1);
@@ -109,6 +130,7 @@ final class Below extends View {
         final Bitmap hw = s.picture();
         if (hw == null) return;
         final boolean search = mode == ITEMS || mode == MAP, walking = SystemClock.uptimeMillis() - walked < 3000;
+        if (Hud.margin(s.inPicture(s.game())) < 40) { inner = false; return; }   // im Format 16:9 gibt es keine Ränder zu untersuchen
         if (mode == EDIT || search && (own != null || beats++ % (hud.verdict == 0 ? 1 : 6) != 0)) return;
         final Hud h = hud;
         final String id = game;
@@ -120,7 +142,7 @@ final class Below extends View {
             if (search) {
                 int old = h.verdict;
                 h.see(b, g, walking);
-                if (h.verdict != old) Engine.prefs(getContext()).edit().putInt("raender_" + id, h.verdict).apply();
+                if (h.verdict != old && !(h.verdict == 1 && Engine.margins(id) == 2)) Engine.margins(id, h.verdict);   // war mehr Höhe nötig, bleibt es dabei
             } else inner = Hud.empty(b, g);
             b.recycle();
             postInvalidate();
@@ -132,7 +154,7 @@ final class Below extends View {
     private float bar() { return Math.max(52 * d, getHeight() * .1f); }
     private RectF area() { return new RectF(0, 0, getWidth(), getHeight() - bar()); }
     private RectF place(int i) {
-        RectF a = area(), p = PLACE[i];
+        RectF a = area(), p = (count() == VEIN.length ? VEIN_PLACE : PLACE)[i];
         return new RectF(p.left * a.width(), p.top * a.height(), p.right * a.width(), p.bottom * a.height());
     }
     private static RectF fit(RectF src, RectF box) {
@@ -144,8 +166,9 @@ final class Below extends View {
     }
     /** Zeigt der untere Bildschirm das Spielbild als Ganzes? Dann bewegt eine Berührung die Maus. */
     private boolean whole() { return mode == MENU || mode == QUICK || mode == WORLD; }
-    /** Der Teil des Spiels, der dann zu sehen ist. */
-    private RectF view(RectF g) { return inner && mode != EDIT ? Split.scene(g) : g; }
+    /** Der Teil des Spiels, der dann zu sehen ist. Von der Karte bei Code Vein nur das Kartenfeld, nicht das ganze Menü. */
+    private RectF view(RectF g) { return mode == WORLD && exact() ? part(g, field(VEIN_AREA, g)) : inner && mode != EDIT ? Split.scene(g) : g; }
+    private Lens lens() { return mode == WORLD ? map : menu; }
 
     @Override protected void onDraw(Canvas c) {
         Split s = Split.now;
@@ -153,20 +176,28 @@ final class Below extends View {
         if (b != null) {
             RectF g = s.game();
             if (mode == ITEMS) {
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < count(); i++) {
                     RectF src = s.inPicture(part(g, crop(i, g))), dst = fit(src, place(i));
                     c.drawBitmap(b, round(src), dst, paint);
+                    soften(c, dst);
                     if (i == HAND && SystemClock.uptimeMillis() - flash < 160) { text.setColor(0x40ffffff); c.drawRect(dst, text); postInvalidateDelayed(170); }
                 }
-                arrow(c, .055f, -1);
-                arrow(c, .945f, 1);
+                RectF it = place(HAND);
+                arrow(c, it.left / 2, it.centerY(), -1);
+                arrow(c, it.right + it.left / 2, it.centerY(), 1);
             } else if (mode == MAP) {
-                RectF src = s.inPicture(part(g, crop(MINI, g)));
-                c.drawBitmap(b, round(src), fit(src, area()), paint);
-            } else {
-                RectF src = s.inPicture(view(g)), dst = fit(src, area());
+                RectF src = s.inPicture(part(g, crop(MINI, g))), dst = fit(src, area());
                 c.drawBitmap(b, round(src), dst, paint);
-                if (mode == EDIT) edit(c, dst, g);
+                soften(c, dst);
+            } else if (mode == EDIT) {
+                RectF src = s.inPicture(g), dst = fit(src, area());
+                c.drawBitmap(b, round(src), dst, paint);
+                edit(c, dst, g);
+            } else {
+                RectF v = s.inPicture(view(g)), a = area();
+                Lens l = lens();
+                l.fit(v.width(), v.height(), a.width(), a.height());
+                c.drawBitmap(b, round(new RectF(v.left + l.sx, v.top + l.sy, v.left + l.sx + l.sw, v.top + l.sy + l.sh)), new RectF(l.dx, l.dy, l.dx + l.dw, l.dy + l.dh), paint);
             }
         } else label(c, "Warte auf das Spielbild …", getWidth() / 2f, getHeight() / 2f, 0xff8a8a8a, 17);
         bar(c);
@@ -177,18 +208,34 @@ final class Below extends View {
         text.setTextSize(size * d);
         c.drawText(s, x, y - (text.ascent() + text.descent()) / 2, text);
     }
-    private void arrow(Canvas c, float x, int dir) {
-        RectF a = area();
-        float cx = x * a.width(), cy = PLACE[HAND].centerY() * a.height(), r = 12 * d;
+    /** Blendet die Kanten eines Ausschnitts ins Schwarze aus, damit er nicht wie ein herausgeschnittener Kasten aussieht. */
+    private void soften(Canvas c, RectF r) {
+        float e = Math.min(r.width(), r.height()) * .045f;
+        if (fade == null) {
+            int[] p = new int[32], q = new int[32];
+            for (int i = 0; i < 32; i++) { float t = i / 31f; p[i] = q[31 - i] = Math.round(255 * (1 - t * t * (3 - 2 * t))) << 24; }
+            fade = new Bitmap[] { Bitmap.createBitmap(p, 32, 1, Bitmap.Config.ARGB_8888), Bitmap.createBitmap(q, 32, 1, Bitmap.Config.ARGB_8888),
+                Bitmap.createBitmap(p, 1, 32, Bitmap.Config.ARGB_8888), Bitmap.createBitmap(q, 1, 32, Bitmap.Config.ARGB_8888) };
+        }
+        // einen Bildpunkt weiter außen, sonst bleibt durch Rundung manchmal ein heller Strich stehen
+        c.drawBitmap(fade[0], null, new RectF(r.left - 1, r.top - 1, r.left + e, r.bottom + 1), paint);
+        c.drawBitmap(fade[1], null, new RectF(r.right - e, r.top - 1, r.right + 1, r.bottom + 1), paint);
+        c.drawBitmap(fade[2], null, new RectF(r.left - 1, r.top - 1, r.right + 1, r.top + e), paint);
+        c.drawBitmap(fade[3], null, new RectF(r.left - 1, r.bottom - e, r.right + 1, r.bottom + 1), paint);
+    }
+    private Bitmap[] fade;
+    private void arrow(Canvas c, float cx, float cy, int dir) {
+        float r = 12 * d;
         text.setColor(0xffbdbdbd);
         text.setStrokeWidth(3 * d);
         c.drawLine(cx - dir * r / 2, cy - r, cx + dir * r / 2, cy, text);
         c.drawLine(cx + dir * r / 2, cy, cx - dir * r / 2, cy + r, text);
     }
+    /** Das fünfte Feld wechselt mit der Seite und bleibt leer, wenn es nichts zu tun hat. So rutschen die anderen nie. */
     private String[] tabs() {
         if (mode == EDIT) return new String[] { "Fertig", "Automatisch" };
-        String more = mode == MENU ? "Zurück" : mode == MAP || mode == WORLD ? "Ganze Karte" : (mode == ITEMS || mode == QUICK) && Engine.vein() ? "Alle Items" : null;
-        return more == null ? TABS : new String[] { TABS[0], TABS[1], TABS[2], TABS[3], more };
+        String more = mode == MENU ? "Zurück" : mode == MAP || mode == WORLD ? "Ganze Karte" : (mode == ITEMS || mode == QUICK) && Engine.vein() ? "Alle Items" : "";
+        return new String[] { TABS[0], TABS[1], TABS[2], TABS[3], more };
     }
     private void bar(Canvas c) {
         String[] t = tabs();
@@ -197,7 +244,7 @@ final class Below extends View {
         c.drawRect(0, y, getWidth(), getHeight(), text);
         for (int i = 0; i < t.length; i++) {
             boolean on = mode != EDIT && (i == mode || i == 4 && (mode == QUICK || mode == WORLD));
-            if (i == pressed) { text.setColor(0xff333333); c.drawRect(i * w, y, i * w + w, getHeight(), text); }
+            if (i == pressed && !t[i].isEmpty()) { text.setColor(0xff333333); c.drawRect(i * w, y, i * w + w, getHeight(), text); }
             if (on) { text.setColor(0xffffffff); c.drawRect(i * w, y, i * w + w, y + 3 * d, text); }
             label(c, t[i], i * w + w / 2, y + h / 2, on || mode == EDIT ? 0xffffffff : 0xff9a9a9a, 18);
         }
@@ -207,10 +254,10 @@ final class Below extends View {
 
     private int grip = -1;
     private boolean corner;
-    private static final int[] COLORS = { 0xffff5a5a, 0xff57b6ff, 0xffffd24a };
+    private static final int[] COLORS = { 0xffff5a5a, 0xff57b6ff, 0xffffd24a, 0xff6fdc8c, 0xffc79bff };
     private void edit(Canvas c, RectF dst, RectF g) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < count(); i++) {
             RectF r = part(dst, crop(i, g));
             p.setColor(COLORS[i]);
             p.setStyle(Paint.Style.STROKE);
@@ -230,12 +277,16 @@ final class Below extends View {
         RectF g = s.game(), dst = fit(s.inPicture(g), area());
         if (action == MotionEvent.ACTION_DOWN) {
             grip = -1;
-            for (int i = 0; i < 3 && grip < 0; i++) { RectF r = part(dst, crop(i, g)); if (Math.hypot(r.right - x, r.bottom - y) < 30 * d) { grip = i; corner = true; } }
-            for (int i = 2; i >= 0 && grip < 0; i--) if (part(dst, crop(i, g)).contains(x, y)) { grip = i; corner = false; }
+            for (int i = 0; i < count() && grip < 0; i++) { RectF r = part(dst, crop(i, g)); if (Math.hypot(r.right - x, r.bottom - y) < 26 * d) { grip = i; corner = true; } }
+            for (int i = count() - 1; i >= 0 && grip < 0; i--) if (part(dst, crop(i, g)).contains(x, y)) { grip = i; corner = false; }
             return;
         }
         if (grip < 0) return;
-        if (own == null) own = new RectF[] { crop(0, g), crop(1, g), crop(2, g) };
+        if (own == null) {
+            RectF[] o = new RectF[count()];
+            for (int i = 0; i < o.length; i++) o[i] = crop(i, g);
+            own = o;
+        }
         RectF r = own[grip];
         float ax = dx / dst.width(), ay = dy / dst.height();
         if (corner) { r.right = Math.min(1, Math.max(r.left + .05f, r.right + ax)); r.bottom = Math.min(1, Math.max(r.top + .03f, r.bottom + ay)); }
@@ -245,8 +296,8 @@ final class Below extends View {
 
     // ---- Berührungen
 
-    private float downX, downY, lastX, lastY, wheel;
-    private boolean moved, held, two;
+    private float downX, downY, lastX, lastY, wheel, spread;
+    private boolean moved, held, two, pinch;
     @SuppressLint("ClickableViewAccessibility")
     @Override public boolean onTouchEvent(MotionEvent e) {
         float x = e.getX(), y = e.getY(), top = getHeight() - bar();
@@ -259,14 +310,16 @@ final class Below extends View {
             invalidate();
             return true;
         }
-        if (a == MotionEvent.ACTION_POINTER_DOWN) two = true;
+        if (a == MotionEvent.ACTION_POINTER_DOWN) {
+            two = true;
+            if (held) { held = false; Engine.click(false, false); }
+            if (e.getPointerCount() == 2 && pressed < 0 && whole()) fingers(e, true);
+        }
         if (a == MotionEvent.ACTION_MOVE && pressed < 0) {
             if (Math.hypot(x - downX, y - downY) > 12 * d) moved = true;
-            if (mode == EDIT) drag(a, x, y, x - lastX, y - lastY);
-            else if (whole()) {
-                if (two) { for (wheel += y - lastY; Math.abs(wheel) > 26 * d; wheel -= Math.signum(wheel) * 26 * d) Engine.wheel(wheel > 0); }
-                else if (moved) { if (!held) { held = true; Engine.click(false, true); } point(x, y); }
-            }
+            if (two) { if (e.getPointerCount() == 2 && whole()) fingers(e, false); }
+            else if (mode == EDIT) drag(a, x, y, x - lastX, y - lastY);
+            else if (whole() && moved) { if (!held) { held = true; Engine.click(false, true); } point(x, y); }
         }
         lastX = x;
         lastY = y;
@@ -276,7 +329,7 @@ final class Below extends View {
             if (held) Engine.click(false, false);
             else if (a == MotionEvent.ACTION_UP) {
                 if (tab >= 0) { if (y >= top && tab == (int) (x * tabs().length / getWidth())) tab(tab); }
-                else if (mode == ITEMS) items(x, y, x - downX);
+                else if (mode == ITEMS) { if (!two) items(x, y, x - downX); }
                 else if (whole() && !two) Engine.tap(false);
             }
             invalidate();
@@ -284,12 +337,33 @@ final class Below extends View {
         return true;
     }
 
+    /** Zwei Finger im Menü oder auf der Karte: Auseinander vergrößert, danach schieben sie das Bild. Ohne Vergrößerung sind sie das Mausrad. */
+    private void fingers(MotionEvent e, boolean begin) {
+        Split s = Split.now;
+        if (s == null) return;
+        float x0 = e.getX(0), y0 = e.getY(0), x1 = e.getX(1), y1 = e.getY(1), x = (x0 + x1) / 2, y = (y0 + y1) / 2, far = Math.max(1, (float) Math.hypot(x1 - x0, y1 - y0));
+        RectF v = s.inPicture(view(s.game())), a = area();
+        Lens l = lens();
+        if (begin) { pinch = l.on(); wheel = 0; }
+        if (begin || !pinch && Math.abs(far - spread) > 22 * d) {
+            pinch |= !begin;
+            spread = far;
+            l.begin(v.width(), v.height(), a.width(), a.height(), x, y);
+        } else if (pinch) {
+            l.move(v.width(), v.height(), a.width(), a.height(), far / spread, x, y);
+            invalidate();
+        } else for (wheel += y - lastMid; Math.abs(wheel) > 26 * d; wheel -= Math.signum(wheel) * 26 * d) Engine.wheel(wheel > 0);
+        lastMid = y;
+    }
+    private float lastMid;
+
     private void items(float x, float y, float dx) {
         RectF it = place(HAND);
+        float end = it.right + it.left;                             // rechts neben dem Pfeil beginnt etwas anderes
         flash = SystemClock.uptimeMillis();
-        if (y > it.top && Math.abs(dx) > 40 * d) Engine.press(dx < 0 ? "weiter" : "zurück");
+        if (downY > it.top && Math.abs(dx) > 40 * d) Engine.press(dx < 0 ? "weiter" : "zurück");
         else if (y > it.top && x < it.left) Engine.press("zurück");
-        else if (y > it.top && x > it.right) Engine.press("weiter");
+        else if (y > it.top && x > it.right && x < end) Engine.press("weiter");
         else if (it.contains(x, y)) Engine.press("benutzen");
         else { flash = 0; if (place(MINI).contains(x, y)) go(MAP, opened); }
         invalidate();
@@ -297,23 +371,28 @@ final class Below extends View {
 
     void tab(int t) {
         if (mode == EDIT) {
-            if (t == 1) { own = null; hud = new Hud(); Engine.prefs(getContext()).edit().remove("ausschnitte_" + game).remove("raender_" + game).apply(); } else store();
+            if (t == 1) { own = null; hud = new Hud(); Engine.prefs(getContext()).edit().remove("ausschnitte_" + game).apply(); Engine.margins(game, 0); } else store();
             go(ITEMS, opened);
             return;
         }
         switch (t) {
             case ITEMS: case MAP: leave(); go(t, null); break;
-            case MENU: if (mode == MENU) { leave(); go(ITEMS, null); } else open("menü", MENU); break;
+            case MENU:
+                if (mode == MENU) { leave(); go(ITEMS, null); }
+                else if ("menü".equals(opened)) go(MENU, opened);   // ist schon offen, nur gerade nicht zu sehen
+                else open("menü", MENU);
+                break;
             case MORE: go(MORE, opened); break;
             default:
                 if (mode == MENU) Engine.press("abbrechen");
                 else if (mode == QUICK) { leave(); go(ITEMS, null); }
                 else if (mode == WORLD) { leave(); go(MAP, null); }
                 else if (mode == ITEMS) open("schnell", QUICK);
-                else if (Engine.vein()) open("menü", MENU);         // bei Code Vein steckt die Karte des Gebiets im Menü
-                else open("karte", WORLD);
+                else if (mode == MAP) open(Engine.vein() ? "menü" : "karte", WORLD);    // bei Code Vein steckt die Karte des Gebiets im Menü
         }
     }
+    /** Das Schnellmenü mit allen Items, aufgerufen von der Seite „Mehr“. */
+    void quick() { open("schnell", QUICK); }
     private void open(final String what, int to) {
         int wait = opened == null ? 60 : 380;
         leave();
@@ -354,7 +433,7 @@ final class Below extends View {
         if (k.equals("läuft")) walked = SystemClock.uptimeMillis();
         if (mode == MORE || mode == EDIT) return;
         int to = k.equals("menü") ? MENU : k.equals("karte") ? WORLD : k.equals("schnell") ? QUICK : -1;
-        if (to >= 0) { if (mode == to && opened != null) go(ITEMS, null); else go(to, k); }
+        if (to >= 0) { if (k.equals(opened)) go(ITEMS, null); else go(to, k); }
         else if (k.equals("abbrechen")) { if (mode == WORLD) go(ITEMS, null); else opened = null; }
         else if (k.equals("läuft") && whole() && opened == null) go(ITEMS, null);
     }
@@ -362,9 +441,11 @@ final class Below extends View {
     private void point(float x, float y) {
         Split s = Split.now;
         if (s == null) return;
-        RectF v = view(s.game()), dst = fit(s.inPicture(v), area());
-        float fx = (x - dst.left) / dst.width(), fy = (y - dst.top) / dst.height();
-        if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) Engine.point(Math.round(v.left + fx * v.width()), Math.round(v.top + fy * v.height()));
+        RectF v = view(s.game()), p = s.inPicture(v), a = area();
+        Lens l = lens();
+        l.fit(p.width(), p.height(), a.width(), a.height());
+        float[] f = l.at(p.width(), p.height(), x, y);
+        if (f != null) Engine.point(Math.round(v.left + f[0] * v.width()), Math.round(v.top + f[1] * v.height()));
     }
 
     /** Für den Bericht: woran die App gerade ist. */
@@ -373,7 +454,7 @@ final class Below extends View {
         StringBuilder t = new StringBuilder("Ansicht " + mode + ", offen " + opened + ", Anzeigen " + (hud.inside ? "im mittleren Bild" : "in den Rändern") + ", Urteil " + hud.verdict
             + (own != null ? ", eigene Ausschnitte" : "") + "\n");
         for (int i = 0; i < 4; i++) t.append("gefunden ").append(i).append(": ").append(hud.fixed[i]).append('\n');
-        if (s != null) for (int i = 0; i < 3; i++) t.append(NAMES[i]).append(": ").append(crop(i, s.game())).append('\n');
+        if (s != null) for (int i = 0; i < count(); i++) t.append(NAMES[i]).append(": ").append(crop(i, s.game())).append('\n');
         return t.toString();
     }
 

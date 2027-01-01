@@ -1,6 +1,7 @@
 /* Testspiel nur für die automatische Prüfung, übersetzt mit mingw-w64. Es läuft also wirklich durch den Windows-Teil der App.
-   Aufgebaut ist es wie Code Vein: Spielwelt im Format 16:9, Item und Lebensbalken links unten, Gaben rechts unten, Minikarte rechts oben. Start
-   öffnet das Menü mit der Karte, View ein Schnellmenü. Liegt innen.txt neben der EXE, bleiben die Anzeigen im mittleren Bild statt in den Rändern.
+   Aufgebaut ist es wie Code Vein: Spielwelt im Format 16:9, Item, Leben und Begleiter links unten, Gaben rechts unten, Minikarte rechts oben, alles
+   an den dort gemessenen Stellen. Start öffnet das Menü mit der Karte des Gebiets, View ein Schnellmenü. Liegt aussen.txt neben der EXE, rücken die
+   Anzeigen in die Ecken des ganzen Bilds, wie es andere Spiele im hohen Bild machen.
    Gezeichnet wird über Vulkan, denselben Weg, den auch Direct3D-Spiele mit DXVK nehmen, oder mit „-gdi“ über einfache Zeichenbefehle. */
 #define VK_NO_PROTOTYPES
 #define VK_USE_PLATFORM_WIN32_KHR
@@ -16,6 +17,7 @@ static FILE *protokoll;
 static HWND fenster;
 static int B, H, mauswege, mx, my;
 static int menue, schnell, item = 3, waffe, benutzt, wahl = -1, umbau, innen, laeuft;
+static int oben, welt;                                              /* Lage und Höhe des Bilds im Format 16:9 */
 
 static void aktion(const char *was) {
     SAG("aktion %s\n", was);
@@ -43,10 +45,15 @@ static LRESULT CALLBACK ereignis(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_LBUTTONDOWN:
         mx = LOWORD(l); my = HIWORD(l);
         SAG("links %d %d\n", mx, my);
-        if (menue && mx < B / 2) { wahl = (my - H / 4) / (H / 12); SAG("menuepunkt %d\n", wahl); }
+        if (menue) {
+            int x = mx * 1080 / welt, y = (my - oben) * 1080 / welt;
+            if (y >= 170 && y < 222 && x >= 315 && x < 855) { wahl = (x - 315) / 54; SAG("menuepunkt %d\n", wahl); }
+            if (x >= 1051 && x < 1816 && y >= 101 && y < 865) SAG("kartenpunkt %d %d\n", (x - 1051) * 100 / 765, (y - 101) * 100 / 764);
+        }
         if (schnell) SAG("schnellfeld %d\n", (mx - B / 4) / (B / 16) + 8 * ((my - H / 2) / (B / 16)));
         break;
     case WM_RBUTTONDOWN: SAG("rechts %d %d\n", LOWORD(l), HIWORD(l)); break;
+    case WM_MOUSEWHEEL: SAG("rad %d\n", (short)HIWORD(w)); break;
     case WM_MOUSEMOVE: mx = LOWORD(l); my = HIWORD(l); if (mauswege++ < 5) SAG("maus %d %d\n", mx, my); break;
     case WM_DESTROY: if (!umbau) PostQuitMessage(0); return 0;
     }
@@ -109,12 +116,12 @@ static void R(int x, int y, int b, int h, COLORREF f) {
     if (y + h > H) h = H - y;
     if (b > 0 && h > 0 && felder < 6000) feld[felder++] = (Feld){ x, y, b, h, f };
 }
-static const char *SCHRIFT = "ABCDEFGHIKLMNOPRSTUVW0123456789";
+static const char *SCHRIFT = "ABCDEFGHIKLMNOPRSTUVW0123456789Y";
 static const unsigned char GLYPHE[][7] = {
     {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{14,17,16,16,16,17,14},{30,17,17,17,17,17,30},{31,16,16,30,16,16,31},{31,16,16,30,16,16,16},{14,17,16,23,17,17,14},
     {17,17,17,31,17,17,17},{14,4,4,4,4,4,14},{17,18,20,24,20,18,17},{16,16,16,16,16,16,31},{17,27,21,21,17,17,17},{17,25,21,19,17,17,17},{14,17,17,17,17,17,14},
     {30,17,17,30,16,16,16},{30,17,17,30,20,18,17},{15,16,16,14,1,1,30},{31,4,4,4,4,4,4},{17,17,17,17,17,17,14},{17,17,17,17,17,10,4},{17,17,17,21,21,27,17},
-    {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,6,8,16,31},{30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,30,1,1,17,14},{14,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,1,14} };
+    {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,6,8,16,31},{30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,30,1,1,17,14},{14,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,1,14},{17,17,10,4,4,4,4} };
 static void T(int x, int y, int g, const char *s, COLORREF f) {
     for (; *s; s++, x += 6 * g) {
         const char *p = strchr(SCHRIFT, *s);
@@ -122,11 +129,50 @@ static void T(int x, int y, int g, const char *s, COLORREF f) {
     }
 }
 
+static const COLORREF GEGENSTAND[] = { RGB(214, 60, 60), RGB(70, 170, 90), RGB(80, 130, 230), RGB(230, 180, 60) };
+static const COLORREF GRUEN = RGB(24, 110, 120), ROT = RGB(200, 34, 52), LILA = RGB(170, 60, 200), WEG = RGB(90, 110, 124), GELB = RGB(255, 210, 70), WEISS = RGB(235, 235, 235);
+
+/* Anzeigen wie bei Code Vein. Alle Maße gelten für ein Bild mit 1920 x 1080. */
+#define L(v) ((int)((v) * welt / 1080.0 + .5))
+#define V(x, y, b, h, f) R(L(x), oben + L(y), L(b), L(h), f)
+#define VT(x, y, g, t, f) T(L(x), oben + L(y), L(g) > 0 ? L(g) : 1, t, f)
+static void leben(int n) {
+    V(129, 900, 430, 15, RGB(60, 60, 60)); V(129, 900, 300 + (n / 2) % 120, 15, WEISS);
+    V(127, 923, 434, 45, RGB(60, 16, 22)); V(127, 923, 340 + (n / 10) % 90, 45, ROT); VT(400, 930, 4, "1657", WEISS);
+    V(129, 1000, 26, 26, RGB(150, 150, 150)); VT(170, 1000, 4, "3297", WEISS);
+}
+static void anzeigen(int n) {
+    char s[8];
+    V(100, 566, 76, 86, RGB(190, 190, 184)); VT(190, 590, 3, "YAKUMO", WEISS); V(180, 638, 138, 12, ROT);
+    V(143, 782, 8, 26, WEISS); V(173, 760, 70, 70, GEGENSTAND[item - 1]); V(265, 782, 8, 26, WEISS);
+    snprintf(s, sizeof s, "%d", 5 + benutzt % 4); VT(198, 836, 4, s, WEISS);
+    leben(n);
+    VT(1380, 940, 6, "29 30", WEISS);
+    for (int i = 0; i < 8; i++) { static const int X[] = { 60, 110, 10, 60 }, Y[] = { 0, 50, 50, 100 }; V(i < 4 ? 1573 + X[i] : 1660 + X[i - 4], i < 4 ? 872 + Y[i] : 754 + Y[i - 4], 42, 42, i == 1 ? WEISS : LILA); }
+    V(1600, 53, 265, 267, RGB(26, 32, 40)); V(1660, 110, 110, 30, WEG); V(1740, 120, 30, 130, WEG); V(1746 + (n / 8) % 12, 180, 20, 20, GELB);
+}
+/* Andere Spiele: in den Ecken des ganzen Bilds, Größe nach der kürzeren Seite wie bei Unreal üblich */
+static void anzeigen_aussen(int n) {
+    char s[40];
+    double g = (B < H ? B : H) / 1080.0;
+#define G(v) ((int)((v) * g))
+    R(G(48), H - G(276), G(132), G(132), RGB(54, 50, 62));
+    R(G(64), H - G(260), G(100), G(100), GEGENSTAND[item - 1]);
+    snprintf(s, sizeof s, "ITEM %d", item); T(G(200), H - G(240), G(5), s, WEISS);
+    R(G(48), H - G(120), G(360), G(14), RGB(60, 60, 60)); R(G(48), H - G(120), G(200 + (n / 2) % 150), G(14), WEISS);
+    R(G(48), H - G(96), G(480), G(24), RGB(60, 16, 22)); R(G(48), H - G(96), G(360 + (n / 10) % 110), G(24), ROT);
+    T(G(48), H - G(60), G(4), "LEBEN", WEISS);
+    for (int i = 0; i < 4; i++) { static const int X[] = { 226, 262, 190, 226 }, Y[] = { 156, 120, 120, 84 }; R(B - G(X[i] + 16), H - G(Y[i] + 16), G(32), G(32), LILA); }
+    T(B - G(430), H - G(124), G(5), "16 16", WEISS);
+    R(B - G(290), G(24), G(260), G(250), RGB(26, 32, 40)); R(B - G(230), G(80), G(110), G(30), WEG); R(B - G(150), G(90), G(30), G(130), WEG);
+    R(B - G(140) + G((n / 8) % 12), G(150), G(18), G(18), GELB);
+}
+
 static void bild(int n) {
     felder = 0;
     int w = B, h = B * 9 / 16, o = (H - h) / 2;
-    char s[40];
     if (o < 0) { o = 0; h = H; }
+    oben = o; welt = h;
     /* Spielwelt in der Mitte: Himmel, Ruinen, Boden, eine Figur */
     for (int i = 0; i < 12; i++) R(0, o + i * h / 16, w, h / 16 + 1, RGB(40 + 14 * i, 26 + 9 * i, 30 + 3 * i));
     for (int i = 0; i < 9; i++) { int t = h / 5 + (i * 7919) % (h / 3); R(i * w / 8 - (n / 3) % (w / 8), o + h * 3 / 4 - t, w / 14, t, RGB(38, 26, 24)); }
@@ -135,32 +181,18 @@ static void bild(int n) {
     R(fx - 14, o + h * 3 / 4 - 70, 28, 80, RGB(16, 16, 20));
     R(fx - 11, o + h * 3 / 4 - 92, 22, 24, RGB(214, 178, 150));
     R(fx + 14, o + h * 3 / 4 - 50, 60, 6, RGB(190, 30, 50));
-    if (menue) {                                                     /* Menü über dem ganzen Bild, rechts darin die Karte des Gebiets */
-        static const char *P[] = { "INVENTAR", "STATUS", "BLUTCODE", "WAFFEN", "SYSTEM", "TITEL" };
-        R(0, o, w, h, RGB(14, 12, 18));
-        T(w / 16, H / 4 - H / 12, 7, "MENUE", RGB(240, 240, 240));
-        for (int i = 0; i < 6; i++) { R(w / 16, H / 4 + i * H / 12, w / 3, H / 12 - 8, i == wahl ? RGB(150, 24, 44) : RGB(24, 110, 120)); T(w / 16 + 18, H / 4 + i * H / 12 + 16, 5, P[i], RGB(235, 235, 235)); }
-        for (int i = 0; i < 14; i++) R(w / 2 + (i * 5231) % (w * 2 / 5), o + h / 8 + (i * 3571) % (h * 2 / 3), w / 12, h / 14, RGB(200, 130, 30));
-        R(mx - 5, my - 5, 11, 11, RGB(255, 220, 90));
+    if (menue) {                                                     /* Menü über der laufenden Spielwelt: links Symbole und Ausrüstung, rechts die Karte des Gebiets */
+        V(239, 89, 684, 63, RGB(10, 10, 12)); VT(260, 104, 4, "BLUTCODE", WEISS);
+        for (int i = 0; i < 10; i++) { V(315 + 54 * i, 170, 46, 52, i == wahl ? RGB(150, 24, 44) : GRUEN); V(330 + 54 * i, 186, 16, 20, WEISS); }
+        for (int i = 0; i < 12; i++) V(280 + i % 4 * 150, 270 + i / 4 * 150, 120, 120, RGB(34, 34, 38));
+        leben(n);
+        V(1051, 101, 765, 764, RGB(20, 20, 24)); VT(1500, 58, 4, "KATHEDRALE 68", WEISS);
+        for (int i = 0; i < 14; i++) V(1090 + (i * 5231) % 600, 140 + (i * 3571) % 620, 90, 50, RGB(200, 130, 30));
+        R(mx - 5, my - 5, 11, 11, GELB);
         return;
     }
     if (schnell) for (int i = 0; i < 16; i++) R(B / 4 + i % 8 * B / 16, H / 2 + i / 8 * B / 16, B / 16 - 6, B / 16 - 6, RGB(210, 120, 170));
-    /* Anzeigen in den Ecken, Größe nach der kürzeren Bildseite wie bei Unreal */
-    int l = 0, u = innen ? o + h : H, t = innen ? o : 0;
-    double g = (innen ? h : B < H ? B : H) / 1080.0;
-#define G(v) ((int)((v) * g))
-    static const COLORREF I[] = { RGB(214, 60, 60), RGB(70, 170, 90), RGB(80, 130, 230), RGB(230, 180, 60) };
-    R(l + G(48), u - G(276), G(132), G(132), RGB(54, 50, 62));
-    R(l + G(64), u - G(260), G(100), G(100), I[item - 1]);
-    snprintf(s, sizeof s, "ITEM %d", item); T(l + G(200), u - G(240), G(5), s, RGB(230, 230, 230));
-    snprintf(s, sizeof s, "BENUTZT %d", benutzt); T(l + G(200), u - G(190), G(4), s, RGB(180, 180, 180));
-    R(l + G(48), u - G(120), G(360), G(14), RGB(60, 60, 60)); R(l + G(48), u - G(120), G(200 + (n / 2) % 150), G(14), RGB(240, 240, 240));
-    R(l + G(48), u - G(96), G(480), G(24), RGB(60, 16, 22)); R(l + G(48), u - G(96), G(360 + (n / 10) % 110), G(24), RGB(200, 34, 52));
-    T(l + G(48), u - G(60), G(4), "LEBEN", RGB(220, 220, 220));
-    for (int i = 0; i < 4; i++) { static const int X[] = { 226, 262, 190, 226 }, Y[] = { 156, 120, 120, 84 }; R(w - G(X[i] + 16), u - G(Y[i] + 16), G(32), G(32), RGB(170, 60, 200)); }
-    T(w - G(430), u - G(124), G(5), "16 16", RGB(235, 235, 235));
-    R(w - G(290), t + G(24), G(260), G(250), RGB(26, 32, 40)); R(w - G(230), t + G(80), G(110), G(30), RGB(90, 110, 124)); R(w - G(150), t + G(90), G(30), G(130), RGB(90, 110, 124));
-    R(w - G(140) + G((n / 8) % 12), t + G(150), G(18), G(18), RGB(255, 210, 70));
+    if (innen) anzeigen(n); else anzeigen_aussen(n);
 }
 
 /* ---- Nachgebaute Unreal-Daten im Speicher, damit die Prüfung auch das Auslesen für den Bericht abdeckt. Aufbau wie bei Unreal 4.18. */
@@ -354,8 +386,8 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
     B = GetSystemMetrics(SM_CXSCREEN);
     H = GetSystemMetrics(SM_CYSCREEN);
     SAG("start %dx%d\n", B, H);
-    strcpy(strrchr(exe, '\\') + 1, "innen.txt");
-    innen = GetFileAttributesA(exe) != INVALID_FILE_ATTRIBUTES;
+    strcpy(strrchr(exe, '\\') + 1, "aussen.txt");
+    innen = GetFileAttributesA(exe) == INVALID_FILE_ATTRIBUTES;
     SAG("anzeigen %s\n", innen ? "innen" : "aussen");
     einstellungen();
     unreal();

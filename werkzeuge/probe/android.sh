@@ -12,15 +12,19 @@ sudo docker run -d --name a13 --privileged -p 5555:5555 redroid/redroid:13.0.0_6
     androidboot.redroid_width=1920 androidboot.redroid_height=1080 androidboot.redroid_dpi=320 > /dev/null
 for i in $(seq 1 60); do adb connect localhost:5555 > /dev/null 2>&1; [ "$(adb -s localhost:5555 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
 
-# Der Controller existiert auf dem Rechner, Android legt im Container aber keine Gerätedatei dafür an
+# Controller und Finger existieren auf dem Rechner, Android legt im Container aber keine Gerätedateien dafür an
 cat /tmp/pad.txt
-ev=$(sed -n 's#.*/\(event[0-9]*\)$#\1#p' /tmp/pad.txt)
-if [ -n "$ev" ]; then
+t=$(mktemp -d)
+printf 'touch.deviceType = touchScreen\ntouch.displayId = overlay:1\ndevice.internal = 0\n' > "$t/finger.idc"      # Die Finger gehören zum zweiten Bildschirm
+chmod 644 "$t/finger.idc"
+sudo docker exec a13 mkdir -p /vendor/usr/idc
+sudo docker cp "$t/finger.idc" a13:/vendor/usr/idc/Vendor_1234_Product_5678.idc
+for ev in $(sed -n 's#.*/\(event[0-9]*\)$#\1#p' /tmp/pad.txt); do
     # Die Rechte müssen von Anfang an stimmen, Android öffnet die Datei sofort und nur einmal
     sudo docker exec a13 sh -c "umask 0; mknod -m 666 /dev/$ev c 13 $((64 + ${ev#event})) && ln /dev/$ev /dev/input/$ev; ls -la /dev/input"
-    sleep 3
-    adb -s localhost:5555 shell dumpsys input | grep -m3 -i "x-box" || { echo "Controller in Android nicht zu sehen"; adb -s localhost:5555 shell logcat -d | grep -i eventhub | tail -20; }
-fi
+done
+sleep 3
+adb -s localhost:5555 shell dumpsys input | grep -iE "x-box|port finger" | head -5 || { echo "Eingabegeräte in Android nicht zu sehen"; adb -s localhost:5555 shell logcat -d | grep -i eventhub | tail -20; }
 
 # Farbformat BGRA im Software-Grafiktreiber nachrüsten, siehe bgra.c
 t=$(mktemp -d)

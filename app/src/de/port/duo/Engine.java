@@ -216,11 +216,15 @@ final class Engine {
         int w = Math.max(640, Math.min(3840, g.optInt("breit", 1280))), h = w * 9 / 16;
         int more = g.optInt("hoch", 3);                             // 0 aus, 1 halbe Bildhöhe mehr, 2 doppelte Höhe, 3 von selbst
         if (more == 3) {                                            // was die App beim letzten Mal gesehen hat: Leere Ränder lohnen nicht, zu kleine werden größer
-            int seen = prefs(app).getInt("raender_" + g.optString("id"), 0);
+            int seen = margins(g.optString("id"));
             more = seen < 0 ? 0 : seen == 2 ? 2 : 1;
         }
         return new int[] { w, more == 0 ? h : more == 1 ? h * 3 / 2 : h * 2 };
     }
+
+    /** Was über die Ränder eines Spiels bekannt ist, siehe Hud.verdict. */
+    static int margins(String id) { return prefs(app).getInt("raender_" + id, 0); }
+    static void margins(String id, int verdict) { prefs(app).edit().putInt("raender_" + id, verdict).apply(); }
 
     private static void launch(Activity from, String id) {
         int cut = id.lastIndexOf('_');
