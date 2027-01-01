@@ -1,8 +1,7 @@
-# Baut die APK und legt sie als Veröffentlichung ab, sobald eine Versionsmarke wie v1.0 dazukommt.
+# Baut die APK und legt sie als Veröffentlichung ab. Ausgelöst wird das von Hand: Actions, Veröffentlichen, Run workflow.
 name: Veröffentlichen
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -27,4 +26,6 @@ jobs:
       - name: Veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" CodeVeinPort.apk --title "Code Vein Port ${GITHUB_REF_NAME#v}" --notes-file NEU.md --verify-tag
+        run: |
+          v=$(sed -n "s/^NAME, VERSION = .*'\([0-9.]*\)').*/\1/p" werkzeuge/bauen.py)
+          gh release create "v$v" CodeVeinPort.apk --target "$GITHUB_SHA" --title "Code Vein Port $v" --notes-file NEU.md

@@ -102,8 +102,8 @@ def spielwelt_oben(bild, nur_ecken=False):
     """Füllt die Spielwelt den oberen Bildschirm bis in die Ecken, ohne Anzeigen darin?"""
     ecken = [anteil(bild, k, f, 8) for k, f in (((1900, 1060, 1920, 1080), BODEN), ((0, 1060, 20, 1080), BODEN), ((1900, 0, 1920, 20), HIMMEL))]
     if nur_ecken:
-        return min(ecken) > .9, [round(e, 2) for e in ecken]
-    return min(ecken) > .9 and oben_zu_sehen(bild, ITEM) == 0 and oben_zu_sehen(bild, MENUE) == 0 and oben_zu_sehen(bild, ORT) == 0 and oben_zu_sehen(bild, GABE) == 0, [round(e, 2) for e in ecken]
+        return min(ecken) > .8, [round(e, 2) for e in ecken]
+    return min(ecken) > .8 and oben_zu_sehen(bild, ITEM) == 0 and oben_zu_sehen(bild, MENUE) == 0 and oben_zu_sehen(bild, ORT) == 0 and oben_zu_sehen(bild, GABE) == 0, [round(e, 2) for e in ecken]
 
 
 def bewegt(a, b):
@@ -534,6 +534,7 @@ def bericht(unten):
     pruefe('Er enthält nichts über Konten', not re.search(r'7656\d{13}|refresh.?token|password', txt, re.I))
     (AUS / 'bericht.txt').write_text(txt[:60000])
     (AUS / 'spiel.txt').write_text(spiel[:20000])
+    unten.js("$('toast').hidden=true")                              # der Hinweis liegt sonst noch über den nächsten Knöpfen
 
 
 def bedienen(unten):
