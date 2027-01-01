@@ -17,7 +17,7 @@ const art = (k, x) => { const [, , o, u, b] = ART[k]; return { ...o, breit: x.pr
 
 let st = { games: [{ ...CV, runs: [] }], sel: 'codevein' }, S = { phase: 'leer' }, acc = {}, role = location.hash.slice(1) || 'allein';
 // apps: andere Apps mit Spielen, liste: gefundene Spiele, fund: das gewählte Spiel, cp: Kopie läuft
-let schreibt = false, view = 'start', sure = '', mehr = false, apps = [], liste = [], fund = null, cp = null, fremdes = '', absturz = '', takte = 0, mess = null, opad = 0, last = '', bild = {};
+let schreibt = false, view = 'start', sure = '', mehr = false, apps = [], liste = [], fund = null, cp = null, fremdes = '', absturz = null, takte = 0, mess = null, opad = 0, last = '', bild = {};
 const g = () => st.games.find(x => x.id === st.sel) || st.games[0];
 function laden() { const o = J(N.load()); if (o && Array.isArray(o.games) && o.games.length) { st = o; for (const x of st.games) for (const [k, v] of Object.entries(NEU(''))) if (!(k in x)) x[k] = v } }
 function save(redraw = true) { N.save(P(st)); N.sync(me); if (redraw) draw() }
@@ -59,7 +59,8 @@ const V = {
       const da = x.gid && (acc.spiele || []).some(s => s.gid === x.gid), an = acc.konto ? '' : 'Melde dich oben bei Steam an. ';
       return `<div class="karte"><p>${da ? `<b>${esc(x.n)} ist heruntergeladen.</b> Tippe auf „Fertig“, dann kannst du es starten.` : fertig(x) ? (an || 'Oben ist deine Steam-Bibliothek offen. ') + 'Tippe danach hier auf „Fertig“.' : `${an}Such ${x.gid ? esc(x.n) : 'dein Spiel'} oben in der Bibliothek und lade es herunter. Sobald es da ist, steht es hier.`}</p></div><button class="go big" data-a="quit">Fertig, zurück zur Startseite</button>` + steamliste();
     }
-    const ab = absturz ? `<div class="karte"><p><b>Die App wurde beim letzten Mal unerwartet beendet.</b></p><p>Grund laut Android: ${esc(absturz)}</p><p>Ein Bericht hilft, den Fehler zu finden.</p><div class="row"><button data-a="bericht" ${schreibt ? 'disabled' : ''}>${schreibt ? 'Bericht wird geschrieben …' : 'Bericht speichern'}</button><button data-a="abweg">Ausblenden</button></div></div>` : '';
+    const ab = absturz ? `<div class="karte"><p><b>${absturz.was === 'kopieren' ? 'Das Kopieren wurde unterbrochen.' : `${absturz.was === 'spiel' ? esc(x.n) : 'Die App'} wurde beim letzten Mal unerwartet beendet.`}</b></p><p>Grund laut Android: ${esc(absturz.t)}</p>
+      <p>${absturz.was === 'kopieren' ? 'Hol das Spiel einfach noch einmal. Es geht dort weiter, wo es aufgehört hat.' : absturz.voll && absturz.was === 'spiel' ? 'Es startet ab jetzt sparsamer. Schließe vorher auch andere Apps.' : 'Ein Bericht hilft, den Fehler zu finden.'}</p><div class="row"><button data-a="bericht" ${schreibt ? 'disabled' : ''}>${schreibt ? 'Bericht wird geschrieben …' : 'Bericht speichern'}</button><button data-a="abweg">Ausblenden</button></div></div>` : '';
     if (!fertig(x)) return ab + haken(false, 'Das Spiel fehlt noch', `Wähle den Ordner, in dem ${x.gid === CV.gid ? 'CodeVein.exe' : 'die EXE'} liegt.`) + quellen();
     const drm = brauchtSteam(x), start = `<button class="${drm ? '' : 'go '}big" data-a="play">Starten</button>`;
     return ab + haken(true, 'Spiel geladen', esc(label(x))) + (x.t === 'steam' || x.drm || x.gid ? haken(acc.konto, acc.konto ? 'Bei Steam angemeldet' : 'Noch nicht bei Steam angemeldet', drm ? 'Ohne Anmeldung startet das Spiel wegen des Kopierschutzes wahrscheinlich nicht.' : '') : '') +
@@ -180,7 +181,7 @@ function added(o) {
   st.sel = x.id; fund = null; view = 'start'; toast(kopiert ? 'Fertig kopiert.' : 'Der Ordner ist eingerichtet.'); save();
 }
 function backedUp(n) { if (role !== 'oben') { toast('Gesichert: ' + n); draw() } }
-function reported(n) { schreibt = false; if (n) absturz = ''; if (role !== 'oben') { if (n) toast('Fertig: Dokumente/' + n); draw() } }
+function reported(n) { schreibt = false; if (n) absturz = null; if (role !== 'oben') { if (n) toast('Fertig: Dokumente/' + n); draw() } }
 function restored() { if (role !== 'oben') toast('Spielstand zurückgeholt. Der bisherige ist mitgesichert.') }
 
 // ---------- Aktionen
@@ -195,7 +196,7 @@ const A = {
   ende: () => { if (sure !== 'ende') { sure = 'ende'; return draw() } sure = ''; N.quit(); toast('Das Spiel wird beendet …'); draw() },
   mess: () => { mess = { bis: Date.now() + 30000 }; N.measureStart(); draw() }, runweg: i => { g().runs.splice(i, 1); save() },
   art1: i => { Object.assign(g(), art(i, g())); save() }, mehr: () => { mehr = true; draw() }, set: i => { const [k, v] = i.split('|'); g()[k] = +v; save() },
-  wahl: i => { st.sel = st.games[i].id; view = 'start'; save() }, zurueck: () => N.front(), abweg: () => { absturz = ''; draw() },
+  wahl: i => { st.sel = st.games[i].id; view = 'start'; save() }, zurueck: () => N.front(), abweg: () => { absturz = null; draw() },
   pick: i => { liste = []; N.pick(i, (apps.find(a => a.a === i) || { n: '' }).n) }, choose: i => { toast('Das Spiel wird angesehen …'); N.choose(+i) }, exe: i => { fund.exe = fund.exen[i]; draw() },
   take: i => { if (cp) return; if (+i) cp = { p: 0, f: '', t: 'wird gestartet' }; N.take(!!+i); draw() }, stopcopy: () => N.stopCopy(),
   snimm: i => { const s = acc.spiele[i]; let x = g(); if (fertig(x) || (x.gid && x.gid !== s.gid)) { x = st.games.find(q => q.gid === s.gid && !fertig(q)) || st.games.find(q => q.t === 'steam' && q.gid === s.gid) || NEU(s.n); if (!st.games.includes(x)) st.games.push(x); st.sel = x.id } Object.assign(x, { t: 'steam', gid: s.gid, n: x.id === 'codevein' ? x.n : s.n, proj: s.gid === CV.gid ? 'CodeVein' : x.proj }); view = 'start'; toast(s.n + ' ist eingerichtet.'); save() },
@@ -226,4 +227,4 @@ function takt() { clearTimeout(uhr); tick(); uhr = setTimeout(takt, S.phase === 
 function shown() { for (const k in bild) if (!bild[k]) delete bild[k]; laden(); konto(); apps = J(N.apps(), []); fremdes = ''; uebernimm(); draw(); takt(); abholen() }
 function gone() { clearTimeout(uhr); $('toast').hidden = true }
 function setRole(r) { role = r; draw(); takt() }
-laden(); konto(); apps = J(N.apps(), []); if (role !== 'oben') absturz = N.crash(); draw(); takt(); window.ready = true;
+laden(); konto(); apps = J(N.apps(), []); if (role !== 'oben') { absturz = J(N.crash(), null); if (absturz && absturz.voll && absturz.was === 'spiel') { g().mem = Math.min(2, (g().mem || 0) + 1); save(false) } } draw(); takt(); window.ready = true;

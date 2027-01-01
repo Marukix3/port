@@ -391,6 +391,19 @@ def einrichten(oben, unten):
     ok = warte(lambda: unten.js("g().t==='exe'&&view==='start'"), 30)
     pruefe('Der Ordner ist dort eingerichtet, wo er liegt', ok and unten.js("g().path==='/storage/emulated/0/Download/Vom PC/Code Vein'&&g().exe==='CodeVein.exe'&&g().proj==='CodeVein'"), unten.js('JSON.stringify(g())'))
 
+    # Denselben Ordner in die App kopieren. Hier liest Android über seinen Speicherdienst, auch das muss stimmen
+    unten.tipp('text=Anderen Ordner wählen', 4)
+    beiseite(True)
+    ok = dateien('Download') and dateien('Vom PC') and dateien('Use this folder') and dateien('Allow')
+    warte(lambda: unten.js("view==='pruefen'&&!!fund"), 30)
+    beiseite(False)
+    unten.tipp('text=In die App kopieren', 1)
+    ok = warte(lambda: unten.js("view==='start'&&g().path.endsWith('/CustomGames/CODE VEIN')"), 120) and ok
+    da, soll = summen(f'/data/data/{APP}/CustomGames/CODE VEIN'), summen('/data/media/0/Download/Vom PC/Code Vein')
+    pruefe('Ein Ordner vom PC lässt sich Bit für Bit gleich kopieren', ok and len(soll) == 4 and soll == da, f'fehlt {soll - da}, dazu kamen {da - soll}')
+    root(f'rm -rf "/data/data/{APP}/CustomGames/CODE VEIN"')
+    unten.js("g().path='/storage/emulated/0/Download/Vom PC/Code Vein';save()")
+
     # Code Vein aus dem gesperrten Ordner einer anderen App
     unten.tipp('[data-a=spiele]')
     unten.tipp('text=Aus GameHub Lite holen', 4)
@@ -411,13 +424,16 @@ def einrichten(oben, unten):
     unten.tipp('text=In die App kopieren', 0)
     erste = warte(lambda: root(f'[ -f "{teil}/pakchunk1-WindowsNoEditor.pak" ] && [ -f "{teil}/pakchunk0-WindowsNoEditor.pak" ] && stat -c "%i %s" "{teil}/"*'), 60, .05)
     sag('mitten beim Kopieren', unten.js('JSON.stringify(cp)'), erste)
-    shell(f'am force-stop {APP}')
+    root(f'kill -9 $(pidof {APP})')                               # so endet es auch, wenn Android Speicher braucht
+    time.sleep(1)
     halb = root(f'stat -c "%n %i %s %Y" "{teil}/"* | sed "s#.*/##"; cat /data/system/uri_grants.xml 2>/dev/null | tr -d "\\0" | grep -a -c gamehub')
     sag('nach dem Abbruch', halb)
     time.sleep(2)
     symbol()
     warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
     oben.js('bild[678960]=0;draw()')
+    pruefe('Nach einem Abbruch beim Kopieren sagt die App, was war und wie es weitergeht', 'Kopieren wurde unterbrochen' in unten.text() and 'geht dort weiter' in unten.text(), unten.text()[:300].replace('\n', ' | '))
+    foto('kopieren-unterbrochen', (unten,))
     pruefe('Nach der Unterbrechung bleibt das bisher eingerichtete Spiel erhalten', unten.js("g().path==='/storage/emulated/0/Download/Vom PC/Code Vein'"), unten.js('JSON.stringify(g())'))
     unten.tipp('[data-a=spiele]')
     unten.tipp('text=Aus GameHub Lite holen', 4)
@@ -427,8 +443,14 @@ def einrichten(oben, unten):
     beiseite(False)
     unten.tipp('text=CODE VEIN', 1)
     warte(lambda: unten.js("view==='pruefen'&&!!fund"), 30)
+    subprocess.run(['sudo', 'sh', '-c', 'sync; echo 3 > /proc/sys/vm/drop_caches'], timeout=60)
+    puffer = lambda: {z.split(':')[0]: int(z.split()[1]) // 1024 for z in open('/proc/meminfo')}
+    davor = puffer()
     unten.tipp('text=In die App kopieren', 1)
     ok = warte(lambda: unten.js("view==='start'&&g().path.endsWith('/CustomGames/CODE VEIN')"), 180) and ok
+    danach = puffer()
+    # Beim Kopieren über den Dateipuffer kämen hier 1400 MB dazu. Auf dem AYN Thor hat das den ganzen Arbeitsspeicher gefüllt
+    pruefe('Das Kopieren füllt den Arbeitsspeicher nicht', danach['Cached'] - davor['Cached'] < 400, {k: f'{davor[k]} -> {danach[k]}' for k in ('MemFree', 'Cached', 'Dirty')})
     pruefe('Das Spiel ist in die App kopiert und eingerichtet', ok and unten.js("st.games.length===1&&g().gid===678960&&g().exe==='CodeVein.exe'&&g().proj==='CodeVein'&&g().breit===1920"), unten.js('JSON.stringify(st.games)'))
     speicher('nach dem Kopieren')
     foto('kopiert', (unten,))
@@ -660,7 +682,9 @@ def start(oben, unten, name, bis):
     sag('Protokoll:\n' + b[-1500:])
     if name == 'erster' and gut:
         pruefe('Code Vein bekommt ein scharfes 16:9-Bild', letzter().startswith('1920x1080'), letzter()[:20])
-        pruefe('Grafikwerte landen dort, wo Unreal-Spiele sie lesen', 'ini| r.VolumetricFog=0' in b and 'ini| r.ScreenPercentage=70' in b)
+        pruefe('Grafikwerte landen dort, wo Unreal-Spiele sie lesen', 'ini| r.VolumetricFog=0' in b and 'ini| r.ScreenPercentage=70' in b and 'ini| r.Streaming.PoolSize=2048' in b)
+        u = root('for p in $(pidof -x CodeVein.exe 2>/dev/null) $(grep -l "CodeVein.exe" /proc/[0-9]*/cmdline 2>/dev/null | cut -d/ -f3); do tr "\\0" "\\n" < /proc/$p/environ 2>/dev/null | grep DXVK_CONFIG; done | sort -u')
+        pruefe('Das Spiel bekommt eine Grenze für den Grafikspeicher', 'dxgi.maxDeviceMemory = 4096' in u, u[:300])
         pruefe('Das Spiel zeichnet über Vulkan wie Direct3D-Spiele mit DXVK', 'ausgabe vulkan 0' in b and 'ausgabe gdi' not in letzter(), re.findall(r'bild holen.*|present.*|kette.*|swapchain.*', letzter())[:8])
     if name == 'zweiter' and gut:
         pruefe('Spielstand vom ersten Lauf ist noch da', 'spielstand Lauf' in b)

@@ -180,6 +180,7 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
         Split.check(on);
         if (on != playing) {
             playing = on;
+            Crash.step(main == null ? Engine.app : main, on ? "spiel" : "");
             if (below != null) { if (on) below.use(Engine.game); else below.go(Below.ITEMS, null); }
             arrange();
         }

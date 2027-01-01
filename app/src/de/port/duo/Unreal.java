@@ -49,7 +49,7 @@ final class Unreal {
                 resolution(new File(config, n + "/GameUserSettings.ini"), size[0], size[1]);
                 File ini = new File(config, n + "/Engine.ini");
                 String old = ini.isFile() ? read(ini) : "", text = strip(old);
-                if (level > 0 || scale < 100) text = text + (text.isEmpty() || text.endsWith("\n") ? "" : "\r\n") + block(level, scale);
+                text = text + (text.isEmpty() || text.endsWith("\n") ? "" : "\r\n") + block(level, scale, Engine.video(g) / 2);
                 if (text.equals(old)) continue;
                 if (!ini.getParentFile().isDirectory() && !ini.getParentFile().mkdirs()) throw new IOException("Ordner " + ini.getParent());
                 try (FileOutputStream o = new FileOutputStream(ini)) { o.write(text.getBytes("UTF-8")); }
@@ -75,8 +75,9 @@ final class Unreal {
     }
 
     /** Übliche Schalter der Unreal Engine 4, dieselben, die auch ihre Stufe „Niedrig“ benutzt. */
-    static String block(int level, int scale) {
+    static String block(int level, int scale, int textures) {
         StringBuilder s = new StringBuilder(START).append("\r\n[SystemSettings]\r\n");
+        line(s, "r.Streaming.PoolSize=" + textures);                // MB für Texturen, sonst nimmt sich die Engine 70 % des Grafikspeichers
         if (scale < 100) line(s, "r.ScreenPercentage=" + Math.max(40, scale));
         if (level >= 1) line(s, "r.VolumetricFog=0", "r.MotionBlurQuality=0", "r.DepthOfFieldQuality=0", "r.LensFlareQuality=0", "r.SceneColorFringeQuality=0",
             "r.SSR.Quality=0", "r.LightShaftQuality=0", "r.SSS.HalfRes=1");

@@ -172,6 +172,7 @@ final class Engine {
     static void play(final JSONObject g) {
         if (starting != null || env() != null) return;
         starting = game = g;
+        Crash.step(app, "spiel");
         work.execute(new Runnable() { @Override public void run() {
             String id = null, why = null;
             try { id = prepare(g); }
@@ -180,7 +181,7 @@ final class Engine {
             final String app = id, say = why;
             Second.ui.post(new Runnable() { @Override public void run() {
                 Activity a = Second.owner();
-                if (app == null || a == null) { starting = null; if (say != null) Pane.js("toast(" + JSONObject.quote(say) + ")"); return; }
+                if (app == null || a == null) { starting = null; Crash.step(Engine.app, ""); if (say != null) Pane.js("toast(" + JSONObject.quote(say) + ")"); return; }
                 launch(a, app);
             } });
         } });
@@ -233,10 +234,23 @@ final class Engine {
         c.setExternalDisplayMode("off");
         c.setExternalDisplaySwap(false);
         EnvVars e = new EnvVars(c.getEnvVars());                    // Meldungen der Grafikübersetzung, nur beim Start, für den Bericht
-        if (e.get("DXVK_LOG_LEVEL").isEmpty()) { e.put("DXVK_LOG_LEVEL", "info"); e.put("DXVK_LOG_PATH", "none"); c.setEnvVars(e.toString()); }
+        if (e.get("DXVK_LOG_LEVEL").isEmpty()) { e.put("DXVK_LOG_LEVEL", "info"); e.put("DXVK_LOG_PATH", "none"); }
+        int video = video(g);
+        String dxvk = e.get("DXVK_CONFIG").replaceAll("\\s*dxgi\\.max(Device|Shared)Memory\\s*=\\s*\\d+\\s*(;|$)", "").replaceAll(";\\s*$", "");
+        e.put("DXVK_CONFIG", (dxvk.isEmpty() ? "" : dxvk + "; ") + "dxgi.maxDeviceMemory = " + video + "; dxgi.maxSharedMemory = " + video);
+        c.setEnvVars(e.toString());
         c.saveData();
         Unreal.tune(c, g);
         return id;
+    }
+
+    /**
+     * So viel Grafikspeicher in MB meldet die App dem Spiel. Auf einem Handheld ist das derselbe Speicher, in dem auch alles andere liegt. Ohne Grenze hält
+     * ein Spiel fast den ganzen Arbeitsspeicher für Grafikspeicher und füllt ihn mit Texturen. War der Speicher schon einmal voll, wird es weniger.
+     */
+    static int video(JSONObject g) {
+        long ram = Pump.memory("MemTotal");
+        return (ram > 13000 ? 4096 : ram > 9500 ? 3072 : 2048) >> Math.max(0, Math.min(2, g.optInt("mem")));
     }
 
     /** Bildgröße für das Spiel. Im geteilten Modus bekommt es mehr Höhe: Oben ist nur die Mitte zu sehen, die Anzeigen am Rand wandern nach unten. */

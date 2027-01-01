@@ -7,16 +7,15 @@ import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Environment;
+import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import android.util.Log;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -154,9 +153,10 @@ final class Folder {
         if (l.isEmpty()) throw new IOException("nicht lesbar");
         return l.get(0);
     }
+    private Uri uri(Item i) { return DocumentsContract.buildDocumentUriUsingTree(tree, i.id); }
     private InputStream open(Item i) throws IOException {
         try {
-            InputStream in = c.getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, i.id));
+            InputStream in = c.getContentResolver().openInputStream(uri(i));
             if (in == null) throw new IOException("nicht lesbar");
             return in;
         } catch (RuntimeException e) { throw new IOException(e.getMessage()); }
@@ -221,32 +221,32 @@ final class Folder {
      * Kopiert das Spiel in die App. Erst wenn alles da ist, bekommt der Ordner seinen richtigen Namen.
      * Wurde es unterbrochen, geht es beim nächsten Mal dort weiter: Fertige Dateien haben Größe und Datum des Originals.
      */
-    File copy(Game g, Progress p) throws Engine.Say {
+    File copy(Game g, final Progress p) throws Engine.Say {
         File home = Engine.home(), part = new File(home, ".kopie-" + g.name), dst = new File(home, g.vein() ? VEIN_DIR : g.name);
         for (int i = 2; dst.exists(); i++) dst = new File(new File(home, String.valueOf(i)), dst.getName());
         long need = g.size - size(part) + (1L << 30), free = home.getUsableSpace();
         if (free < need) throw new Engine.Say("Zu wenig Platz: Gebraucht werden " + gb(need) + ", frei sind " + gb(free) + ".");
         stop = false;
-        try {
+        final long all = g.size, n[] = { 0, 0 };
+        final String[] name = { "" };
+        Pump.Step step = new Pump.Step() { @Override public void at(int bytes) throws Engine.Say {
+            if (stop) throw new Engine.Say("Kopieren abgebrochen.");
+            n[0] += bytes;
+            if (SystemClock.uptimeMillis() - n[1] > 400) { n[1] = SystemClock.uptimeMillis(); p.at(n[0], all, name[0]); }
+        } };
+        try (Pump pump = new Pump()) {
             for (String d : g.folders) folder(new File(part, d));
             folder(part);
-            byte[] buf = new byte[1 << 20];
-            long done = 0, told = 0;
             for (int i = 0; i < g.files.size(); i++) {
                 Item f = g.files.get(i);
                 File to = new File(part, g.paths.get(i));
-                if (f.time > 0 && to.length() == f.size && to.lastModified() / 1000 == f.time / 1000) { done += f.size; continue; }
-                long n = 0;
-                try (InputStream in = open(f); OutputStream out = new FileOutputStream(to)) {
-                    for (int k; (k = in.read(buf)) > 0; ) {
-                        if (stop) { remove(part); throw new Engine.Say("Kopieren abgebrochen."); }
-                        out.write(buf, 0, k);
-                        n += k;
-                        done += k;
-                        if (SystemClock.uptimeMillis() - told > 400) { told = SystemClock.uptimeMillis(); p.at(done, g.size, to.getName()); }
-                    }
-                }
-                if (f.size >= 0 && n != f.size) throw new IOException(to.getName() + " ist unvollständig");
+                if (f.time > 0 && to.length() == f.size && to.lastModified() / 1000 == f.time / 1000) { n[0] += f.size; continue; }
+                name[0] = to.getName();
+                try (ParcelFileDescriptor in = c.getContentResolver().openFileDescriptor(uri(f), "r")) {
+                    if (in == null) throw new IOException("nicht lesbar: " + name[0]);
+                    long got = pump.copy(in.getFileDescriptor(), to, step);
+                    if (f.size >= 0 && got != f.size) throw new IOException(name[0] + " ist unvollständig");
+                } catch (RuntimeException e) { throw new IOException(e.getMessage()); }
                 if (f.time > 0) to.setLastModified(f.time);
             }
             folder(dst.getParentFile());
@@ -255,7 +255,7 @@ final class Folder {
         } catch (IOException e) {
             Log.w(Second.TAG, "kopieren", e);
             throw new Engine.Say("Das Kopieren wurde unterbrochen: " + e.getMessage() + ". Tippe noch einmal auf Kopieren, dann geht es dort weiter.");
-        }
+        } finally { if (stop) remove(part); }
     }
     private static void folder(File f) throws IOException { if (!f.isDirectory() && !f.mkdirs()) throw new IOException("Ordner " + f.getName()); }
 

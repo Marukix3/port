@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Android merkt sich, warum Prozesse der App endeten. Daraus wird ein Satz für die Startseite und ein Abschnitt im Bericht. */
 final class Crash {
@@ -24,19 +26,26 @@ final class Crash {
         return ((ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getHistoricalProcessExitReasons(null, 0, 12);
     }
 
-    /** Der neueste unerwartete Grund seit der letzten Frage, oder leer. Dass Android eine App im Hintergrund beendet, zählt nicht. */
-    static String last(Context c) {
+    /** Merkt sich, was die App gerade tut: kopieren, spiel oder nichts Besonderes. Nach einem Absturz ist das der Hinweis, wo es passiert ist. */
+    static void step(Context c, String what) { Engine.prefs(c).edit().putString("schritt", what).apply(); }
+
+    /**
+     * Der neueste unerwartete Grund seit der letzten Frage: t ist ein Satz, was der Schritt, voll heißt, der Arbeitsspeicher war voll. Ohne Absturz leer.
+     * Dass Android eine App im Hintergrund beendet, zählt nicht.
+     */
+    static String last(Context c) throws JSONException {
         SharedPreferences p = Engine.prefs(c);
         long seen = p.getLong("absturz", 0), newest = seen;
-        String s = "";
+        String s = "", was = p.getString("schritt", "");
+        boolean full = false;
         for (ApplicationExitInfo e : exits(c)) {
             if (e.getTimestamp() <= seen) continue;
             newest = Math.max(newest, e.getTimestamp());
             boolean front = e.getImportance() <= RunningAppProcessInfo.IMPORTANCE_VISIBLE;
-            if (s.isEmpty() && c.getPackageName().equals(e.getProcessName())) s = why(e.getReason(), front);
+            if (s.isEmpty() && c.getPackageName().equals(e.getProcessName())) { s = why(e.getReason(), front); full = e.getReason() == ApplicationExitInfo.REASON_LOW_MEMORY; }
         }
-        if (newest != seen) p.edit().putLong("absturz", newest).apply();
-        return s;
+        if (newest != seen || !was.isEmpty()) p.edit().putLong("absturz", newest).remove("schritt").apply();
+        return s.isEmpty() ? "" : new JSONObject().put("t", s).put("was", was).put("voll", full).toString();
     }
     private static String why(int reason, boolean front) {
         switch (reason) {

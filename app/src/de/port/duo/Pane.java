@@ -131,13 +131,14 @@ final class Pane {
         /** Schließt, was die App oben von Android geöffnet hat. */
         @JavascriptInterface public void front() { ui(new Runnable() { @Override public void run() { Second.front(); } }); }
         /** Warum die App beim letzten Mal unerwartet endete. Jeden Grund nennt sie nur einmal. */
-        @JavascriptInterface public String crash() { try { return Crash.last(c); } catch (RuntimeException e) { Log.w(Second.TAG, "Absturz", e); return ""; } }
+        @JavascriptInterface public String crash() { try { return Crash.last(c); } catch (Exception e) { Log.w(Second.TAG, "Absturz", e); return ""; } }
 
         /** Übernimmt das gewählte Spiel: in die App kopiert oder dort, wo es liegt. */
         @JavascriptInterface public void take(final boolean copy) {
             final Folder f = Pick.folder;
             final Folder.Game g = Pick.game;
             final Runnable go = new Runnable() { @Override public void run() { new Thread(new Runnable() { @Override public void run() {
+                if (copy) Crash.step(c, "kopieren");
                 try {
                     File dir = copy ? f.copy(g, new Folder.Progress() {
                         @Override public void at(long done, long total, String file) { js("copying(" + done + "," + total + "," + JSONObject.quote(file) + ")"); }
@@ -146,6 +147,7 @@ final class Pane {
                     String id = Engine.register(dir.getPath()).getAppId();
                     js("added(" + new JSONObject().put("path", dir.getPath()).put("app", id).put("proj", Unreal.project(dir)) + ")");
                 } catch (Throwable e) { say(e); js("added(null)"); }
+                Crash.step(c, "");
             } }, "duo-übernehmen").start(); } };
             ui(new Runnable() { @Override public void run() { if (copy) go.run(); else Pick.allow(go); } });
         }
