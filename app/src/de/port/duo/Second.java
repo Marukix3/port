@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.Display;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -24,7 +25,8 @@ import java.lang.reflect.Proxy;
 
 /**
  * Das Menü auf dem zweiten Bildschirm. Es folgt der Aktivität, die gerade auf dem ersten zu sehen ist: erst der Startseite, dann dem Spiel.
- * Sein Fenster nimmt keinen Tastenfokus an, deshalb bleibt der Controller immer beim Spiel. Berührungen kommen trotzdem an.
+ * Tasten und Sticks reicht sein Fenster nach oben weiter. Nach einer Berührung unten liegt der Tastenfokus nämlich hier, und der AYN Thor kann
+ * ihn sogar unten festhalten. (Diese Eigenheit des Thor hat das Projekt SilksongAndroid beschrieben.)
  * Keine Lambdas in diesem Paket: Der Code wird mit dx übersetzt und in eine fertige APK gelegt.
  */
 final class Second implements Application.ActivityLifecycleCallbacks, DisplayManager.DisplayListener {
@@ -89,8 +91,9 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
         for (Display d : it.displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION))
             if (d.getDisplayId() != mine && !"HiddenDisplay".equals(d.getName())) return d;
         // Läuft die App auf dem unteren Bildschirm, ist der obere der Hauptbildschirm und steht nicht in dieser Liste
-        Display top = it.displays.getDisplay(Display.DEFAULT_DISPLAY);
-        return mine != Display.DEFAULT_DISPLAY ? top : null;
+        for (Display d : it.displays.getDisplays())
+            if (d.getDisplayId() != mine && (d.getFlags() & Display.FLAG_PRIVATE) == 0 && !"HiddenDisplay".equals(d.getName())) return d;
+        return null;
     }
 
     private void show() {
@@ -100,8 +103,7 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
         try {
             Presentation p = new Presentation(owner, d, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
             Window w = p.getWindow();
-            w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-                | WindowManager.LayoutParams.FLAG_FULLSCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+            w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
             if (pane == null) pane = new Pane(p.getContext(), "unten");
             pane.attach(p.getContext());
             full(pane.web);
@@ -111,6 +113,7 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
             box.addView(below, new FrameLayout.LayoutParams(-1, -1));
             p.setContentView(box);
             p.setCancelable(false);
+            w.setCallback(upwards(w.getCallback()));
             p.show();
             window = p;
             pane.visible(true);
@@ -119,6 +122,19 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
             Log.w(TAG, "zweiter Bildschirm nicht verfügbar", e);
             window = null;
         }
+    }
+
+    /** Gibt Tasten, Sticks und Trigger an die Aktivität auf dem oberen Bildschirm weiter, als wären sie dort angekommen. */
+    private Window.Callback upwards(final Window.Callback here) {
+        return (Window.Callback) Proxy.newProxyInstance(Window.Callback.class.getClassLoader(), new Class<?>[] { Window.Callback.class }, new InvocationHandler() {
+            @Override public Object invoke(Object me, Method m, Object[] args) throws Throwable {
+                String n = m.getName();
+                boolean up = n.equals("dispatchKeyEvent") || n.equals("dispatchKeyShortcutEvent")
+                    || n.equals("dispatchGenericMotionEvent") && (((MotionEvent) args[0]).getSource() & InputDevice.SOURCE_CLASS_POINTER) == 0;
+                Window.Callback top = up && owner != null ? owner.getWindow().getCallback() : null;
+                try { return m.invoke(top == null ? here : top, args); } catch (InvocationTargetException e) { throw e.getCause(); }
+            }
+        });
     }
 
     private void close() {

@@ -310,7 +310,9 @@ def letzter():
 
 def start(oben, unten, name, bis):
     if name == 'erster':
+        # Die letzte Berührung war unten, der Tastenfokus liegt also dort. Der Controller muss trotzdem oben ankommen.
         warte(lambda: oben.js("S.phase==='leer'&&document.querySelectorAll('#oknopf button').length>0"), 10)
+        sag('Tastenfokus', shell('dumpsys input | grep -iE -A3 "FocusedDisplayId|FocusedWindows:"').replace('\n', ' | ')[:400])
         knopf_am_controller('BTN_SOUTH')
     else:
         unten.tipp('text=Starten')
