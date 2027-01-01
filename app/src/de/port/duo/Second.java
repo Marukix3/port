@@ -156,7 +156,7 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
         Split.check(on);
         if (on != playing) {
             playing = on;
-            if (below != null) { if (on) below.use(Engine.game); else { below.thaw(); below.mode = Below.ITEMS; } }
+            if (below != null) { if (on) below.use(Engine.game); else below.go(Below.ITEMS, null); }
             arrange();
         }
         if (on && below != null) { paused(p.equals("pause")); below.look(); }
@@ -180,7 +180,8 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
         final Window.Callback old = w.getCallback();
         if (old == null || Proxy.isProxyClass(old.getClass())) return;
         w.setCallback((Window.Callback) Proxy.newProxyInstance(Window.Callback.class.getClassLoader(), new Class<?>[] { Window.Callback.class }, new InvocationHandler() {
-            private long stick;
+            private boolean far;                                    // Ein ruhig gehaltener Stick meldet sich nicht mehr, deshalb läuft eine eigene Uhr
+            private final Runnable run = new Runnable() { @Override public void run() { if (far && playing && below != null) { below.pad("läuft"); ui.postDelayed(this, 1200); } } };
             @Override public Object invoke(Object me, Method m, Object[] args) throws Throwable {
                 if (playing && below != null && args != null && args.length == 1) {
                     if (args[0] instanceof KeyEvent && m.getName().equals("dispatchKeyEvent")) key((KeyEvent) args[0]);
@@ -191,14 +192,14 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
             private void key(KeyEvent e) {
                 if (e.getAction() != KeyEvent.ACTION_DOWN || e.getRepeatCount() > 0 || !KeyEvent.isGamepadButton(e.getKeyCode())) return;
                 int k = e.getKeyCode();
-                below.pad(k == KeyEvent.KEYCODE_BUTTON_START ? "menü" : k == KeyEvent.KEYCODE_BUTTON_SELECT ? "karte" : k == KeyEvent.KEYCODE_BUTTON_B ? "abbrechen" : "");
+                below.pad(k == KeyEvent.KEYCODE_BUTTON_START ? "menü" : k == KeyEvent.KEYCODE_BUTTON_SELECT ? Engine.vein() ? "schnell" : "karte" : k == KeyEvent.KEYCODE_BUTTON_B ? "abbrechen" : "");
             }
             private void motion(MotionEvent e) {
-                boolean far = Math.hypot(e.getAxisValue(MotionEvent.AXIS_X), e.getAxisValue(MotionEvent.AXIS_Y)) > .7;
-                long now = e.getEventTime();
-                if (!far) { stick = 0; return; }
-                if (stick == 0) { stick = now; below.pad(""); }
-                else if (now - stick > 1200) { stick = now; below.pad("läuft"); }
+                boolean now = Math.hypot(e.getAxisValue(MotionEvent.AXIS_X), e.getAxisValue(MotionEvent.AXIS_Y)) > .7;
+                if (now == far) return;
+                far = now;
+                ui.removeCallbacks(run);
+                if (far) { below.pad(""); ui.postDelayed(run, 1200); }
             }
         }));
     }

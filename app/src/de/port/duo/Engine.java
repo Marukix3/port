@@ -23,6 +23,7 @@ import app.gamenative.utils.ContainerUtils;
 import app.gamenative.utils.CustomGameScanner;
 import app.gamenative.utils.SteamUtils;
 import com.winlator.container.Container;
+import com.winlator.core.envvars.EnvVars;
 import com.winlator.inputcontrols.ExternalController;
 import com.winlator.widget.XServerRendererView;
 import com.winlator.xenvironment.XEnvironment;
@@ -203,6 +204,8 @@ final class Engine {
         c.setSuspendPolicy("auto");          // beim Zuklappen anhalten, danach von selbst weiter
         c.setExternalDisplayMode("off");
         c.setExternalDisplaySwap(false);
+        EnvVars e = new EnvVars(c.getEnvVars());                    // Meldungen der Grafikübersetzung, nur beim Start, für den Bericht
+        if (e.get("DXVK_LOG_LEVEL").isEmpty()) { e.put("DXVK_LOG_LEVEL", "info"); e.put("DXVK_LOG_PATH", "none"); c.setEnvVars(e.toString()); }
         c.saveData();
         Unreal.tune(c, g);
         return id;
@@ -211,7 +214,11 @@ final class Engine {
     /** Bildgröße für das Spiel. Im geteilten Modus bekommt es mehr Höhe: Oben ist nur die Mitte zu sehen, die Anzeigen am Rand wandern nach unten. */
     static int[] size(JSONObject g) {
         int w = Math.max(640, Math.min(3840, g.optInt("breit", 1280))), h = w * 9 / 16;
-        int more = g.optInt("hoch", 1);                             // 0 aus, 1 halbe Bildhöhe mehr, 2 doppelte Höhe
+        int more = g.optInt("hoch", 3);                             // 0 aus, 1 halbe Bildhöhe mehr, 2 doppelte Höhe, 3 von selbst
+        if (more == 3) {                                            // was die App beim letzten Mal gesehen hat: Leere Ränder lohnen nicht, zu kleine werden größer
+            int seen = prefs(app).getInt("raender_" + g.optString("id"), 0);
+            more = seen < 0 ? 0 : seen == 2 ? 2 : 1;
+        }
         return new int[] { w, more == 0 ? h : more == 1 ? h * 3 / 2 : h * 2 };
     }
 
@@ -220,6 +227,9 @@ final class Engine {
         from.startActivity(new Intent(from, MainActivity.class).setAction("app.gamenative.LAUNCH_GAME")
             .putExtra("app_id", Integer.parseInt(id.substring(cut + 1))).putExtra("game_source", id.substring(0, cut)));
     }
+
+    /** Läuft gerade Code Vein? Dort öffnet die View-Taste das Schnellmenü, und die Karte des Gebiets steckt im Menü. */
+    static boolean vein() { JSONObject g = game; return g != null && g.optInt("gid") == 678960; }
 
     /** Öffnet die Oberfläche der Laufzeit, zum Anmelden bei Steam oder Herunterladen. */
     static void library(Activity from) { from.startActivity(new Intent(from, MainActivity.class).setAction(Intent.ACTION_MAIN)); }
@@ -277,6 +287,7 @@ final class Engine {
             case "waffe": code = KeyEvent.KEYCODE_DPAD_UP; key = "UP"; break;
             case "menü": code = KeyEvent.KEYCODE_BUTTON_START; key = "ESC"; break;
             case "karte": code = KeyEvent.KEYCODE_BUTTON_SELECT; key = "M"; break;
+            case "schnell": code = KeyEvent.KEYCODE_BUTTON_SELECT; key = "L"; break;    // Code Vein: Item-Schnellmenü
             default: code = KeyEvent.KEYCODE_BUTTON_B; key = "ESC"; break;
         }
         final Activity a = Second.main();

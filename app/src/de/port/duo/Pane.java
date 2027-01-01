@@ -195,10 +195,17 @@ final class Pane {
 
         // Der untere Bildschirm im Spiel
         @JavascriptInterface public void split(final int tab) {
-            ui(new Runnable() { @Override public void run() { Below b = Second.below(); if (b != null) { if (tab == Below.EDIT) b.go(tab, false); else b.tab(tab); } } });
+            ui(new Runnable() { @Override public void run() { Below b = Second.below(); if (b != null) { if (tab == Below.EDIT) b.go(tab, null); else b.tab(tab); } } });
         }
         @JavascriptInterface public void press(final String what) { ui(new Runnable() { @Override public void run() { Engine.press(what); } }); }
         @JavascriptInterface public void still(boolean on) { Engine.prefs(c).edit().putBoolean("standbild", on).apply(); }
+
+        /** Schreibt den Bericht. Das Auslesen des Spiels dauert ein paar Sekunden. */
+        @JavascriptInterface public void report() {
+            new Thread(new Runnable() { @Override public void run() {
+                try { js("reported(" + JSONObject.quote(Report.write(c).getName()) + ")"); } catch (Throwable e) { say(e); js("reported('')"); }
+            } }, "duo-bericht").start();
+        }
 
         // Spielstände
         private File saves(JSONObject g) throws Exception {

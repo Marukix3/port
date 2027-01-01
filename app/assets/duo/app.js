@@ -4,8 +4,8 @@ const N = window.Native, $ = i => document.getElementById(i), me = Math.random()
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), zahl = x => String(x).replace('.', ','), P = JSON.stringify;
 const J = (s, d) => { try { return JSON.parse(s) || d } catch (e) { return d } };
 
-// breit: Bildbreite, hoch: zusätzliche Höhe für die Anzeigen unten (0 aus, 1 normal, 2 groß), cap: höchste Bildrate, tune und scale: nur Unreal-Spiele
-const NEU = n => ({ id: 'g' + Date.now().toString(36), n, t: '', path: '', exe: '', gid: 0, proj: '', drm: 0, breit: 1280, hoch: 1, cap: 30, tune: 1, scale: 100, runs: [] });
+// breit: Bildbreite, hoch: zusätzliche Höhe für die Anzeigen unten (0 aus, 1 normal, 2 groß, 3 von selbst), cap: höchste Bildrate, tune und scale: nur Unreal-Spiele
+const NEU = n => ({ id: 'g' + Date.now().toString(36), n, t: '', path: '', exe: '', gid: 0, proj: '', drm: 0, breit: 1280, hoch: 3, cap: 30, tune: 1, scale: 100, runs: [] });
 const CV = { ...NEU('Code Vein'), id: 'codevein', gid: 678960 };
 const ART = {
   schoen: ['Schön', '900p, 30 FPS', { breit: 1600, cap: 30, tune: 0, scale: 100 }],
@@ -15,7 +15,7 @@ const ART = {
 };
 
 let st = { games: [CV], sel: 'codevein' }, S = { phase: 'leer' }, acc = {}, role = location.hash.slice(1) || 'allein';
-let view = 'start', sure = '', mehr = false, dir = '', fl = {}, pk = null, cp = null, mess = null, opad = 0, last = '', bild = {};
+let schreibt = false, view = 'start', sure = '', mehr = false, dir = '', fl = {}, pk = null, cp = null, mess = null, opad = 0, last = '', bild = {};
 const g = () => st.games.find(x => x.id === st.sel) || st.games[0];
 function laden() { const o = J(N.load()); if (o && Array.isArray(o.games) && o.games.length) { st = o; for (const x of st.games) for (const [k, v] of Object.entries(NEU(''))) if (!(k in x)) x[k] = v } }
 function save(redraw = true) { N.save(P(st)); N.sync(me); if (redraw) draw() }
@@ -62,6 +62,8 @@ const V = {
     return `<div class="werte"><div><small>FPS</small><b id="fps"></b></div><div><small>Prozessor</small><b id="cpu"></b></div><div><small>Grafik</small><b id="gpu"></b></div><div><small>Chip</small><b id="chip"></b></div></div>
       <div class="row"><button data-a="pause" style="flex:1">Anhalten</button><button data-a="mess" style="flex:1" ${mess ? 'disabled' : ''}>${mess ? 'Misst noch <span id="mrest"></span>' : '30 s messen'}</button><button data-a="ende" style="flex:1">${sure === 'ende' ? 'Wirklich?' : 'Beenden'}</button></div>
       <h2>Unterer Bildschirm</h2><div class="row"><button data-a="split" data-i="4">Ausschnitte anpassen</button><button data-a="still" aria-pressed="${!!S.still}">Oben einfrieren, wenn unten ein Menü offen ist</button></div>
+      <div class="row"><button data-a="bericht" ${schreibt ? 'disabled' : ''}>${schreibt ? 'Bericht wird geschrieben …' : 'Bericht speichern'}</button></div>
+      <p><small>Der Bericht hilft, die App genauer auf dein Spiel einzustellen. Spiele kurz, tippe dann hier. Er enthält technische Angaben und ein Bild des Spiels, keine Konten und keine Spieldateien. Er liegt danach unter Dokumente/Port-Bericht.zip.</small></p>
       <h2>Tastatur und Maus</h2><div class="row"><button data-a="tasten">Tasten und Maus</button><button data-a="tippen">Text tippen</button><button data-a="waffe">Waffe wechseln</button></div>${liste(x)}`;
   },
   tasten() { return `<div id="pad">Maus: hier wischen<br>Antippen klickt</div><div class="tk"><button data-k="L" style="grid-column:span 3">Linke Maustaste</button><button data-k="R" style="grid-column:span 3">Rechte Maustaste</button>
@@ -82,14 +84,14 @@ const V = {
   },
   steam() { return `<div class="karte"><p>${acc.konto ? 'Lade das Spiel in der Bibliothek herunter. Danach erscheint es hier.' : 'Melde dich auf dem anderen Bildschirm bei Steam an und lade dein Spiel dort herunter. Danach erscheint es hier.'}</p><button class="go" data-a="lib">${acc.konto ? 'Steam-Bibliothek öffnen' : 'Bei Steam anmelden'}</button></div>` + steamliste() },
   spiele() { return st.games.map((x, i) => `<button class="li" data-a="wahl" data-i="${i}"><b>${esc(x.n)}</b>${esc(label(x))}</button>`).join('') + '<button data-a="neu" style="width:100%">Spiel hinzufügen</button>' },
-  opt() { const x = g(); return `<div class="row">${S.zwei ? '<button data-a="swap">Bildschirme tauschen</button>' : ''}<button data-a="name">Umbenennen</button><button data-a="weg">${sure === 'weg' ? 'Eintrag wirklich entfernen?' : 'Aus der Liste entfernen'}</button></div><p><small>Die Spieldateien bleiben beim Entfernen liegen.</small></p>
+  opt() { const x = g(); return `<div class="row">${S.zwei ? '<button data-a="swap">Bildschirme tauschen</button>' : ''}<button data-a="bericht" ${schreibt ? 'disabled' : ''}>Bericht speichern</button><button data-a="name">Umbenennen</button><button data-a="weg">${sure === 'weg' ? 'Eintrag wirklich entfernen?' : 'Aus der Liste entfernen'}</button></div><p><small>Die Spieldateien bleiben beim Entfernen liegen.</small></p>
     <h2>Über die App</h2><p><small>Inoffizielles Fanprojekt, nicht von Bandai Namco, Valve oder GameNative. Der Windows-Teil ist GameNative 1.4.3 (GPL-3.0), leicht angepasst: ohne Werbung, Update-Hinweis und Nutzungsstatistik. Quellcode: github.com/Marukix3/port</small></p>` }
 };
 const TITEL = { art: 'Woher kommt das Spiel?', ordner: 'Wo liegt das Spiel?', pruefen: 'Spielordner', steam: 'Spiel aus Steam', spiele: 'Deine Spiele', opt: 'Optionen', tasten: 'Tasten und Maus' };
 const steamliste = () => (acc.spiele || []).length ? '<h2>Heruntergeladen</h2>' + acc.spiele.map((s, i) => `<button class="li exe" data-a="snimm" data-i="${i}"><b>${esc(s.n)}</b>Übernehmen</button>`).join('') : '';
 const seg = (t, k, l) => `<p style="margin-bottom:2px">${t}</p><div class="seg">${l.map(([v, n]) => `<button data-a="set" data-i="${k}|${v}" aria-pressed="${g()[k] === v}">${n}</button>`).join('')}</div>`;
 const einzeln = x => seg('Auflösung', 'breit', [[960, '540p'], [1280, '720p'], [1600, '900p'], [1920, '1080p']]) + seg('Höchste Bildrate', 'cap', [[30, '30'], [40, '40'], [60, '60'], [0, 'Frei']]) +
-  seg('Platz für Anzeigen auf dem unteren Bildschirm', 'hoch', [[0, 'Keiner'], [1, 'Normal'], [2, 'Groß']]) +
+  seg('Höheres Bild, damit Anzeigen nur unten stehen', 'hoch', [[3, 'Automatisch'], [0, 'Aus'], [1, 'Normal'], [2, 'Groß']]) +
   (x.proj ? seg('Grafik im Spiel', 'tune', [[0, 'Original'], [1, 'Sparsam'], [2, 'Minimal']]) + seg('3D-Auflösung, Schrift bleibt scharf', 'scale', [[100, '100 %'], [85, '85 %'], [70, '70 %'], [50, '50 %']]) : '') + '<p><small>Gilt ab dem nächsten Start. Ruckelt es, senke zuerst die Grafik, dann die 3D-Auflösung.</small></p>';
 const liste = x => x.runs.length ? '<h2>Gemessen</h2>' + x.runs.map((r, i) => `<div class="run"><span>${esc(r.n)}</span><b>${zahl(r.f)} FPS</b><button data-a="runweg" data-i="${i}" aria-label="Messung löschen">×</button></div>`).join('') : '';
 function staende(x) { const l = J(N.backups(P(x)), []); return `<h2>Spielstände</h2><button data-a="sichern">Jetzt sichern</button>` + l.slice(0, 4).map(n => `<div class="zwei" style="margin-top:8px"><span style="align-self:center">${esc(n)}</span><button data-a="holen" data-i="${esc(n)}">${sure === n ? 'Wirklich?' : 'Zurückholen'}</button></div>`).join('') + (l.length ? '' : '<p><small>Sicherungen landen in Dokumente/Port-Spielstände.</small></p>') }
@@ -155,6 +157,7 @@ function added(o) {
   pk = null; view = 'start'; toast(neu ? 'Fertig kopiert und eingerichtet.' : 'Eingerichtet.'); save();
 }
 function backedUp(n) { if (role !== 'oben') { toast('Gesichert: ' + n); draw() } }
+function reported(n) { schreibt = false; if (role !== 'oben') { if (n) toast('Fertig: Dokumente/' + n); draw() } }
 function restored() { if (role !== 'oben') toast('Spielstand zurückgeholt. Der bisherige ist mitgesichert.') }
 
 // ---------- Aktionen
@@ -180,7 +183,7 @@ const A = {
   nimm: i => { if (pk.busy) return; pk.busy = 1; const x = g(); if (x.n === 'Neues Spiel') x.n = pk.dirs[pk.i].split('/').pop(); if (+i) cp = { p: 0, f: '', t: 'wird gestartet' }; N.add(pk.dirs[pk.i], !!+i); draw() }, stopcopy: () => N.stopCopy(),
   snimm: i => { const s = acc.spiele[i]; let x = g(); if (fertig(x) || (x.gid && x.gid !== s.gid)) { x = st.games.find(q => q.gid === s.gid && !fertig(q)) || st.games.find(q => q.t === 'steam' && q.gid === s.gid) || NEU(s.n); if (!st.games.includes(x)) st.games.push(x); st.sel = x.id } Object.assign(x, { t: 'steam', gid: s.gid, n: x.id === 'codevein' ? x.n : s.n, proj: s.gid === 678960 ? 'CodeVein' : x.proj }); view = 'start'; toast(s.n + ' ist eingerichtet.'); save() },
   name: () => tippen({ v: g().n, max: 40, fertig: v => { g().n = v.trim() || g().n; save(false) } }), tippen: () => tippen({ direkt: 1, fertig: () => { } }),
-  sichern: () => N.backup(P(g())), holen: i => { if (sure !== i) { sure = i; return draw() } sure = ''; N.restore(P(g()), i); draw() },
+  bericht: () => { schreibt = true; N.report(); draw() }, sichern: () => N.backup(P(g())), holen: i => { if (sure !== i) { sure = i; return draw() } sure = ''; N.restore(P(g()), i); draw() },
   weg: () => { if (sure !== 'weg') { sure = 'weg'; return draw() } sure = ''; const x = g(); st.games = st.games.filter(q => q !== x); if (!st.games.length) st.games = [{ ...CV, runs: [] }]; st.sel = st.games[0].id; view = 'start'; save() }, swap: () => N.swap()
 };
 document.addEventListener('click', e => {

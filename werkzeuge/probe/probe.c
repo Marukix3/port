@@ -1,5 +1,6 @@
 /* Testspiel nur für die automatische Prüfung, übersetzt mit mingw-w64. Es läuft also wirklich durch den Windows-Teil der App.
-   Aufgebaut ist es wie ein Actionspiel: Spielwelt im Format 16:9 in der Mitte, Lebensbalken, Items und Minikarte am Rand, dazu Menü und Karte.
+   Aufgebaut ist es wie Code Vein: Spielwelt im Format 16:9, Item und Lebensbalken links unten, Gaben rechts unten, Minikarte rechts oben. Start
+   öffnet das Menü mit der Karte, View ein Schnellmenü. Liegt innen.txt neben der EXE, bleiben die Anzeigen im mittleren Bild statt in den Rändern.
    Gezeichnet wird über Vulkan, denselben Weg, den auch Direct3D-Spiele mit DXVK nehmen, oder mit „-gdi“ über einfache Zeichenbefehle. */
 #define VK_NO_PROTOTYPES
 #define VK_USE_PLATFORM_WIN32_KHR
@@ -14,13 +15,13 @@ static FILE *protokoll;
 
 static HWND fenster;
 static int B, H, mauswege, mx, my;
-static int menue, karte, item = 3, waffe, benutzt, wahl = -1, umbau;
+static int menue, schnell, item = 3, waffe, benutzt, wahl = -1, umbau, innen, laeuft;
 
 static void aktion(const char *was) {
     SAG("aktion %s\n", was);
-    if (!strcmp(was, "menue")) { menue = !menue; karte = 0; }
-    else if (!strcmp(was, "karte")) { karte = !karte; menue = 0; }
-    else if (!strcmp(was, "zurueck")) menue = karte = 0;
+    if (!strcmp(was, "menue")) { menue = !menue; schnell = 0; }
+    else if (!strcmp(was, "schnell")) { schnell = !schnell; menue = 0; }
+    else if (!strcmp(was, "zurueck")) menue = 0;
     else if (!strcmp(was, "weiter")) item = item % 4 + 1;
     else if (!strcmp(was, "davor")) item = (item + 2) % 4 + 1;
     else if (!strcmp(was, "benutzen")) benutzt++;
@@ -31,8 +32,8 @@ static LRESULT CALLBACK ereignis(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
     case WM_KEYDOWN:
         SAG("taste %d\n", (int)w);
-        if (w == VK_ESCAPE) aktion(menue || karte ? "zurueck" : "menue");
-        if (w == 'M') aktion("karte");
+        if (w == VK_ESCAPE) aktion(menue ? "zurueck" : "menue");
+        if (w == 'L') aktion("schnell");
         if (w == VK_RIGHT) aktion("weiter");
         if (w == VK_LEFT) aktion("davor");
         if (w == VK_DOWN) aktion("benutzen");
@@ -43,6 +44,7 @@ static LRESULT CALLBACK ereignis(HWND h, UINT m, WPARAM w, LPARAM l) {
         mx = LOWORD(l); my = HIWORD(l);
         SAG("links %d %d\n", mx, my);
         if (menue && mx < B / 2) { wahl = (my - H / 4) / (H / 12); SAG("menuepunkt %d\n", wahl); }
+        if (schnell) SAG("schnellfeld %d\n", (mx - B / 4) / (B / 16) + 8 * ((my - H / 2) / (B / 16)));
         break;
     case WM_RBUTTONDOWN: SAG("rechts %d %d\n", LOWORD(l), HIWORD(l)); break;
     case WM_MOUSEMOVE: mx = LOWORD(l); my = HIWORD(l); if (mauswege++ < 5) SAG("maus %d %d\n", mx, my); break;
@@ -70,9 +72,10 @@ static void controller(void) {
     if (!ok) return;
     WORD neu = z.Gamepad.wButtons & ~alt;
     if (z.Gamepad.wButtons != alt) { alt = z.Gamepad.wButtons; SAG("knoepfe %04x\n", alt); }
+    laeuft = abs(z.Gamepad.sThumbLX) > 20000;
     if (abs(z.Gamepad.sThumbLX - stick) > 12000) { stick = z.Gamepad.sThumbLX; SAG("stick %d\n", stick); }
     if (neu & XINPUT_GAMEPAD_START) aktion("menue");
-    if (neu & XINPUT_GAMEPAD_BACK) aktion("karte");
+    if (neu & XINPUT_GAMEPAD_BACK) aktion("schnell");
     if (neu & XINPUT_GAMEPAD_B) aktion("zurueck");
     if (neu & XINPUT_GAMEPAD_DPAD_RIGHT) aktion("weiter");
     if (neu & XINPUT_GAMEPAD_DPAD_LEFT) aktion("davor");
@@ -132,31 +135,83 @@ static void bild(int n) {
     R(fx - 14, o + h * 3 / 4 - 70, 28, 80, RGB(16, 16, 20));
     R(fx - 11, o + h * 3 / 4 - 92, 22, 24, RGB(214, 178, 150));
     R(fx + 14, o + h * 3 / 4 - 50, 60, 6, RGB(190, 30, 50));
-    if (menue) {                                                     /* Menü über dem ganzen Bild */
+    if (menue) {                                                     /* Menü über dem ganzen Bild, rechts darin die Karte des Gebiets */
         static const char *P[] = { "INVENTAR", "STATUS", "BLUTCODE", "WAFFEN", "SYSTEM", "TITEL" };
         R(0, o, w, h, RGB(14, 12, 18));
         T(w / 16, H / 4 - H / 12, 7, "MENUE", RGB(240, 240, 240));
         for (int i = 0; i < 6; i++) { R(w / 16, H / 4 + i * H / 12, w / 3, H / 12 - 8, i == wahl ? RGB(150, 24, 44) : RGB(24, 110, 120)); T(w / 16 + 18, H / 4 + i * H / 12 + 16, 5, P[i], RGB(235, 235, 235)); }
+        for (int i = 0; i < 14; i++) R(w / 2 + (i * 5231) % (w * 2 / 5), o + h / 8 + (i * 3571) % (h * 2 / 3), w / 12, h / 14, RGB(200, 130, 30));
         R(mx - 5, my - 5, 11, 11, RGB(255, 220, 90));
-    } else if (karte) {
-        R(0, o, w, h, RGB(20, 24, 30));
-        for (int i = 0; i < 14; i++) R(w / 8 + (i * 5231) % (w * 2 / 3), o + h / 8 + (i * 3571) % (h * 2 / 3), w / 9, h / 14, RGB(200, 130, 30));
-        T(w / 16, o + 24, 6, "KARTE", RGB(240, 240, 240));
-        R(w / 2, o + h / 2, 16, 16, RGB(255, 70, 70));
-    } else {                                                         /* Anzeigen in den Ecken des ganzen Bilds */
-        int k = H > h ? 1 : 0, u = H - 24;
-        (void)k;
-        R(28, u - 62, 420, 22, RGB(60, 16, 22)); R(28, u - 62, 300 + (n / 10) % 110, 22, RGB(200, 34, 52));
-        R(28, u - 92, 360, 14, RGB(60, 60, 60)); R(28, u - 92, 200 + (n / 2) % 150, 14, RGB(240, 240, 240));
-        T(28, u - 30, 4, "LEBEN", RGB(220, 220, 220));
-        R(w - 190, u - 130, 130, 130, RGB(54, 50, 62));
-        static const COLORREF F[] = { RGB(214, 60, 60), RGB(70, 170, 90), RGB(80, 130, 230), RGB(230, 180, 60) };
-        R(w - 165, u - 108, 80, 86, F[item - 1]);
-        snprintf(s, sizeof s, "ITEM %d", item); T(w - 380, u - 84, 5, s, RGB(230, 230, 230));
-        snprintf(s, sizeof s, "BENUTZT %d", benutzt); T(w - 380, u - 36, 4, s, RGB(180, 180, 180));
-        R(w - 190, 18, 160, 130, RGB(26, 32, 40)); R(w - 150, 50, 60, 20, RGB(90, 110, 124)); R(w - 110, 60, 20, 60, RGB(90, 110, 124));
-        R(w - 104 + (n / 8) % 12, 76, 12, 12, RGB(255, 210, 70));
+        return;
     }
+    if (schnell) for (int i = 0; i < 16; i++) R(B / 4 + i % 8 * B / 16, H / 2 + i / 8 * B / 16, B / 16 - 6, B / 16 - 6, RGB(210, 120, 170));
+    /* Anzeigen in den Ecken, Größe nach der kürzeren Bildseite wie bei Unreal */
+    int l = 0, u = innen ? o + h : H, t = innen ? o : 0;
+    double g = (innen ? h : B < H ? B : H) / 1080.0;
+#define G(v) ((int)((v) * g))
+    static const COLORREF I[] = { RGB(214, 60, 60), RGB(70, 170, 90), RGB(80, 130, 230), RGB(230, 180, 60) };
+    R(l + G(48), u - G(276), G(132), G(132), RGB(54, 50, 62));
+    R(l + G(64), u - G(260), G(100), G(100), I[item - 1]);
+    snprintf(s, sizeof s, "ITEM %d", item); T(l + G(200), u - G(240), G(5), s, RGB(230, 230, 230));
+    snprintf(s, sizeof s, "BENUTZT %d", benutzt); T(l + G(200), u - G(190), G(4), s, RGB(180, 180, 180));
+    R(l + G(48), u - G(120), G(360), G(14), RGB(60, 60, 60)); R(l + G(48), u - G(120), G(200 + (n / 2) % 150), G(14), RGB(240, 240, 240));
+    R(l + G(48), u - G(96), G(480), G(24), RGB(60, 16, 22)); R(l + G(48), u - G(96), G(360 + (n / 10) % 110), G(24), RGB(200, 34, 52));
+    T(l + G(48), u - G(60), G(4), "LEBEN", RGB(220, 220, 220));
+    for (int i = 0; i < 4; i++) { static const int X[] = { 226, 262, 190, 226 }, Y[] = { 156, 120, 120, 84 }; R(w - G(X[i] + 16), u - G(Y[i] + 16), G(32), G(32), RGB(170, 60, 200)); }
+    T(w - G(430), u - G(124), G(5), "16 16", RGB(235, 235, 235));
+    R(w - G(290), t + G(24), G(260), G(250), RGB(26, 32, 40)); R(w - G(230), t + G(80), G(110), G(30), RGB(90, 110, 124)); R(w - G(150), t + G(90), G(30), G(130), RGB(90, 110, 124));
+    R(w - G(140) + G((n / 8) % 12), t + G(150), G(18), G(18), RGB(255, 210, 70));
+}
+
+/* ---- Nachgebaute Unreal-Daten im Speicher, damit die Prüfung auch das Auslesen für den Bericht abdeckt. Aufbau wie bei Unreal 4.18. */
+typedef struct Obj { void *vt; int flags, index; struct Obj *cls; int name, nummer; struct Obj *outer; } Obj;
+typedef struct { Obj o; void *next, *super, *kinder; int size, align; char rest[0x60]; } Klasse;
+typedef struct { Obj o; void *next; int dim, elem; long long flags; int rep, stelle; char rest[0x28]; void *typ; char ende[0x40]; } Wert;
+typedef struct { Obj *o; int flags, cluster, serial, leer; } Eintrag;
+typedef struct { int index, leer; void *next; char text[200]; } Name;
+static struct { int a, b, c, d; Eintrag *liste; int max, zahl; } objekte;
+static Name ***namen;
+static int nenne(const char *t) {
+    static int n;
+    Name *e = calloc(1, sizeof *e);
+    e->index = n << 1;
+    strcpy(e->text, t);
+    namen[0][n] = e;
+    return n++;
+}
+static void *neu(size_t gr, const char *name, void *cls, void *outer) {
+    Obj *o = calloc(1, gr);
+    o->vt = &objekte; o->index = objekte.zahl; o->cls = cls ? cls : o; o->name = nenne(name); o->outer = outer;
+    objekte.liste[objekte.zahl++].o = o;
+    return o;
+}
+static void *wert(const char *name, void *cls, Klasse *in, int stelle, int elem, void *typ) {
+    Wert *e = neu(sizeof *e, name, cls, in), **q = (Wert **)&in->kinder;
+    while (*q) q = (Wert **)&(*q)->next;
+    *q = e;
+    e->dim = 1; e->elem = elem; e->stelle = stelle; e->typ = typ;
+    return e;
+}
+static void unreal(void) {
+    namen = calloc(128, sizeof *namen);
+    namen[0] = calloc(16384, sizeof **namen);
+    objekte.max = 20000;
+    objekte.liste = calloc(objekte.max, sizeof(Eintrag));
+    nenne("None"); nenne("ByteProperty");
+#define K(n, ober, in) neu(sizeof(Klasse), n, klasse, in); 
+    Klasse *klasse = neu(sizeof(Klasse), "Class", NULL, NULL), *paket = K("Package", 0, 0) Obj *kern = neu(sizeof(Obj), "/Script/CoreUObject", paket, NULL);
+    Obj *motor = neu(sizeof(Obj), "/Script/Engine", paket, NULL), *spiel = neu(sizeof(Obj), "/Script/CodeVein", paket, NULL);
+    Klasse *object = K("Object", 0, kern) Klasse *field = K("Field", 0, kern) Klasse *ss = K("ScriptStruct", 0, kern) Klasse *fp = K("FloatProperty", 0, kern)
+    Klasse *sp = K("StructProperty", 0, kern) Klasse *ip = K("IntProperty", 0, kern) Klasse *szene = K("SceneComponent", 0, motor) Klasse *widget = K("Widget", 0, motor)
+    Klasse *fach = K("CVItemSlot", 0, spiel)
+    Klasse *vektor = neu(sizeof(Klasse), "Vector", ss, kern);
+    field->super = object; fach->super = widget; fach->size = 0x240; vektor->size = 12;
+    wert("X", fp, vektor, 0, 4, NULL); wert("Y", fp, vektor, 4, 4, NULL); wert("Z", fp, vektor, 8, 4, NULL);
+    wert("RelativeLocation", sp, szene, 0x160, 12, vektor);
+    wert("ItemCount", ip, fach, 0x218, 4, NULL);
+    Obj *hud = neu(sizeof(Obj), "WB_HUD", widget, NULL);
+    neu(sizeof(Obj), "ItemSlot_0", fach, hud);
+    while (objekte.zahl < 1500) neu(sizeof(Obj), "Fuellung", object, motor);
 }
 
 /* ---- Ausgabe über Vulkan */
@@ -291,7 +346,7 @@ static VkResult zeige(void) {
 
 int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
     (void)a; (void)b; (void)c;
-    char exe[MAX_PATH];
+    static char exe[MAX_PATH];
     GetModuleFileNameA(NULL, exe, MAX_PATH);
     strcpy(strrchr(exe, '\\') + 1, "protokoll.txt");
     protokoll = fopen(exe, "a");
@@ -299,7 +354,11 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
     B = GetSystemMetrics(SM_CXSCREEN);
     H = GetSystemMetrics(SM_CYSCREEN);
     SAG("start %dx%d\n", B, H);
+    strcpy(strrchr(exe, '\\') + 1, "innen.txt");
+    innen = GetFileAttributesA(exe) != INVALID_FILE_ATTRIBUTES;
+    SAG("anzeigen %s\n", innen ? "innen" : "aussen");
     einstellungen();
+    unreal();
     WNDCLASSW k = { .lpfnWndProc = ereignis, .hInstance = ich, .lpszClassName = L"Probe", .hCursor = LoadCursor(NULL, IDC_ARROW) };
     RegisterClassW(&k);
     fenster = CreateWindowExW(0, L"Probe", L"Probe", WS_POPUP | WS_VISIBLE, 0, 0, B, H, NULL, NULL, ich, NULL);

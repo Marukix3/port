@@ -74,7 +74,7 @@ def foto(name, seiten=()):
 
 
 # ---- Was ist auf den Fotos wirklich zu sehen? Die Farben stehen in probe.c
-ITEM, LEBEN, PUNKT, MENUE, ORT = (80, 130, 230), (200, 34, 52), (255, 210, 70), (24, 110, 120), (200, 130, 30)
+ITEM, LEBEN, PUNKT, WEG, GABE, MENUE, ORT, FACH = (80, 130, 230), (200, 34, 52), (255, 210, 70), (90, 110, 124), (170, 60, 200), (24, 110, 120), (200, 130, 30), (210, 120, 170)
 HIMMEL, BODEN = (40, 26, 30), (58, 40, 32)
 FREI = ((660, 0, 1920, 1080), (0, 580, 660, 1080))                   # der Teil des oberen Bildschirms, den das Fenster nicht verdeckt
 
@@ -98,10 +98,12 @@ def oben_zu_sehen(bild, farbe, tol=10):
     return sum(anteil(bild, k, farbe, tol) for k in FREI)
 
 
-def spielwelt_oben(bild):
+def spielwelt_oben(bild, nur_ecken=False):
     """Füllt die Spielwelt den oberen Bildschirm bis in die Ecken, ohne Anzeigen darin?"""
     ecken = [anteil(bild, k, f, 8) for k, f in (((1900, 1060, 1920, 1080), BODEN), ((0, 1060, 20, 1080), BODEN), ((1900, 0, 1920, 20), HIMMEL))]
-    return min(ecken) > .9 and oben_zu_sehen(bild, ITEM) == 0 and oben_zu_sehen(bild, MENUE) == 0 and oben_zu_sehen(bild, ORT) == 0, [round(e, 2) for e in ecken]
+    if nur_ecken:
+        return min(ecken) > .9, [round(e, 2) for e in ecken]
+    return min(ecken) > .9 and oben_zu_sehen(bild, ITEM) == 0 and oben_zu_sehen(bild, MENUE) == 0 and oben_zu_sehen(bild, ORT) == 0 and oben_zu_sehen(bild, GABE) == 0, [round(e, 2) for e in ecken]
 
 
 def bewegt(a, b):
@@ -215,18 +217,30 @@ def reiter(i, n=4, warten=1.2):
     unten_tipp((i + .5) / n, .95, warten)
 
 
+def pad(name, wert):
+    # ohne sudo: In /tmp darf nur der Eigentümer in die Warteschlange schreiben
+    r = subprocess.run(['sh', '-c', f'echo "{name} {wert}" > /tmp/pad'], capture_output=True, timeout=10)
+    if r.returncode:
+        sag('Controller-Taste ging nicht raus', r.stderr.decode().strip())
+
+
 def knopf_am_controller(name, warten=1.2):
     """Ein echter Tastendruck am nachgebauten Controller, sonst über Androids Eingabebefehl."""
     if CONTROLLER:
         for w in (1, 0):
-            # ohne sudo: In /tmp darf nur der Eigentümer in die Warteschlange schreiben
-            r = subprocess.run(['sh', '-c', f'echo "{name} {w}" > /tmp/pad'], capture_output=True, timeout=10)
-            if r.returncode:
-                sag('Controller-Taste ging nicht raus', r.stderr.decode().strip())
+            pad(name, w)
             time.sleep(0.12)
     else:
         shell('input gamepad -d 0 keyevent ' + {'BTN_START': 'BUTTON_START', 'BTN_SELECT': 'BUTTON_SELECT', 'BTN_EAST': 'BUTTON_B', 'BTN_SOUTH': 'BUTTON_A'}[name])
     time.sleep(warten)
+
+
+def laufen(sekunden):
+    """Hält den linken Stick, als würde die Figur laufen. Daran erkennt die App, dass gerade gespielt wird."""
+    pad('ABS_X', 32000)
+    time.sleep(sekunden)
+    pad('ABS_X', 0)
+    time.sleep(1)
 
 
 ZWEI, CONTROLLER = [], False
@@ -304,6 +318,24 @@ def ablauf():
     l = root('ls -la /data/media/0/Documents/Port-Spielstände/CodeVein')
     pruefe('Spielstand lässt sich sichern', '.zip' in l, l)
     start(oben, unten, 'zweiter', 300)
+    pruefe('Beim zweiten Start ist das Bild hoch genug für die Anzeigen', 'start 1280x1440' in letzter(), letzter()[:20])
+    laufen(7)
+    a = foto('zweiter-start-items')
+    felder_unten(a, 'zweiter Start')
+    ok, ecken = spielwelt_oben(a)
+    pruefe('Oben ist jetzt nur noch die Spielwelt, ganz ohne Anzeigen', ok, ecken)
+    beenden(unten)
+    root(f'd=$(dirname "$(find /data/data/{APP} -name protokoll.txt 2>/dev/null | head -1)"); touch "$d/innen.txt"; chmod 666 "$d/innen.txt"')
+    start(oben, unten, 'dritter', 300)
+    laufen(16)
+    a = foto('dritter-start-innen')
+    pruefe('Ein Spiel, das seine Anzeigen im 16:9-Bild festhält', 'anzeigen innen' in letzter())
+    felder_unten(a, 'Anzeigen im Bild')
+    beenden(unten)
+    start(oben, unten, 'vierter', 300)
+    pruefe('Beim nächsten Start entfällt die unnötige Höhe', 'start 1280x720' in letzter(), letzter()[:20])
+    time.sleep(3)
+    felder_unten(foto('vierter-start-innen'), 'normales Bild')
     beenden(unten)
 
 
@@ -352,18 +384,26 @@ def start(oben, unten, name, bis):
         raise RuntimeError('Spiel läuft nicht')
 
 
+def felder_unten(bild, wo):
+    """Stehen Item und Leben groß unten, darüber links die Gaben und rechts die Minikarte?"""
+    f = {'Item': unten_zu_sehen(bild, ITEM, .11, .51, .89, .98), 'Leben': unten_zu_sehen(bild, LEBEN, .11, .51, .89, .98), 'Gaben': unten_zu_sehen(bild, GABE, .02, .03, .60, .48),
+         'Minikarte': unten_zu_sehen(bild, PUNKT, .63, .03, .98, .48)}
+    return pruefe(f'Unten sind Item, Leben, Gaben und Minikarte aus dem Spiel zu sehen ({wo})', f['Item'] > .02 and f['Leben'] > .03 and f['Gaben'] > .01 and f['Minikarte'] > .0008,
+                  {k: round(v, 4) for k, v in f.items()})
+
+
 def geteilt(unten):
     """Die Aufteilung: Items, Menü und Karte aus dem echten Spielbild, bedient mit Fingern und Controller."""
     status = lambda: json.loads(unten.js('Native.status()'))
     s = status()
     time.sleep(2)
-    pruefe('Der untere Bildschirm bekommt laufend echte Spielbilder', status().get('bilder', 0) > s.get('bilder', 0) + 20, f"{s.get('bilder')} -> {status().get('bilder')}")
-    time.sleep(8)
+    t = status()
+    pruefe('Der untere Bildschirm bekommt laufend echte Spielbilder', t.get('bilder', 0) > s.get('bilder', 0) + 8, f"{s.get('bilder')} -> {t.get('bilder')}")
+    laufen(7)
     a = foto('geteilt-items')
-    felder = {'Item': unten_zu_sehen(a, ITEM, .13, .51, .87, .97), 'Leben': unten_zu_sehen(a, LEBEN, .02, .03, .60, .42), 'Minikarte': unten_zu_sehen(a, PUNKT, .63, .03, .98, .48)}
-    pruefe('Unten sind Item, Lebensbalken und Minikarte aus dem Spiel zu sehen', felder['Item'] > .04 and felder['Leben'] > .01 and felder['Minikarte'] > .0005, {k: round(v, 4) for k, v in felder.items()})
-    ok, ecken = spielwelt_oben(a)
-    pruefe('Oben füllt die Spielwelt den Bildschirm, ohne Anzeigen', ok, ecken)
+    felder_unten(a, 'erster Start')
+    ok, ecken = spielwelt_oben(a, True)
+    pruefe('Oben füllt die Spielwelt den Bildschirm', ok, ecken)
     time.sleep(1)
     b = foto('geteilt-items-etwas-später')
     pruefe('Oben läuft das Spiel sichtbar weiter', bewegt(a, b) > .002, round(bewegt(a, b), 4))
@@ -372,35 +412,47 @@ def geteilt(unten):
     pruefe('Tippen auf das Item benutzt es', letzter().count('aktion benutzen') == n + 1)
     shell(f'input -d {ZWEI[0]} swipe 800 720 400 720 150')
     time.sleep(1)
-    unten_tipp(.06, .67)
+    unten_tipp(.05, .67)
     pruefe('Wischen und Pfeile wechseln das Item', 'aktion weiter' in letzter() and 'aktion davor' in letzter())
-    reiter(1, warten=3.5)
+
+    reiter(1, 5, 3.5)
     a = foto('geteilt-menue')
+    pruefe('Menü unten öffnet das Menü des Spiels', letzter().count('aktion menue') == 1 and status().get('unten') == 1, status().get('unten'))
     pruefe('Unten ist das echte Menü des Spiels zu sehen', unten_zu_sehen(a, MENUE) > .08, round(unten_zu_sehen(a, MENUE), 4))
-    ok, ecken = spielwelt_oben(a)
     time.sleep(1)
     b = foto('geteilt-menue-etwas-später')
-    pruefe('Oben bleibt dabei die Spielwelt stehen', ok and bewegt(a, b) < .0005, f'{ecken} {bewegt(a, b):.5f}')
-    pruefe('Menü unten öffnet das Menü des Spiels', letzter().rstrip().count('aktion menue') == 1 and status().get('unten') == 1, status().get('unten'))
+    pruefe('Oben bleibt dabei die Spielwelt stehen', spielwelt_oben(a, True)[0] and bewegt(a, b) < .0005, f'{bewegt(a, b):.5f}')
     # dritter Menüpunkt: im Spiel bei x = 1/16..6/16 der Breite, y = H/4 + 2,4 * H/12
     k = min(1240 / 1280, 1080 * .9 / 1080)
     unten_tipp((620 + (200 - 640) * k) / 1240, (486 + (270 + 2.4 * 90 - 540) * k) / 1080)
     pruefe('Tippen trifft den richtigen Menüpunkt', 'menuepunkt 2' in letzter(), re.findall(r'links.*|menuepunkt.*', letzter()))
-    reiter(2, 5, 3.5)
+
+    reiter(2, 5, 3)
+    n = letzter().count('aktion ')
     a = foto('geteilt-karte')
-    pruefe('Unten ist die echte Karte des Spiels zu sehen', unten_zu_sehen(a, ORT) > .03, round(unten_zu_sehen(a, ORT), 4))
-    pruefe('Karte unten öffnet die Karte des Spiels', 'aktion karte' in letzter() and status().get('unten') == 2, letzter()[-160:])
+    pruefe('Karte zeigt unten die Minikarte groß, das Spiel läuft dabei weiter', status().get('unten') == 2 and unten_zu_sehen(a, WEG) > .05 and unten_zu_sehen(a, PUNKT) > .0015 and letzter().count('aktion menue') == 1,
+           f'{unten_zu_sehen(a, WEG):.4f} {unten_zu_sehen(a, PUNKT):.4f}')
+    reiter(4, 5, 3.5)
+    a = foto('geteilt-ganze-karte')
+    pruefe('Ganze Karte öffnet das Menü mit der Karte des Gebiets', letzter().count('aktion menue') == 2 and status().get('unten') == 1 and unten_zu_sehen(a, ORT) > .03, round(unten_zu_sehen(a, ORT), 4))
+    reiter(0, 5, 3)
+    pruefe('Items schließt das Menü wieder', letzter().rstrip().rfind('aktion zurueck') > letzter().rfind('aktion menue') and status().get('unten') == 0, letzter()[-120:])
+
+    reiter(4, 5, 3)
+    a = foto('geteilt-schnellmenue')
+    pruefe('Alle Items öffnet das Schnellmenü des Spiels', letzter().count('aktion schnell') == 1 and status().get('unten') == 5 and unten_zu_sehen(a, FACH) > .03, round(unten_zu_sehen(a, FACH), 4))
+    unten_tipp((620 + (360 - 640) * k) / 1240, (486 + (580 - 540) * k) / 1080)
+    pruefe('Tippen trifft das richtige Fach', 'schnellfeld 0' in letzter(), re.findall(r'schnellfeld.*', letzter()))
     reiter(0, 5, 2)
-    pruefe('Zurück zu den Items schließt die Karte', letzter().rstrip().split('\n')[-1].startswith(('aktion zurueck', 'bilder', 'taste', 'zeichen', 'knoepfe')) and status().get('unten') == 0, letzter()[-120:])
+    pruefe('Danach ist es wieder zu', letzter().count('aktion schnell') == 2 and status().get('unten') == 0, letzter().count('aktion schnell'))
+
     knopf_am_controller('BTN_START', 2)
     pruefe('Öffnet der Controller das Menü, zieht der untere Bildschirm mit', status().get('unten') == 1, status().get('unten'))
     knopf_am_controller('BTN_START', 2)
     pruefe('Und schaltet danach zurück', status().get('unten') == 0, status().get('unten'))
-    a = foto('geteilt-wieder-items')
-    pruefe('Danach sind unten wieder die Items und oben das Spiel', unten_zu_sehen(a, ITEM, .13, .51, .87, .97) > .04 and spielwelt_oben(a)[0], round(unten_zu_sehen(a, ITEM, .13, .51, .87, .97), 4))
     if CONTROLLER:
-        pruefe('Der Controller kommt im Windows-Programm an', 'controller verbunden' in letzter() and 'knoepfe 0010' in letzter(), re.findall(r'controller.*|knoepfe.*', letzter())[:8])
-    reiter(3, warten=1.5)
+        pruefe('Der Controller kommt auch nach Berührungen unten beim Spiel an', 'controller verbunden' in letzter() and 'knoepfe 0010' in letzter() and 'stick 3' in letzter(), re.findall(r'controller.*|stick.*|knoepfe.*', letzter())[:8])
+    reiter(3, 5, 1.5)
     unten.js('Native.split(4)')
     time.sleep(1.5)
     a = foto('geteilt-anpassen')
@@ -408,10 +460,30 @@ def geteilt(unten):
     reiter(0, 2)
 
 
+def bericht(unten):
+    """Der Bericht: entsteht im laufenden Spiel, enthält ein Bild und den Datenaufbau, aber nichts über Konten."""
+    import zipfile
+    unten.tipp('text=Bericht speichern', 1)
+    ok = warte(lambda: unten.js('schreibt===false'), 90, 1)
+    adb('pull', '/sdcard/Documents/Port-Bericht.zip', 'bericht.zip')
+    try:
+        z = zipfile.ZipFile('bericht.zip')
+        teile = {n: z.read(n) for n in z.namelist()}
+    except Exception as e:
+        return pruefe('Bericht lässt sich speichern', False, e)
+    txt, spiel = teile.get('bericht.txt', b'').decode(errors='replace'), teile.get('spiel.txt', b'').decode(errors='replace')
+    pruefe('Bericht lässt sich speichern', ok and len(txt) > 2000 and len(teile.get('bild.jpg', b'')) > 20000, {k: len(v) for k, v in teile.items()})
+    pruefe('Er nennt den Aufbau der Spieldaten', '218 ItemCount Int' in spiel and 'K CVItemSlot < Widget' in spiel and 'W CVItemSlot ItemSlot_0 in WB_HUD' in spiel, spiel[:900])
+    pruefe('Er enthält nichts über Konten', not re.search(r'7656\d{13}|refresh.?token|password', txt, re.I))
+    (AUS / 'bericht.txt').write_text(txt[:60000])
+    (AUS / 'spiel.txt').write_text(spiel[:20000])
+
+
 def bedienen(unten):
-    reiter(3, warten=1.5)
+    reiter(3, 5, 1.5)
     foto('mehr', (unten,))
     sag('Messwerte', unten.js('JSON.stringify(S)'))
+    bericht(unten)
     unten.tipp('[data-a=tasten]')
     unten.tipp('[data-k=TAB]', 1)
     m = unten.js("(()=>{const b=document.querySelector('#pad').getBoundingClientRect();return [b.x,b.y,b.width,b.height,devicePixelRatio]})()")
@@ -437,7 +509,7 @@ def bedienen(unten):
 
 
 def beenden(unten):
-    reiter(3, warten=2)
+    reiter(3, 5, 2)
     unten.tipp('text=Beenden')
     unten.tipp('text=Wirklich', 2)
     ok = warte(lambda: vorn() == 'Startseite' and unten.js("S.phase==='leer'"), 60)

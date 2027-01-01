@@ -13,34 +13,40 @@ import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
  * Der untere Bildschirm, während ein Spiel läuft: Items, Menü und Karte aus dem echten Spielbild, dazu eine schlichte Leiste zum Umschalten.
- * Tippen und Wischen auf den Items drückt die passende Controller-Taste, im Menü und auf der Karte bewegt es die Maus des Spiels.
+ * Tippen und Wischen auf den Items drückt die passende Controller-Taste, in Menüs bewegt es die Maus des Spiels.
  */
 @SuppressLint("ViewConstructor")
 final class Below extends View {
-    static final int ITEMS = 0, MENU = 1, MAP = 2, MORE = 3, EDIT = 4;
+    /** ITEMS: Anzeigen vergrößert, MENU: Menü des Spiels, MAP: Minikarte groß, MORE: die Seite „Mehr“, EDIT: Ausschnitte verschieben,
+     *  QUICK: Item-Schnellmenü des Spiels, WORLD: eigene Kartenseite des Spiels */
+    static final int ITEMS = 0, MENU = 1, MAP = 2, MORE = 3, EDIT = 4, QUICK = 5, WORLD = 6;
     private static final String[] TABS = { "Items", "Menü", "Karte", "Mehr" };
-    private static final String[] NAMES = { "leben", "karte", "items" }, LABELS = { "Leben", "Karte", "Items" };
-    /** Platz der drei Felder auf dem unteren Bildschirm, als Anteile der Fläche über der Leiste. */
-    private static final RectF[] PLACE = { new RectF(.02f, .03f, .60f, .42f), new RectF(.63f, .03f, .98f, .48f), new RectF(.13f, .51f, .87f, .97f) };
+
+    // Die drei Ausschnitte: rechts unten, rechts oben, links unten. Bei Code Vein stehen dort Gaben und Ichor, die Minikarte und Item mit Leben.
+    private static final int SIDE = 0, MINI = 1, HAND = 2;
+    private static final String[] NAMES = { "seite", "karte", "items" }, LABELS = { "Gaben", "Karte", "Items" };
+    private static final int[] WHERE = { Hud.BR, Hud.TR, Hud.BL };
+    /** Übliche Größe der Ausschnitte in einem Bild mit 1080 Zeilen. */
+    private static final float[][] SIZE = { { 480, 290 }, { 310, 310 }, { 640, 300 } };
+    /** Ihr Platz auf dem unteren Bildschirm, als Anteile der Fläche über der Leiste. */
+    private static final RectF[] PLACE = { new RectF(.02f, .03f, .60f, .48f), new RectF(.63f, .03f, .98f, .48f), new RectF(.11f, .51f, .89f, .98f) };
 
     int mode = ITEMS;
-    /** Hat die App das Menü oder die Karte des Spiels geöffnet und ist es vermutlich noch offen? */
-    private boolean opened;
-    private final Map<String, RectF> crops = new LinkedHashMap<>();
-    private boolean own;                                            // der Benutzer hat die Ausschnitte selbst gesetzt
+    /** Was die App im Spiel gerade geöffnet hat und vermutlich noch offen ist: menü, schnell, karte oder null. */
+    private String opened;
+    private RectF[] own;                                            // vom Benutzer gesetzte Ausschnitte
+    private Hud hud = new Hud();
     private String game = "";
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float d;
-    private int pressed = -1;
-    private long flash;
+    private int pressed = -1, beats;
+    private long flash, walked;
     private volatile boolean inner;                                 // die Ränder sind leer, das Menü liegt in der Mitte
     private View still;
 
@@ -53,62 +59,71 @@ final class Below extends View {
 
     // ---- Ausschnitte
 
-    /** Lädt die Ausschnitte für ein Spiel. Ohne eigene gelten die Ecken, in denen Spiele ihre Anzeigen üblicherweise haben. */
+    /** Stellt sich auf ein Spiel ein. Ohne eigene Ausschnitte gelten die Ecken, in denen es seine Anzeigen hat. */
     void use(JSONObject g) {
         game = g == null ? "" : g.optString("id");
         mode = ITEMS;
-        opened = false;
-        own = false;
-        boolean tall = g != null && g.optInt("hoch", 1) > 0;
-        crops.clear();
-        crops.put("leben", tall ? new RectF(0, .83f, .5f, 1) : new RectF(0, .78f, .42f, 1));
-        crops.put("karte", tall ? new RectF(.68f, 0, 1, .22f) : new RectF(.76f, 0, 1, .32f));
-        crops.put("items", tall ? new RectF(.5f, .83f, 1, 1) : new RectF(.66f, .74f, 1, 1));
+        opened = null;
+        own = null;
+        hud = new Hud();
         try {
             JSONObject s = new JSONObject(Engine.prefs(getContext()).getString("ausschnitte_" + game, "{}"));
-            own = s.optBoolean("eigen");
-            for (String n : NAMES) if (s.has(n)) { JSONArray a = s.getJSONArray(n); crops.put(n, new RectF((float) a.getDouble(0), (float) a.getDouble(1), (float) a.getDouble(2), (float) a.getDouble(3))); }
+            if (s.length() > 0) {
+                RectF[] o = new RectF[3];
+                for (int i = 0; i < 3; i++) { JSONArray a = s.getJSONArray(NAMES[i]); o[i] = new RectF((float) a.getDouble(0), (float) a.getDouble(1), (float) a.getDouble(2), (float) a.getDouble(3)); }
+                own = o;
+            }
         } catch (JSONException e) { Log.w(Second.TAG, "Ausschnitte", e); }
     }
     private void store() {
+        if (own == null) return;
         try {
-            JSONObject s = new JSONObject().put("eigen", own);
-            for (String n : NAMES) { RectF r = crops.get(n); s.put(n, new JSONArray().put(r.left).put(r.top).put(r.right).put(r.bottom)); }
+            JSONObject s = new JSONObject();
+            for (int i = 0; i < 3; i++) s.put(NAMES[i], new JSONArray().put(own[i].left).put(own[i].top).put(own[i].right).put(own[i].bottom));
             Engine.prefs(getContext()).edit().putString("ausschnitte_" + game, s.toString()).apply();
         } catch (JSONException e) { Log.w(Second.TAG, "Ausschnitte", e); }
     }
 
-    private int looks;
-    /** Läuft etwa jede Sekunde im Hintergrund: sucht die Anzeigen und prüft, ob das Menü nur die Mitte benutzt. */
+    /** Ausschnitt i als Anteile des Spielbereichs. */
+    private RectF crop(int i, RectF g) {
+        if (own != null) return own[i];
+        RectF q = hud.inside ? Split.scene(g) : g, r;
+        float s = Math.min(q.width(), q.height()) / 1080, w = Math.min(.6f, SIZE[i][0] * s / q.width()), h = Math.min(.6f, SIZE[i][1] * s / q.height());
+        r = i == MINI ? new RectF(1 - w, 0, 1, h) : i == HAND ? new RectF(0, 1 - h, w, 1) : new RectF(1 - w, 1 - h, 1, 1);
+        RectF f = hud.inside ? null : hud.fixed[WHERE[i]];
+        if (f != null) {
+            // Reicht eine Anzeige bis an die Spielwelt heran, geht sie dort wahrscheinlich weiter. Dann gilt zur Mitte hin die übliche Größe.
+            float m = Hud.margin(g) / g.height();
+            boolean far = hud.reach(WHERE[i], m);
+            r = i == MINI ? new RectF(f.left, f.top, f.right, far ? Math.max(f.bottom, r.bottom) : f.bottom) : new RectF(f.left, far ? Math.min(f.top, r.top) : f.top, f.right, f.bottom);
+        }
+        return new RectF((q.left + r.left * q.width() - g.left) / g.width(), (q.top + r.top * q.height() - g.top) / g.height(),
+            (q.left + r.right * q.width() - g.left) / g.width(), (q.top + r.bottom * q.height() - g.top) / g.height());
+    }
+
+    /** Läuft alle halbe Sekunde: sucht die Anzeigen und prüft, ob ein Menü nur die Mitte benutzt. Gerechnet wird im Hintergrund. */
     void look() {
         final Split s = Split.now;
         if (s == null || mode == MORE) return;
         final Bitmap hw = s.picture();
         if (hw == null) return;
-        final boolean search = mode == ITEMS && !own && looks < 90;
-        if (!search && mode != MENU && mode != MAP) return;
+        final boolean search = mode == ITEMS || mode == MAP, walking = SystemClock.uptimeMillis() - walked < 3000;
+        if (mode == EDIT || search && (own != null || beats++ % (hud.verdict == 0 ? 1 : 6) != 0)) return;
+        final Hud h = hud;
+        final String id = game;
         Engine.input.execute(new Runnable() { @Override public void run() {
             Bitmap b = hw.copy(Bitmap.Config.ARGB_8888, false);
             if (b == null) return;
             RectF g = s.inPicture(s.game());
             if (!g.intersect(0, 0, b.getWidth(), b.getHeight())) return;
-            if (search) { looks++; adopt(Hud.find(b, g)); } else inner = Hud.empty(b, g);
+            if (search) {
+                int old = h.verdict;
+                h.see(b, g, walking);
+                if (h.verdict != old) Engine.prefs(getContext()).edit().putInt("raender_" + id, h.verdict).apply();
+            } else inner = Hud.empty(b, g);
             b.recycle();
             postInvalidate();
         } });
-    }
-    /** Übernimmt gefundene Anzeigen. Felder wachsen nur, damit kurz ausgeblendete Teile nicht verloren gehen. */
-    private void adopt(RectF[] f) {
-        grow("karte", f[1]);
-        grow("leben", f[2]);
-        grow("items", f[3]);
-    }
-    private final Map<String, RectF> found = new LinkedHashMap<>();
-    private void grow(String n, RectF r) {
-        if (r == null) return;
-        RectF q = found.get(n);
-        if (q == null) found.put(n, q = new RectF(r)); else q.union(r);
-        crops.put(n, new RectF(q));
     }
 
     // ---- Zeichnen
@@ -126,7 +141,9 @@ final class Below extends View {
     private static RectF part(RectF g, RectF f) {
         return new RectF(g.left + f.left * g.width(), g.top + f.top * g.height(), g.left + f.right * g.width(), g.top + f.bottom * g.height());
     }
-    /** Der Teil des Spiels, der im Menü und auf der Karte zu sehen ist. */
+    /** Zeigt der untere Bildschirm das Spielbild als Ganzes? Dann bewegt eine Berührung die Maus. */
+    private boolean whole() { return mode == MENU || mode == QUICK || mode == WORLD; }
+    /** Der Teil des Spiels, der dann zu sehen ist. */
     private RectF view(RectF g) { return inner && mode != EDIT ? Split.scene(g) : g; }
 
     @Override protected void onDraw(Canvas c) {
@@ -136,16 +153,19 @@ final class Below extends View {
             RectF g = s.game();
             if (mode == ITEMS) {
                 for (int i = 0; i < 3; i++) {
-                    RectF src = s.inPicture(part(g, crops.get(NAMES[i]))), dst = fit(src, place(i));
+                    RectF src = s.inPicture(part(g, crop(i, g))), dst = fit(src, place(i));
                     c.drawBitmap(b, round(src), dst, paint);
-                    if (i == 2 && SystemClock.uptimeMillis() - flash < 160) { text.setColor(0x40ffffff); c.drawRect(dst, text); postInvalidateDelayed(170); }
+                    if (i == HAND && SystemClock.uptimeMillis() - flash < 160) { text.setColor(0x40ffffff); c.drawRect(dst, text); postInvalidateDelayed(170); }
                 }
-                arrow(c, .065f, -1);
-                arrow(c, .935f, 1);
+                arrow(c, .055f, -1);
+                arrow(c, .945f, 1);
+            } else if (mode == MAP) {
+                RectF src = s.inPicture(part(g, crop(MINI, g)));
+                c.drawBitmap(b, round(src), fit(src, area()), paint);
             } else {
-                RectF v = view(g), src = s.inPicture(v), dst = fit(src, area());
+                RectF src = s.inPicture(view(g)), dst = fit(src, area());
                 c.drawBitmap(b, round(src), dst, paint);
-                if (mode == EDIT) edit(c, dst);
+                if (mode == EDIT) edit(c, dst, g);
             }
         } else label(c, "Warte auf das Spielbild …", getWidth() / 2f, getHeight() / 2f, 0xff8a8a8a, 17);
         bar(c);
@@ -158,7 +178,7 @@ final class Below extends View {
     }
     private void arrow(Canvas c, float x, int dir) {
         RectF a = area();
-        float cx = x * a.width(), cy = .74f * a.height(), r = 11 * d;
+        float cx = x * a.width(), cy = PLACE[HAND].centerY() * a.height(), r = 12 * d;
         text.setColor(0xffbdbdbd);
         text.setStrokeWidth(3 * d);
         c.drawLine(cx - dir * r / 2, cy - r, cx + dir * r / 2, cy, text);
@@ -166,7 +186,8 @@ final class Below extends View {
     }
     private String[] tabs() {
         if (mode == EDIT) return new String[] { "Fertig", "Automatisch" };
-        return mode == MENU || mode == MAP ? new String[] { TABS[0], TABS[1], TABS[2], TABS[3], "Zurück" } : TABS;
+        String more = mode == MENU ? "Zurück" : mode == MAP || mode == WORLD ? "Ganze Karte" : (mode == ITEMS || mode == QUICK) && Engine.vein() ? "Alle Items" : null;
+        return more == null ? TABS : new String[] { TABS[0], TABS[1], TABS[2], TABS[3], more };
     }
     private void bar(Canvas c) {
         String[] t = tabs();
@@ -174,7 +195,7 @@ final class Below extends View {
         text.setColor(0xff141414);
         c.drawRect(0, y, getWidth(), getHeight(), text);
         for (int i = 0; i < t.length; i++) {
-            boolean on = mode != EDIT && i == mode;
+            boolean on = mode != EDIT && (i == mode || i == 4 && (mode == QUICK || mode == WORLD));
             if (i == pressed) { text.setColor(0xff333333); c.drawRect(i * w, y, i * w + w, getHeight(), text); }
             if (on) { text.setColor(0xffffffff); c.drawRect(i * w, y, i * w + w, y + 3 * d, text); }
             label(c, t[i], i * w + w / 2, y + h / 2, on || mode == EDIT ? 0xffffffff : 0xff9a9a9a, 18);
@@ -186,10 +207,10 @@ final class Below extends View {
     private int grip = -1;
     private boolean corner;
     private static final int[] COLORS = { 0xffff5a5a, 0xff57b6ff, 0xffffd24a };
-    private void edit(Canvas c, RectF dst) {
+    private void edit(Canvas c, RectF dst, RectF g) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         for (int i = 0; i < 3; i++) {
-            RectF r = part(dst, crops.get(NAMES[i]));
+            RectF r = part(dst, crop(i, g));
             p.setColor(COLORS[i]);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(2.5f * d);
@@ -205,19 +226,19 @@ final class Below extends View {
     private void drag(int action, float x, float y, float dx, float dy) {
         Split s = Split.now;
         if (s == null) return;
-        RectF dst = fit(s.inPicture(s.game()), area());
+        RectF g = s.game(), dst = fit(s.inPicture(g), area());
         if (action == MotionEvent.ACTION_DOWN) {
             grip = -1;
-            for (int i = 0; i < 3 && grip < 0; i++) { RectF r = part(dst, crops.get(NAMES[i])); if (Math.hypot(r.right - x, r.bottom - y) < 30 * d) { grip = i; corner = true; } }
-            for (int i = 2; i >= 0 && grip < 0; i--) if (part(dst, crops.get(NAMES[i])).contains(x, y)) { grip = i; corner = false; }
+            for (int i = 0; i < 3 && grip < 0; i++) { RectF r = part(dst, crop(i, g)); if (Math.hypot(r.right - x, r.bottom - y) < 30 * d) { grip = i; corner = true; } }
+            for (int i = 2; i >= 0 && grip < 0; i--) if (part(dst, crop(i, g)).contains(x, y)) { grip = i; corner = false; }
             return;
         }
         if (grip < 0) return;
-        RectF r = crops.get(NAMES[grip]);
+        if (own == null) own = new RectF[] { crop(0, g), crop(1, g), crop(2, g) };
+        RectF r = own[grip];
         float ax = dx / dst.width(), ay = dy / dst.height();
         if (corner) { r.right = Math.min(1, Math.max(r.left + .05f, r.right + ax)); r.bottom = Math.min(1, Math.max(r.top + .03f, r.bottom + ay)); }
         else r.offset(Math.max(-r.left, Math.min(1 - r.right, ax)), Math.max(-r.top, Math.min(1 - r.bottom, ay)));
-        own = true;
         invalidate();
     }
 
@@ -233,7 +254,7 @@ final class Below extends View {
             downX = lastX = x; downY = lastY = y; moved = held = two = false; wheel = 0;
             pressed = y >= top ? (int) (x * tabs().length / getWidth()) : -1;
             if (pressed < 0 && mode == EDIT) drag(a, x, y, 0, 0);
-            if (pressed < 0 && (mode == MENU || mode == MAP)) point(x, y);
+            if (pressed < 0 && whole()) point(x, y);
             invalidate();
             return true;
         }
@@ -241,7 +262,7 @@ final class Below extends View {
         if (a == MotionEvent.ACTION_MOVE && pressed < 0) {
             if (Math.hypot(x - downX, y - downY) > 12 * d) moved = true;
             if (mode == EDIT) drag(a, x, y, x - lastX, y - lastY);
-            else if (mode == MENU || mode == MAP) {
+            else if (whole()) {
                 if (two) { for (wheel += y - lastY; Math.abs(wheel) > 26 * d; wheel -= Math.signum(wheel) * 26 * d) Engine.wheel(wheel > 0); }
                 else if (moved) { if (!held) { held = true; Engine.click(false, true); } point(x, y); }
             }
@@ -255,7 +276,7 @@ final class Below extends View {
             else if (a == MotionEvent.ACTION_UP) {
                 if (tab >= 0) { if (y >= top && tab == (int) (x * tabs().length / getWidth())) tab(tab); }
                 else if (mode == ITEMS) items(x, y, x - downX);
-                else if ((mode == MENU || mode == MAP) && !two) Engine.tap(false);
+                else if (whole() && !two) Engine.tap(false);
             }
             invalidate();
         }
@@ -263,54 +284,78 @@ final class Below extends View {
     }
 
     private void items(float x, float y, float dx) {
-        RectF a = area(), it = place(2);
+        RectF it = place(HAND);
         flash = SystemClock.uptimeMillis();
         if (y > it.top && Math.abs(dx) > 40 * d) Engine.press(dx < 0 ? "weiter" : "zurück");
         else if (y > it.top && x < it.left) Engine.press("zurück");
         else if (y > it.top && x > it.right) Engine.press("weiter");
         else if (it.contains(x, y)) Engine.press("benutzen");
-        else if (x > .62f * a.width() && y < .5f * a.height()) tab(MAP);
-        else flash = 0;
+        else { flash = 0; if (place(MINI).contains(x, y)) go(MAP, opened); }
         invalidate();
     }
 
     void tab(int t) {
         if (mode == EDIT) {
-            if (t == 1) { own = false; found.clear(); looks = 0; Engine.prefs(getContext()).edit().remove("ausschnitte_" + game).apply(); mode = ITEMS; return; }
-            store();
-            mode = ITEMS;
+            if (t == 1) { own = null; hud = new Hud(); Engine.prefs(getContext()).edit().remove("ausschnitte_" + game).remove("raender_" + game).apply(); } else store();
+            go(ITEMS, opened);
             return;
         }
-        if (t == 4) { Engine.press("abbrechen"); return; }
-        if (t == mode && (t == MENU || t == MAP)) { Engine.press(t == MENU ? "menü" : "karte"); go(ITEMS, false); return; }
-        if (t == ITEMS) { if (opened) Engine.press("abbrechen"); go(ITEMS, false); return; }
-        if (t == MENU || t == MAP) {
-            if (opened) Engine.press("abbrechen");
-            final String k = t == MENU ? "menü" : "karte";
-            freeze();
-            postDelayed(new Runnable() { @Override public void run() { Engine.press(k); } }, opened ? 350 : 60);
-            go(t, true);
-            return;
+        switch (t) {
+            case ITEMS: case MAP: leave(); go(t, null); break;
+            case MENU: if (mode == MENU) { leave(); go(ITEMS, null); } else open("menü", MENU); break;
+            case MORE: go(MORE, opened); break;
+            default:
+                if (mode == MENU) Engine.press("abbrechen");
+                else if (mode == QUICK) { leave(); go(ITEMS, null); }
+                else if (mode == WORLD) { leave(); go(MAP, null); }
+                else if (mode == ITEMS) open("schnell", QUICK);
+                else if (Engine.vein()) open("menü", MENU);         // bei Code Vein steckt die Karte des Gebiets im Menü
+                else open("karte", WORLD);
         }
-        go(t, opened);
     }
-    void go(int t, boolean open) {
+    private void open(final String what, int to) {
+        int wait = opened == null ? 60 : 380;
+        leave();
+        if (!what.equals("schnell")) freeze();                      // im Schnellmenü läuft das Spiel weiter
+        postDelayed(new Runnable() { @Override public void run() { Engine.press(what); } }, wait);
+        go(to, what);
+    }
+    /** Schließt, was die App im Spiel geöffnet hat. */
+    private void leave() {
+        if (opened == null) return;
+        if (!opened.equals("menü")) { Engine.press(opened); return; }
+        Engine.press("abbrechen");
+        // Aus einem Untermenü führt ein einzelnes Zurück nur eine Ebene hoch. Solange die Anzeigen in den Rändern fehlen, ist noch ein Menü offen.
+        if (!hud.inside) postDelayed(new Runnable() { int n; @Override public void run() {
+            final Split s = Split.now;
+            final Bitmap hw = s == null ? null : s.picture();
+            if (hw == null || opened != null || ++n > 3) return;
+            final Runnable again = this;
+            Engine.input.execute(new Runnable() { @Override public void run() {
+                Bitmap b = hw.copy(Bitmap.Config.ARGB_8888, false);
+                if (b == null || !Hud.empty(b, s.inPicture(s.game()))) return;
+                post(new Runnable() { @Override public void run() { if (opened == null) { Engine.press("abbrechen"); postDelayed(again, 700); } } });
+            } });
+        } }, 800);
+    }
+    void go(int t, String open) {
         mode = t;
         opened = open;
         inner = false;
-        if (t != MENU && t != MAP) thaw();
+        if (t != MENU && t != WORLD) thaw();
         Second.layout();
         invalidate();
     }
 
-    /** Ein Knopf am Controller: Öffnet der Spieler selbst Menü oder Karte, zieht der untere Bildschirm mit. */
+    /** Ein Knopf am Controller: Öffnet der Spieler selbst ein Menü oder die Karte, zieht der untere Bildschirm mit. */
     void pad(String k) {
         thaw();
+        if (k.equals("läuft")) walked = SystemClock.uptimeMillis();
         if (mode == MORE || mode == EDIT) return;
-        if (k.equals("menü")) go(opened && mode == MENU ? ITEMS : MENU, !(opened && mode == MENU));
-        else if (k.equals("karte")) go(opened && mode == MAP ? ITEMS : MAP, !(opened && mode == MAP));
-        else if (k.equals("abbrechen")) { if (mode == MAP) go(ITEMS, false); else opened = false; }
-        else if (k.equals("läuft") && mode == MENU && !opened) go(ITEMS, false);
+        int to = k.equals("menü") ? MENU : k.equals("karte") ? WORLD : k.equals("schnell") ? QUICK : -1;
+        if (to >= 0) { if (mode == to && opened != null) go(ITEMS, null); else go(to, k); }
+        else if (k.equals("abbrechen")) { if (mode == WORLD) go(ITEMS, null); else opened = null; }
+        else if (k.equals("läuft") && whole() && opened == null) go(ITEMS, null);
     }
 
     private void point(float x, float y) {
@@ -319,6 +364,16 @@ final class Below extends View {
         RectF v = view(s.game()), dst = fit(s.inPicture(v), area());
         float fx = (x - dst.left) / dst.width(), fy = (y - dst.top) / dst.height();
         if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) Engine.point(Math.round(v.left + fx * v.width()), Math.round(v.top + fy * v.height()));
+    }
+
+    /** Für den Bericht: woran die App gerade ist. */
+    String state() {
+        Split s = Split.now;
+        StringBuilder t = new StringBuilder("Ansicht " + mode + ", offen " + opened + ", Anzeigen " + (hud.inside ? "im mittleren Bild" : "in den Rändern") + ", Urteil " + hud.verdict
+            + (own != null ? ", eigene Ausschnitte" : "") + "\n");
+        for (int i = 0; i < 4; i++) t.append("gefunden ").append(i).append(": ").append(hud.fixed[i]).append('\n');
+        if (s != null) for (int i = 0; i < 3; i++) t.append(NAMES[i]).append(": ").append(crop(i, s.game())).append('\n');
+        return t.toString();
     }
 
     // ---- Standbild oben: Wird ein Menü unten per Finger geöffnet, bleibt oben die Spielwelt stehen, bis der Controller benutzt wird
