@@ -47,6 +47,7 @@ final class Report {
             z.putNextEntry(new ZipEntry("bericht.txt"));
             device(c, w);
             game(c, g, s, w);
+            Crash.write(c, w);
             log(w);
             w.flush();
             z.closeEntry();

@@ -358,8 +358,24 @@ def ablauf():
     unten.tipp('[data-a=kexe]')
     pruefe('Ohne Erlaubnis fragt die App zuerst', 'Zugriff' in unten.text())
     # Ohne Zugriff auf alle Dateien gibt es für die App keinen Pfad. Es ist derselbe Weg wie bei einem USB-Stick
+    zwei = lambda: unten.js('JSON.parse(Native.status()).zwei')
     unten.tipp('[data-a=android]', 4)
-    sag('Android-Auswahl', vorn())
+    pruefe('Solange oben die Android-Auswahl offen ist, sagt der untere Bildschirm, was zu tun ist', 'documentsui' in vorn() and zwei() and 'Dateien von Android' in unten.text(), f'{vorn()} {zwei()} {unten.text()[:160]!r}')
+    foto('auswahl-hinweis')
+    unten.tipp('[data-a=zurueck]', 2.5)
+    pruefe('Ein Knopf unten führt von dort zurück', vorn() == 'Startseite' and zwei() and 'Ganzen Ordner' in unten.text(), vorn())
+    unten.tipp('[data-a=android]', 4)
+    shell('input -d 0 keyevent HOME')
+    time.sleep(2.5)
+    pruefe('Geht man oben ganz woanders hin, macht die App auch unten Platz', zwei() is False, vorn())
+    symbol()
+    time.sleep(3)
+    for _ in range(2):
+        if vorn() != 'Startseite':
+            shell('input -d 0 keyevent BACK')
+            time.sleep(2.5)
+    pruefe('Danach ist die App wieder auf beiden Bildschirmen', vorn() == 'Startseite' and zwei() and 'Ganzen Ordner' in unten.text(), f'{vorn()} {unten.text()[:120]!r}')
+    unten.tipp('[data-a=android]', 4)
     beiseite(True)
     foto('auswahl-ordner')
     ok = dateien('Download') and dateien('Code Vein') and dateien('Use this folder') and dateien('Allow')
@@ -379,6 +395,7 @@ def ablauf():
     unten.tipp('[data-a=kexe]')
     unten.tipp('[data-a=ask]', 3)
     sag('Erlaubnisseite', vorn())
+    pruefe('Auch bei der Erlaubnis steht unten, was oben zu tun ist', 'Einstellung von Android' in unten.text() and zwei(), unten.text()[:160])
     knopf('class="android.widget.Switch"')
     shell('input -d 0 keyevent BACK')
     time.sleep(2)
@@ -454,6 +471,29 @@ def ablauf():
     time.sleep(3)
     felder_unten(foto('fünfter-start-innen'), '720p')
     beenden(unten)
+    absturz()
+
+
+def absturz():
+    """Stürzt die App ab, nennt sie beim nächsten Öffnen den Grund, und der Bericht zeigt die Stelle."""
+    import zipfile
+    pid = shell(f'pidof {APP}')
+    root(f'kill -SEGV {pid}')
+    warte(lambda: shell(f'pidof {APP}') != pid, 20)
+    time.sleep(5)
+    symbol()
+    s = Seite('unten', ZWEI[0])
+    warte(lambda: s.js('window.ready'), 60)
+    t = s.text()
+    foto('nach-absturz')
+    if not pruefe('Nach einem Absturz nennt die App den Grund', 'unerwartet beendet' in t and 'Grafik' in t, t[:200].replace('\n', ' | ')):
+        return
+    s.tipp('[data-a=bericht]', 1)
+    warte(lambda: s.js('schreibt===false'), 90, 1)
+    adb('pull', '/sdcard/Documents/Port-Bericht.zip', 'bericht2.zip')
+    x = zipfile.ZipFile('bericht2.zip').read('bericht.txt').decode(errors='replace')
+    x = x[x.find('== Frühere Beendigungen'):][:3000]
+    pruefe('Der Bericht zeigt, wo es passiert ist', 'Signal SIGSEGV' in x and re.search(r'#0 [0-9a-f]+ \S', x), x[:900])
 
 
 def letzter():

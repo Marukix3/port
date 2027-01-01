@@ -26,7 +26,7 @@ from dexpatch import Dex                                         # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 APP = REPO / 'app'
-NAME, VERSION = 'Code Vein Port', (3302, '1.1')               # höher als GameNatives eigene Nummer (33)
+NAME, VERSION = 'Code Vein Port', (3303, '1.2')               # höher als GameNatives eigene Nummer (33)
 LAUFZEIT = '59fbf06f9cbcdb426678a8397f6fe333564645c67b7a0d0e615b96e8305d7b0d'  # gamenative-v1.4.3.apk
 
 # Stillgelegte Methoden: (Datei, Klasse, Methode, Rückgabewert)

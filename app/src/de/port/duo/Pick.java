@@ -33,6 +33,10 @@ public final class Pick extends Activity {
         synchronized (Pick.class) { result = o.toString(); busy = false; }
         Pane.js("abholen()");
     }
+    /** Was unten steht, solange die Auswahl oben offen ist. */
+    static String hint(boolean folder) {
+        return "Dort sind die Dateien von Android offen. Öffne den Ordner deines Spiels" + (folder ? " und tippe dann auf „Diesen Ordner verwenden“." : " und tippe die EXE an, zum Beispiel CodeVein.exe.");
+    }
     private static JSONObject say(String s) { try { return new JSONObject().put("say", s); } catch (JSONException e) { return new JSONObject(); } }
 
     @Override protected void onCreate(Bundle b) {
@@ -65,6 +69,7 @@ public final class Pick extends Activity {
         else if (f != null && Files.known(this, f)) try { put(new JSONObject().put("exe", f.getPath())); } catch (JSONException e) { Log.w(Second.TAG, e); }
         else {
             Toast.makeText(this, "Von hier darf die App nur ganze Ordner lesen. Wähle jetzt den Spielordner aus.", Toast.LENGTH_LONG).show();
+            Second.away(hint(true));
             ask(true, u);
             return;
         }

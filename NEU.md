@@ -1,10 +1,10 @@
 Neu in dieser Fassung:
 
-- **Android-Dateiauswahl:** Beim Einrichten öffnet ein Knopf die normalen Dateien von Android, und du tippst dort die EXE an.
-- **Ganzen Ordner auswählen**, auch vom USB-Stick. Dafür braucht die App keinen Zugriff auf alle Dateien.
-- Die eigene Liste zeigt jetzt den vollen Pfad, und du kannst einen Pfad auch eintippen.
+- **Klarer auf zwei Bildschirmen:** Öffnet sich oben die Dateiauswahl oder eine Einstellung von Android, sagt der untere Bildschirm, was dort zu tun ist. Vorher verschwand die App unten, und das sah wie ein Absturz aus.
+- **Steam zuerst:** Lädst du das Spiel in der App über Steam herunter, richtet es sich danach von selbst ein.
+- **Hilfe bei Abstürzen:** Beendet sich die App unerwartet, nennt sie beim nächsten Öffnen den Grund, und der Bericht zeigt die Stelle im Code.
 
-Hast du schon Version 1.0, installiere diese einfach darüber. Dein Spiel und deine Spielstände bleiben erhalten.
+Hast du schon eine frühere Version, installiere diese einfach darüber. Dein Spiel und deine Spielstände bleiben erhalten.
 
 Geprüft ist die App auf einem Android 13 mit zwei Bildschirmen und einem eigenen Testspiel. Code Vein selbst und der AYN Thor sind noch nicht geprüft.
 

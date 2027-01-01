@@ -133,6 +133,7 @@ final class Pane {
             ui(new Runnable() { @Override public void run() {
                 Activity a = Second.owner();
                 if (a == null) return;
+                if (Build.VERSION.SDK_INT >= 30) Second.away("Dort ist die Einstellung von Android offen. Schalte den Zugriff auf alle Dateien ein und geh dann zurück.");
                 if (Build.VERSION.SDK_INT < 30) { a.requestPermissions(new String[] { android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE }, 1); return; }
                 try { a.startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + c.getPackageName()))); }
                 catch (RuntimeException e) { a.startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
@@ -154,8 +155,17 @@ final class Pane {
 
         /** Öffnet Androids Dateiauswahl für eine EXE oder einen ganzen Ordner. Das Ergebnis holt sich die Seite mit picked ab. */
         @JavascriptInterface public void pick(final boolean folder) {
-            ui(new Runnable() { @Override public void run() { Activity a = Second.owner(); if (a != null) a.startActivity(new Intent(a, Pick.class).putExtra("ordner", folder)); } });
+            ui(new Runnable() { @Override public void run() {
+                Activity a = Second.owner();
+                if (a == null) return;
+                Second.away(Pick.hint(folder));
+                a.startActivity(new Intent(a, Pick.class).putExtra("ordner", folder));
+            } });
         }
+        /** Schließt, was die App oben von Android geöffnet hat. */
+        @JavascriptInterface public void front() { ui(new Runnable() { @Override public void run() { Second.front(); } }); }
+        /** Warum die App beim letzten Mal unerwartet endete. Jeden Grund nennt sie nur einmal. */
+        @JavascriptInterface public String crash() { try { return Crash.last(c); } catch (RuntimeException e) { Log.w(Second.TAG, "Absturz", e); return ""; } }
         @JavascriptInterface public String picked() { return Pick.take(); }
         /** Was unter einem eingetippten Pfad liegt: dir, exe oder nichts. */
         @JavascriptInterface public String find(String path) {

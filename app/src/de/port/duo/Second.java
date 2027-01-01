@@ -3,7 +3,10 @@ package de.port.duo;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Presentation;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -22,6 +25,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import org.json.JSONObject;
 
 /**
  * Das Menü auf dem zweiten Bildschirm. Es folgt der Aktivität, die gerade auf dem ersten zu sehen ist: erst der Startseite, dann dem Spiel.
@@ -46,7 +50,26 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
         it = new Second(a);
         a.registerActivityLifecycleCallbacks(it);
         it.displays.registerDisplayListener(it, ui);
+        a.registerReceiver(new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) {
+            String why = i.getStringExtra("reason");
+            if (it.away && ("homekey".equals(why) || "recentapps".equals(why))) { it.back(); it.close(); }   // jemand ist ganz woanders hingegangen
+        } }, new IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS));
         ui.post(it.beat);
+    }
+
+    /** Oben hat die App selbst ein Fenster von Android geöffnet, zum Beispiel die Dateiauswahl. Dann bleibt der untere Bildschirm stehen und
+     *  sagt, was oben zu tun ist. Sonst käme dort zum Vorschein, was vorher offen war, und das sähe wie ein Absturz aus. */
+    private boolean away;
+    static void away(String hint) {
+        if (it == null || it.window == null) return;
+        it.away = true;
+        Pane.js("fremd(" + JSONObject.quote(hint) + ")");
+    }
+    private void back() { if (away) { away = false; Pane.js("fremd('')"); } }
+    /** Holt die eigene Seite wieder nach vorn und schließt, was darüber liegt. */
+    static void front() {
+        Activity a = owner();
+        if (a != null) a.startActivity(new Intent(a, a.getClass()).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
     private Second(Context c) { displays = (DisplayManager) c.getSystemService(Context.DISPLAY_SERVICE); }
@@ -64,10 +87,11 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
         if (!ours(a)) return;
         if (owner != a) { close(); owner = a; }
         if (a == main) watch(a);
+        back();
         show();
         if (a == main && Engine.starting != null && cover == null) cover = new Cover(a);
     }
-    @Override public void onActivityStopped(Activity a) { if (a == owner) close(); }
+    @Override public void onActivityStopped(Activity a) { if (a == owner && !away) close(); }
     @Override public void onActivityDestroyed(Activity a) {
         if (a == main) { main = null; Engine.starting = null; if (cover != null) { cover.close(); } }
         if (a == owner) { close(); owner = null; }
