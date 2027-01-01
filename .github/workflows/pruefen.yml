@@ -19,10 +19,13 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq adb openjdk-21-jdk-headless dalvik-exchange apksigner gcc-mingw-w64-x86-64 python3-websocket python3-evdev libvulkan-dev > /tmp/apt.txt 2>&1 || { tail -30 /tmp/apt.txt; exit 1; }
+          # Andere Java-Fassungen übersetzen leicht anders, dann passt die Signatur nicht
+          ls -d /usr/lib/jvm/java-21-openjdk-*/bin >> "$GITHUB_PATH"
       - name: Bauteile holen
         run: ./werkzeuge/holen.sh
       - name: Bauen
         run: |
+          javac -version
           python3 werkzeuge/bauen.py --laufzeit teile/gamenative.apk --android teile/android.jar --klassen teile/gamenative.jar --ziel Port.apk --signatur app/signatur.bin
           apksigner verify --print-certs Port.apk > /tmp/sig.txt 2>&1 || { cat /tmp/sig.txt; exit 1; }
           grep "certificate SHA-256" /tmp/sig.txt
