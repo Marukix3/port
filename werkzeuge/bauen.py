@@ -26,7 +26,7 @@ from dexpatch import Dex                                         # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 APP = REPO / 'app'
-NAME, VERSION = 'Code Vein Port', (3301, '1.0')               # höher als GameNatives eigene Nummer (33)
+NAME, VERSION = 'Code Vein Port', (3302, '1.1')               # höher als GameNatives eigene Nummer (33)
 LAUFZEIT = '59fbf06f9cbcdb426678a8397f6fe333564645c67b7a0d0e615b96e8305d7b0d'  # gamenative-v1.4.3.apk
 
 # Stillgelegte Methoden: (Datei, Klasse, Methode, Rückgabewert)
@@ -72,6 +72,8 @@ def manifest(roh):
     start = El('activity', [a('name', 'de.port.duo.HomeActivity'), a('theme', 0x0103022f, T_REF), a('exported', False), a('screenOrientation', 6),
                             a('configChanges', 0x1ff8, T_HEX), a('resizeableActivity', True)])
     app.kids.insert(next(i for i, e in enumerate(app.kids) if e.name == 'activity-alias'), start)
+    # öffnet Androids Dateiauswahl, selbst durchsichtig (Theme.Translucent.NoTitleBar)
+    app.kids.append(El('activity', [a('name', 'de.port.duo.Pick'), a('theme', 0x01030010, T_REF), a('exported', False), a('configChanges', 0x1ff8, T_HEX)]))
     app.kids.append(El('provider', [a('name', 'de.port.duo.Init'), a('authorities', 'app.gamenative.portduo'), a('exported', False), a('initOrder', 1000)]))
     return axml.write(wurzel, ns)
 

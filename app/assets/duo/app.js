@@ -16,7 +16,7 @@ const ART = {
 const art = (k, x) => { const [, , o, u, b] = ART[k]; return { ...o, breit: x.proj ? u[0] : b, scale: x.proj ? u[1] : 100 } };
 
 let st = { games: [CV], sel: 'codevein' }, S = { phase: 'leer' }, acc = {}, role = location.hash.slice(1) || 'allein';
-let schreibt = false, view = 'start', sure = '', mehr = false, dir = '', fl = {}, pk = null, cp = null, mess = null, opad = 0, last = '', bild = {};
+let schreibt = false, view = 'start', sure = '', mehr = false, dir = '', fl = {}, fund = null, pk = null, cp = null, mess = null, opad = 0, last = '', bild = {};
 const g = () => st.games.find(x => x.id === st.sel) || st.games[0];
 function laden() { const o = J(N.load()); if (o && Array.isArray(o.games) && o.games.length) { st = o; for (const x of st.games) for (const [k, v] of Object.entries(NEU(''))) if (!(k in x)) x[k] = v } }
 function save(redraw = true) { N.save(P(st)); N.sync(me); if (redraw) draw() }
@@ -73,23 +73,28 @@ const V = {
   // Einrichten
   art() { return `<button class="li" data-a="kexe"><b>Spielordner mit EXE</b>Der Ordner liegt schon auf dem Gerät oder der SD-Karte.</button><button class="li" data-a="ksteam"><b>Spiel aus Steam</b>${acc.konto ? 'Mit deinem Konto heruntergeladen.' : 'Anmelden und direkt auf dem Gerät herunterladen.'}</button><p><small>Hast du die Steam-Version auf dem PC, kannst du auch ihren Ordner kopieren. Melde dich dann zusätzlich bei Steam an.</small></p>` },
   ordner() {
-    if (!N.canRead()) return '<p>Damit die App deinen Spielordner findet und starten kann, braucht sie Zugriff auf alle Dateien. Die Einstellung öffnet sich auf dem anderen Bildschirm.</p><button class="go" data-a="ask">Zugriff erlauben</button>';
-    fl = J(N.list(dir), {});
-    return (fl.files || []).map((f, i) => `<button class="li exe" data-a="exe" data-i="${i}"><b>${esc(f.split('/').pop())}</b>Diese EXE starten</button>`).join('') + (fl.dirs || []).map((f, i) => `<button class="li" data-a="dir" data-i="${i}">${dir ? esc(f.split('/').pop()) : i ? 'SD-Karte' : 'Interner Speicher'}</button>`).join('') || '<p>Hier liegen keine Ordner und keine EXE-Dateien.</p>';
+    const ganz = '<button class="li" data-a="android" data-i="1"><b>Ganzen Ordner auswählen</b>Mit der Android-Auswahl, auch vom USB-Stick.</button>';
+    if (!N.canRead()) return '<p>Damit die App deinen Spielordner findet und starten kann, braucht sie Zugriff auf alle Dateien. Die Einstellung öffnet sich auf dem anderen Bildschirm.</p><button class="go" data-a="ask">Zugriff erlauben</button><h2>Oder ohne diesen Zugriff</h2>' + ganz;
+    fl = J(N.list(dir), {}); const l = ordnerliste();
+    if (!dir) return '<button class="li exe" data-a="android" data-i="0"><b>Android-Dateiauswahl</b>Öffnet die normalen Dateien von Android. Tippe dort die EXE an.</button>' + ganz + `<h2>Oder hier suchen</h2>${l}<button data-a="pfad">Pfad eintippen</button>`;
+    return `<p class="pfad"><small>${esc(dir)}</small></p>` + (l || '<p>Hier liegen keine Ordner und keine EXE-Dateien.</p>') + (fl.zip && !(fl.files || []).length ? `<p>Steckt dein Spiel noch in ${esc(fl.zip)}? Entpacke es zuerst in der Dateien-App.</p>` : '') +
+      (fl.more ? `<p><small>Andere Dateien in diesem Ordner: ${fl.more}</small></p>` : '');
   },
+  exen() { return fund.exen.map((f, i) => `<button class="li exe" data-a="exe2" data-i="${i}"><b>${esc(f.split('/').pop())}</b>${esc(f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : 'Ganz vorn im Ordner')}</button>`).join('') },
   pruefen() {
     if (cp) return `<h2>Wird in die App kopiert</h2><div class="balken"><i style="width:${cp.p}%"></i></div><p>${cp.p} %, ${cp.t}</p><p><small>${esc(cp.f)}</small></p><p>Lass die App so lange offen.</p><button data-a="stopcopy">Abbrechen</button>`;
     const i = pk.info, q = n => zahl((n / 1073741824).toFixed(1)) + ' GB', eng = i && i.free < i.size + 1073741824;
-    return `<p>Wähle den obersten Ordner, der nur dieses Spiel enthält:</p>` + pk.dirs.map((d, k) => `<button class="ck ${k === pk.i ? 'on' : ''}" data-a="root" data-i="${k}"><span><b>${esc(d.split('/').pop())}</b><small>${esc(d)}</small></span></button>`).join('') +
+    return (pk.baum ? '' : '<p>Wähle den obersten Ordner, der nur dieses Spiel enthält:</p>') + pk.dirs.map((d, k) => `<button class="ck ${k === pk.i ? 'on' : ''}" data-a="root" data-i="${k}"><span><b>${esc(d.split('/').pop())}</b><small>${pk.baum ? 'Aus der Android-Auswahl' : esc(d)}</small></span></button>`).join('') +
       `<p>Gestartet wird ${esc(rel())}</p>` + (!i ? '<p>Ordner wird angesehen …</p>' : `<p>Größe ${q(i.size)}, in der App frei ${q(i.free)}</p>` + (i.drm && !acc.konto ? '<p>Das Spiel benutzt Steam. Nach dem Einrichten solltest du dich einmal anmelden.</p>' : '') +
-      `<button class="go big" data-a="nimm" data-i="1" ${eng ? 'disabled' : ''}>In die App kopieren</button><p><small>Empfohlen: lädt am schnellsten und läuft am stabilsten. ${eng ? 'Dafür ist gerade zu wenig Platz frei.' : 'Den alten Ordner kannst du danach selbst löschen.'}</small></p><button data-a="nimm" data-i="0">Ordner dort lassen</button><p><small>Spart Platz, kann aber länger laden.</small></p>`);
+      `<button class="go big" data-a="nimm" data-i="1" ${eng ? 'disabled' : ''}>In die App kopieren</button><p><small>Empfohlen: lädt am schnellsten und läuft am stabilsten. ${eng ? 'Dafür ist gerade zu wenig Platz frei.' : 'Den alten Ordner kannst du danach selbst löschen.'}</small></p>` + (pk.baum ? '' : '<button data-a="nimm" data-i="0">Ordner dort lassen</button><p><small>Spart Platz, kann aber länger laden.</small></p>'));
   },
   steam() { return `<div class="karte"><p>${acc.konto ? 'Lade das Spiel in der Bibliothek herunter. Danach erscheint es hier.' : 'Melde dich auf dem anderen Bildschirm bei Steam an und lade dein Spiel dort herunter. Danach erscheint es hier.'}</p><button class="go" data-a="lib">${acc.konto ? 'Steam-Bibliothek öffnen' : 'Bei Steam anmelden'}</button></div>` + steamliste() },
   spiele() { return st.games.map((x, i) => `<button class="li" data-a="wahl" data-i="${i}"><b>${esc(x.n)}</b>${esc(label(x))}</button>`).join('') + '<button data-a="neu" style="width:100%">Spiel hinzufügen</button>' },
   opt() { const x = g(); return `<div class="row">${S.zwei ? '<button data-a="swap">Bildschirme tauschen</button>' : ''}<button data-a="bericht" ${schreibt ? 'disabled' : ''}>Bericht speichern</button><button data-a="name">Umbenennen</button><button data-a="weg">${sure === 'weg' ? 'Eintrag wirklich entfernen?' : 'Aus der Liste entfernen'}</button></div><p><small>Die Spieldateien bleiben beim Entfernen liegen.</small></p>
     <h2>Über die App</h2><p><small>Inoffizielles Fanprojekt, nicht von Bandai Namco, Valve oder GameNative. Der Windows-Teil ist GameNative 1.4.3 (GPL-3.0), leicht angepasst: ohne Werbung, Update-Hinweis und Nutzungsstatistik. Quellcode: github.com/Marukix3/port</small></p>` }
 };
-const TITEL = { art: 'Woher kommt das Spiel?', ordner: 'Wo liegt das Spiel?', pruefen: 'Spielordner', steam: 'Spiel aus Steam', spiele: 'Deine Spiele', opt: 'Optionen', tasten: 'Tasten und Maus' };
+const TITEL = { art: 'Woher kommt das Spiel?', ordner: 'Wo liegt das Spiel?', exen: 'Welche EXE startet das Spiel?', pruefen: 'Spielordner', steam: 'Spiel aus Steam', spiele: 'Deine Spiele', opt: 'Optionen', tasten: 'Tasten und Maus' };
+const ordnerliste = () => (fl.files || []).map((f, i) => `<button class="li exe" data-a="exe" data-i="${i}"><b>${esc(f.split('/').pop())}</b>Diese EXE starten</button>`).join('') + (fl.dirs || []).map((f, i) => `<button class="li" data-a="dir" data-i="${i}">${dir ? esc(f.split('/').pop()) : i ? 'SD-Karte' : 'Interner Speicher'}</button>`).join('');
 const steamliste = () => (acc.spiele || []).length ? '<h2>Heruntergeladen</h2>' + acc.spiele.map((s, i) => `<button class="li exe" data-a="snimm" data-i="${i}"><b>${esc(s.n)}</b>Übernehmen</button>`).join('') : '';
 const seg = (t, k, l) => `<p style="margin-bottom:2px">${t}</p><div class="seg">${l.map(([v, n]) => `<button data-a="set" data-i="${k}|${v}" aria-pressed="${g()[k] === v}">${n}</button>`).join('')}</div>`;
 const einzeln = x => seg('Auflösung', 'breit', [[960, '540p'], [1280, '720p'], [1600, '900p'], [1920, '1080p']]) + seg('Höchste Bildrate', 'cap', [[30, '30'], [40, '40'], [60, '60'], [0, 'Frei']]) +
@@ -101,7 +106,7 @@ function staende(x) { const l = J(N.backups(P(x)), []); return `<h2>Spielstände
 // ---------- Zeichnen
 function draw() {
   $('oben').hidden = role !== 'oben'; $('unten').hidden = role === 'oben'; if (role === 'oben') return obenauf();
-  if (!V[view] || (view === 'pruefen' && !pk)) view = 'start';
+  if (!V[view] || (view === 'pruefen' && !pk) || (view === 'exen' && !fund)) view = 'start';
   const x = g(), key = view + x.id + S.phase, y = $('m').scrollTop, wurzel = view === 'start' || view === 'imspiel';
   $('head').innerHTML = (wurzel ? '' : '<button data-a="back" aria-label="Zurück">‹</button>') + `<h1>${esc(wurzel ? x.n : TITEL[view])}</h1>` + (view === 'start' && S.phase === 'leer' ? '<button data-a="spiele">Spiele</button>' : '');
   $('m').innerHTML = E ? `<div class="feld" id="feld"></div>` : V[view](); $('m').scrollTop = key === last ? y : 0; last = key; $('kb').hidden = !E;
@@ -150,9 +155,25 @@ function taste(c) {
 
 // ---------- Ordner wählen
 const rel = () => pk.exe.slice(pk.dirs[pk.i].length + 1);
-function look() { pk.info = null; N.look(pk.dirs[pk.i]) }
+function look() { if (pk.baum) return; pk.info = null; N.look(pk.dirs[pk.i]) }
+/** x: Pfad der EXE, wurzel: der Ordner, den man selbst ausgewählt hat */
+function nimmExe(x, wurzel) {
+  const d = []; let p = x.slice(0, x.lastIndexOf('/')); while (p && d.length < 7) { if (N.allowed(p)) d.push(p); p = p.slice(0, p.lastIndexOf('/')) }
+  if (!d.length) return toast('Leg das Spiel zuerst in einen eigenen Ordner, zum Beispiel Download/Code Vein.');
+  const b = d.findIndex(q => /\/binaries$/i.test(q)), w = d.indexOf(wurzel); pk = { exe: x, dirs: d, i: w >= 0 ? w : b < 0 ? 0 : Math.min(d.length - 1, b + 2) }; view = 'pruefen'; draw(); look();
+}
+function nimmFund(i) {
+  const o = fund, f = o.exen[i]; if (o.pfad) return nimmExe(o.pfad + '/' + f, o.pfad);
+  pk = { exe: o.name + '/' + f, dirs: [o.name], i: 0, baum: o.baum, info: { path: o.name, size: o.size, free: o.free, drm: o.drm } }; view = 'pruefen'; draw();
+}
+/** Holt ab, was in Androids Dateiauswahl angetippt wurde */
+function abholen() {
+  if (role === 'oben') return; const o = J(N.picked(), null); if (!o) return;
+  if (o.busy) return toast('Der Ordner wird angesehen …'); $('toast').hidden = true; if (o.say) return toast(o.say); if (o.exe) return nimmExe(o.exe);
+  if (!o.exen || !o.exen.length) return toast('In diesem Ordner liegt keine EXE.'); fund = o; if (o.exen.length === 1) return nimmFund(0); view = 'exen'; draw();
+}
 function looked(o) { if (view === 'pruefen' && pk && o.path === pk.dirs[pk.i]) { pk.info = o; draw() } }
-function copying(d, t, f) { const q = n => zahl((n / 1073741824).toFixed(1)); cp = { p: Math.floor(d / t * 100), f, t: q(d) + ' von ' + q(t) + ' GB' }; if (view === 'pruefen') draw() }
+function copying(d, t, f) { const q = n => zahl((n / 1073741824).toFixed(1)); cp = { p: t ? Math.min(100, Math.floor(d / t * 100)) : 0, f, t: q(d) + ' von ' + q(t) + ' GB' }; if (view === 'pruefen') draw() }
 function added(o) {
   if (!pk) return; const neu = cp; cp = null; if (!o) { pk.busy = 0; return draw() }
   const x = g(), m = o.app.match(/^STEAM_(\d+)$/), frisch = !x.t && x.breit === 1280 && x.scale === 100; Object.assign(x, { t: 'exe', path: o.path, exe: rel(), proj: o.proj, drm: pk.info && pk.info.drm ? 1 : 0, gid: m ? +m[1] : x.gid });
@@ -165,7 +186,7 @@ function restored() { if (role !== 'oben') toast('Spielstand zurückgeholt. Der 
 // ---------- Aktionen
 function back() {
   if (E) return taste('fertig'); sure = ''; if (cp) return;
-  if (view === 'ordner' && dir) dir = J(N.list(''), {}).dirs.includes(dir) ? '' : dir.slice(0, dir.lastIndexOf('/')); else view = { ordner: 'art', steam: 'art', pruefen: 'ordner' }[view] || (laeuft() ? 'imspiel' : 'start'); draw();
+  if (view === 'ordner' && dir) dir = J(N.list(''), {}).dirs.includes(dir) ? '' : dir.slice(0, dir.lastIndexOf('/')); else view = { ordner: 'art', steam: 'art', exen: 'ordner', pruefen: pk && fund && fund.exen.length > 1 && (pk.baum || pk.exe.startsWith(fund.pfad + '/')) ? 'exen' : 'ordner' }[view] || (laeuft() ? 'imspiel' : 'start'); draw();
 }
 const A = {
   play, back, lib: () => N.library(), quit: () => { N.quit(); setTimeout(tick, 600) }, art: () => { konto(); view = 'art'; draw() }, spiele: () => { view = 'spiele'; draw() }, opt: () => { view = 'opt'; sure = ''; draw() }, tasten: () => { view = 'tasten'; draw() },
@@ -175,14 +196,11 @@ const A = {
   mess: () => { mess = { bis: Date.now() + 30000 }; N.measureStart(); draw() }, runweg: i => { g().runs.splice(i, 1); save() },
   art1: i => { Object.assign(g(), art(i, g())); save() }, mehr: () => { mehr = true; draw() }, set: i => { const [k, v] = i.split('|'); g()[k] = +v; save() },
   wahl: i => { st.sel = st.games[i].id; view = 'start'; save() }, neu: () => { const x = NEU('Neues Spiel'); st.games.push(x); st.sel = x.id; konto(); view = 'art'; save() },
-  kexe: () => { dir = ''; view = 'ordner'; draw() }, ksteam: () => { konto(); view = 'steam'; draw() }, ask: () => N.askRead(), dir: i => { dir = fl.dirs[i]; draw(); $('m').scrollTop = 0 },
-  exe: i => {
-    const x = fl.files[i], d = []; let p = x.slice(0, x.lastIndexOf('/')); while (p && d.length < 7) { if (N.allowed(p)) d.push(p); p = p.slice(0, p.lastIndexOf('/')) }
-    if (!d.length) return toast('Leg das Spiel zuerst in einen eigenen Ordner, zum Beispiel Download/Code Vein.');
-    const b = d.findIndex(q => /\/binaries$/i.test(q)); pk = { exe: x, dirs: d, i: b < 0 ? 0 : Math.min(d.length - 1, b + 2) }; view = 'pruefen'; draw(); look();
-  },
+  kexe: () => { dir = ''; fund = null; view = 'ordner'; draw() }, android: i => { fund = null; N.pick(!!+i); if (S.zwei) toast('Die Auswahl öffnet sich auf dem anderen Bildschirm.') },
+  pfad: () => tippen({ v: '/storage/emulated/0/', max: 300, fertig: v => { const o = J(N.find(v.trim().replace(/\/+$/, '')), {}); if (o.exe) nimmExe(o.exe); else if (o.dir) dir = o.dir; else setTimeout(() => toast('Unter diesem Pfad liegt kein Ordner und keine EXE.'), 50) } }), ksteam: () => { konto(); view = 'steam'; draw() }, ask: () => N.askRead(), dir: i => { dir = fl.dirs[i]; draw(); $('m').scrollTop = 0 },
+  exe: i => { fund = null; nimmExe(fl.files[i]) }, exe2: i => nimmFund(+i),
   root: i => { pk.i = +i; draw(); look() },
-  nimm: i => { if (pk.busy) return; pk.busy = 1; const x = g(); if (x.n === 'Neues Spiel') x.n = pk.dirs[pk.i].split('/').pop(); if (+i) cp = { p: 0, f: '', t: 'wird gestartet' }; N.add(pk.dirs[pk.i], !!+i); draw() }, stopcopy: () => N.stopCopy(),
+  nimm: i => { if (pk.busy) return; pk.busy = 1; const x = g(); if (x.n === 'Neues Spiel') x.n = pk.dirs[pk.i].split('/').pop(); if (+i) cp = { p: 0, f: '', t: 'wird gestartet' }; if (pk.baum) N.addTree(pk.baum); else N.add(pk.dirs[pk.i], !!+i); draw() }, stopcopy: () => N.stopCopy(),
   snimm: i => { const s = acc.spiele[i]; let x = g(); if (fertig(x) || (x.gid && x.gid !== s.gid)) { x = st.games.find(q => q.gid === s.gid && !fertig(q)) || st.games.find(q => q.t === 'steam' && q.gid === s.gid) || NEU(s.n); if (!st.games.includes(x)) st.games.push(x); st.sel = x.id } Object.assign(x, { t: 'steam', gid: s.gid, n: x.id === 'codevein' ? x.n : s.n, proj: s.gid === 678960 ? 'CodeVein' : x.proj }); view = 'start'; toast(s.n + ' ist eingerichtet.'); save() },
   name: () => tippen({ v: g().n, max: 40, fertig: v => { g().n = v.trim() || g().n; save(false) } }), tippen: () => tippen({ direkt: 1, fertig: () => { } }),
   bericht: () => { schreibt = true; N.report(); draw() }, sichern: () => N.backup(P(g())), holen: i => { if (sure !== i) { sure = i; return draw() } sure = ''; N.restore(P(g()), i); draw() },
@@ -208,7 +226,7 @@ for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, e =
 // ---------- Leben der Seite
 let uhr = 0;
 function takt() { clearTimeout(uhr); tick(); uhr = setTimeout(takt, S.phase === 'spiel' && role !== 'oben' ? 1000 : 2000) }
-function shown() { for (const k in bild) if (!bild[k]) delete bild[k]; laden(); konto(); draw(); takt() }
-function gone() { clearTimeout(uhr) }
+function shown() { for (const k in bild) if (!bild[k]) delete bild[k]; laden(); konto(); draw(); takt(); abholen() }
+function gone() { clearTimeout(uhr); $('toast').hidden = true }
 function setRole(r) { role = r; draw(); takt() }
 laden(); konto(); draw(); takt(); window.ready = true;

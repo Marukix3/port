@@ -22,9 +22,11 @@ Inoffizielles Fanprojekt, nicht von Bandai Namco, Valve, AYN oder GameNative. Sp
 1. Ist die App GameNative installiert, musst du sie vorher deinstallieren. Beide können nicht nebeneinander liegen. **Spiele und Spielstände, die nur dort liegen, sind danach weg**, sichere sie also vorher.
 2. Lade die APK herunter und installiere sie. Android fragt dabei, ob du Apps aus dieser Quelle erlaubst.
 3. Kopiere den ganzen Spielordner vom PC auf das Gerät oder die SD-Karte.
-4. Öffne die App, tippe unten auf „Code Vein einrichten“ und dann auf „Spielordner mit EXE“. Erlaube den Zugriff auf Dateien und wähle `CodeVein.exe` aus. „In die App kopieren“ ist die beste Wahl.
+4. Öffne die App, tippe unten auf „Code Vein einrichten“ und dann auf „Spielordner mit EXE“. Erlaube den Zugriff auf Dateien. Mit „Android-Dateiauswahl“ öffnest du die normalen Dateien von Android und tippst dort `CodeVein.exe` an. Liegt das Spiel auf einem USB-Stick, nimm „Ganzen Ordner auswählen“. „In die App kopieren“ ist danach die beste Wahl.
 5. Melde dich einmal bei Steam an. Das Spiel hat einen Kopierschutz und startet sonst wahrscheinlich nicht.
 6. Tippe auf „Starten“. Beim ersten Mal lädt die App den Windows-Teil herunter, das dauert einige Minuten.
+
+Eine neue Fassung installierst du einfach über die alte, Spiel und Spielstände bleiben erhalten.
 
 Statt den Ordner zu kopieren, kannst du das Spiel über „Spiel aus Steam“ auch direkt auf dem Gerät herunterladen.
 

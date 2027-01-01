@@ -6,6 +6,7 @@ Das Spiel ist ein eigenes kleines Windows-Programm (probe.c) in einem Ordner, de
 über die Entwicklerschnittstelle von Androids WebView gelesen, getippt wird aber mit echten Berührungen auf dem jeweiligen Bildschirm.
 """
 import base64
+import html
 import io
 import json
 import pathlib
@@ -251,6 +252,26 @@ def unten_bei(x, y, feld=GANZ):
     return 620 + (x - feld[0] - b / 2) * k, 486 + (y - feld[1] - h / 2) * k
 
 
+def dateien(text, bis=20):
+    """Tippt in Androids Dateiauswahl auf einen Eintrag. Links oben liegt der zweite Bildschirm darüber, dort kommt keine Berührung an."""
+    ende, x = time.time() + bis, ''
+    while time.time() < ende:
+        shell('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1')
+        x = shell('cat /sdcard/ui.xml; rm -f /sdcard/ui.xml')
+        for n in re.findall(r'<node [^>]*>', x):
+            if html.unescape(re.search(r' text="([^"]*)"', n)[1]).lower() != text.lower():
+                continue
+            x0, y0, x1, y1 = (int(v) for v in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
+            x, y = (x0 + x1) // 2, (y0 + y1) // 2
+            shell(f'input -d 0 tap {1000 if x < 640 and y < 560 else x} {y}')
+            time.sleep(2)
+            return True
+        time.sleep(1)
+    sag('In der Auswahl fehlt', text, [html.unescape(t) for t in re.findall(r' text="([^"]+)"', x)][:40])
+    foto('auswahl-fehlt')
+    return False
+
+
 def laufen(sekunden):
     """Hält den linken Stick, als würde die Figur laufen. Daran erkennt die App, dass gerade gespielt wird."""
     pad('ABS_X', 32000)
@@ -274,6 +295,8 @@ def ablauf():
     sag('Bildschirme', ZWEI, 'Controller', CONTROLLER, 'Finger', shell('dumpsys input | grep -A12 "Port Finger" | grep -iE "display|Port Finger"')[:400])
     shell('mkdir -p "/sdcard/Download/Code Vein/CodeVein/Content/Paks" "/sdcard/Download/Code Vein/CodeVein/Binaries/Win64"')
     adb('push', 'CodeVein.exe', '/sdcard/Download/Code Vein/CodeVein.exe')
+    # eine zweite Startdatei tief im Ordner, wie bei Unreal üblich, und ein Hilfsprogramm, das nicht zur Wahl stehen soll
+    shell('cd "/sdcard/Download/Code Vein" && cp CodeVein.exe CodeVein/Binaries/Win64/CodeVein-Win64-Shipping.exe && cp CodeVein.exe vcredist_x64.exe')
     shell('head -c 60000000 /dev/urandom > "/sdcard/Download/Code Vein/CodeVein/Content/Paks/pakchunk0-WindowsNoEditor.pak"')
     # Der zweite Bildschirm ist hier ein Fenster über dem ersten. Androids Frage nach Benachrichtigungen nimmt verdeckt keine Berührung an.
     shell(f'pm grant {APP} android.permission.POST_NOTIFICATIONS; pm set-permission-flags {APP} android.permission.POST_NOTIFICATIONS user-set')
@@ -295,6 +318,24 @@ def ablauf():
     unten.tipp('[data-a=art]')
     unten.tipp('[data-a=kexe]')
     pruefe('Ohne Erlaubnis fragt die App zuerst', 'Zugriff' in unten.text())
+    # Ohne Zugriff auf alle Dateien gibt es für die App keinen Pfad. Es ist derselbe Weg wie bei einem USB-Stick
+    unten.tipp('[data-a=android]', 4)
+    sag('Android-Auswahl', vorn())
+    foto('auswahl-ordner')
+    ok = dateien('Download') and dateien('Code Vein') and dateien('Use this folder') and dateien('Allow')
+    l = warte(lambda: unten.js("view==='exen'&&fund.exen.join('|')"), 30)
+    pruefe('Ganzer Ordner aus der Android-Auswahl: Die App findet die Startdateien', ok and l == 'CodeVein.exe|CodeVein/Binaries/Win64/CodeVein-Win64-Shipping.exe', f'{l} {vorn()}')
+    unten.tipp('text=CodeVein.exe', 1)
+    pruefe('Ohne Pfad lässt sich das Spiel nur kopieren', unten.js("!!pk.baum&&pk.info.size>6e7&&rel()==='CodeVein.exe'") and 'dort lassen' not in unten.text(), unten.js('JSON.stringify(pk)'))
+    unten.tipp('text=In die App kopieren', 1)
+    ok = warte(lambda: unten.js("g().t==='exe'&&view==='start'"), 180)
+    wo = unten.js('g().path')
+    gleich = lambda d: root(f'cd "{d}" && find . -type f | sort | while read f; do md5sum "$f"; done')
+    pruefe('Spiel ist in die App kopiert und eingerichtet, jede Datei stimmt', ok and unten.js("g().exe==='CodeVein.exe'&&g().proj==='CodeVein'") and gleich(wo).count('\n') == 3 and gleich(wo) == gleich('/data/media/0/Download/Code Vein'),
+           unten.js('JSON.stringify(g())'))
+
+    unten.js('A.neu()')
+    unten.tipp('[data-a=kexe]')
     unten.tipp('[data-a=ask]', 3)
     sag('Erlaubnisseite', vorn())
     knopf('class="android.widget.Switch"')
@@ -303,15 +344,20 @@ def ablauf():
     if not pruefe('Zugriff auf alle Dateien lässt sich einschalten', unten.js('Native.canRead()'), vorn()):
         return
     oben.js('bild[678960]=0;draw()')
-    pruefe('Danach steht gleich die Ordnerliste da', 'Interner Speicher' in unten.text(), unten.text()[:200].replace('\n', ' | '))
-    unten.tipp('text=Interner Speicher')
-    unten.tipp('text=Download')
-    unten.tipp('text=Code Vein')
-    unten.tipp('text=CodeVein.exe', 2)
-    pruefe('Größe, Unreal und Startdatei erkannt', unten.js("pk.info&&pk.info.proj==='CodeVein'&&rel()==='CodeVein.exe'"), unten.js('JSON.stringify(pk)'))
-    unten.tipp('text=In die App kopieren', 1)
-    ok = warte(lambda: unten.js("g().t==='exe'&&view==='start'"), 120)
-    pruefe('Spiel ist in die App kopiert und eingerichtet', ok, unten.js('JSON.stringify(g())'))
+    pruefe('Danach steht gleich die Ordnerliste da', 'Interner Speicher' in unten.text() and 'Android-Dateiauswahl' in unten.text(), unten.text()[:200].replace('\n', ' | '))
+    unten.tipp('[data-a=android]', 4)
+    ok = dateien('Download') and dateien('Code Vein') and dateien('CodeVein.exe')
+    l = warte(lambda: unten.js("view==='pruefen'&&!pk.baum&&pk.exe"), 20)
+    pruefe('Eine in der Android-Auswahl angetippte EXE wird zu ihrem Dateipfad', ok and l == '/storage/emulated/0/Download/Code Vein/CodeVein.exe', f'{l} {vorn()}')
+    warte(lambda: unten.js('!!(pk&&pk.info)'), 20)
+    foto('auswahl-exe', (unten,))
+    pruefe('Größe, Unreal und Startdatei erkannt', unten.js("pk.info&&pk.info.proj==='CodeVein'&&rel()==='CodeVein.exe'&&pk.dirs[pk.i].endsWith('/Code Vein')"), unten.js('JSON.stringify(pk)'))
+    unten.tipp('[data-a=back]')
+    for t in ('Interner Speicher', 'Download', 'Code Vein', 'CodeVein.exe'):
+        unten.tipp('text=' + t)
+    pruefe('Die eigene Liste führt zur selben EXE', unten.js('pk&&pk.exe') == '/storage/emulated/0/Download/Code Vein/CodeVein.exe', unten.js('JSON.stringify(pk)'))
+    unten.js('A.weg();A.weg()')
+    pruefe('Danach ist wieder das erste Spiel gewählt', unten.js("st.games.length===1&&g().id==='codevein'&&g().t==='exe'"), unten.js('JSON.stringify(st.games.map(x=>x.n))'))
     unten.tipp('text=Bei Steam anmelden', 8)
     warte(lambda: unten.js("S.phase==='laufzeit'"), 20)
     foto('steam', (unten,))

@@ -152,18 +152,34 @@ final class Pane {
             } }, "duo-ansehen").start();
         }
 
+        /** Öffnet Androids Dateiauswahl für eine EXE oder einen ganzen Ordner. Das Ergebnis holt sich die Seite mit picked ab. */
+        @JavascriptInterface public void pick(final boolean folder) {
+            ui(new Runnable() { @Override public void run() { Activity a = Second.owner(); if (a != null) a.startActivity(new Intent(a, Pick.class).putExtra("ordner", folder)); } });
+        }
+        @JavascriptInterface public String picked() { return Pick.take(); }
+        /** Was unter einem eingetippten Pfad liegt: dir, exe oder nichts. */
+        @JavascriptInterface public String find(String path) {
+            File f = new File(path);
+            String k = !Files.known(c, f) ? "" : f.isDirectory() ? "dir" : Files.exe(f) ? "exe" : "";
+            return k.isEmpty() ? "{}" : "{\"" + k + "\":" + JSONObject.quote(f.getPath()) + "}";
+        }
+
         /** Meldet den Ordner an, auf Wunsch nach dem Kopieren in die App. */
-        @JavascriptInterface public void add(final String path, final boolean copy) {
+        @JavascriptInterface public void add(String path, boolean copy) { add(path, null, copy); }
+        /** Ein Ordner aus Androids Dateiauswahl, zu dem es keinen lesbaren Pfad gibt. Der lässt sich nur kopieren. */
+        @JavascriptInterface public void addTree(String uri) { add(null, Uri.parse(uri), true); }
+        private void add(final String path, final Uri tree, final boolean copy) {
             new Thread(new Runnable() { @Override public void run() {
                 try {
-                    File dir = new File(path);
-                    if (!Files.game(c, dir) || !dir.isDirectory()) throw new Engine.Say("Dieser Ordner geht nicht. Leg das Spiel in einen eigenen Ordner.");
-                    if (copy) dir = Files.copyIn(dir, Engine.home(), new Files.Progress() {
+                    File dir = path == null ? null : new File(path);
+                    if (dir != null && (!Files.game(c, dir) || !dir.isDirectory())) throw new Engine.Say("Dieser Ordner geht nicht. Leg das Spiel in einen eigenen Ordner.");
+                    if (copy) dir = Files.copyIn(dir, tree == null ? null : new Files.Tree(c, tree), Engine.home(), new Files.Progress() {
                         @Override public void at(long done, long total, String file) { js("copying(" + done + "," + total + "," + JSONObject.quote(file) + ")"); }
                     });
                     String id = Engine.register(dir.getPath()).getAppId();
                     js("added(" + new JSONObject().put("path", dir.getPath()).put("app", id).put("proj", Unreal.project(dir)) + ")");
                 } catch (Throwable e) { say(e); js("added(null)"); }
+                if (tree != null) try { c.getContentResolver().releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (RuntimeException e) { Log.w(Second.TAG, "Zugriff zurückgeben", e); }
             } }, "duo-hinzufügen").start();
         }
         @JavascriptInterface public void stopCopy() { Files.stop = true; }
