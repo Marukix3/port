@@ -18,7 +18,7 @@ jobs:
       - name: Werkzeuge
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq adb openjdk-21-jdk-headless dalvik-exchange apksigner gcc-mingw-w64-x86-64 python3-websocket python3-evdev libvulkan-dev > /tmp/apt.txt 2>&1 || { tail -30 /tmp/apt.txt; exit 1; }
+          sudo apt-get install -y -qq adb openjdk-21-jdk-headless dalvik-exchange apksigner gcc-mingw-w64-x86-64 python3-websocket python3-evdev python3-pil libvulkan-dev > /tmp/apt.txt 2>&1 || { tail -30 /tmp/apt.txt; exit 1; }
           # Andere Java-Fassungen übersetzen leicht anders, dann passt die Signatur nicht
           ls -d /usr/lib/jvm/java-21-openjdk-*/bin >> "$GITHUB_PATH"
       - name: Bauteile holen
@@ -30,15 +30,7 @@ jobs:
           apksigner verify --print-certs Port.apk > /tmp/sig.txt 2>&1 || { cat /tmp/sig.txt; exit 1; }
           grep "certificate SHA-256" /tmp/sig.txt
       - name: Android starten
-        run: |
-          sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"
-          # ein Controller, wie ihn Android auf einem Handheld als fest eingebaut meldet
-          sudo modprobe uinput || true
-          mkfifo /tmp/pad; sudo nohup python3 werkzeuge/probe/pad.py /tmp/pad > /tmp/pad.txt 2>&1 &
-          sleep 3; cat /tmp/pad.txt; ls -la /dev/input /dev/uinput || true
-          sudo docker run -d --name a13 --privileged -p 5555:5555 redroid/redroid:13.0.0_64only-latest androidboot.redroid_gpu_mode=guest androidboot.redroid_width=1920 androidboot.redroid_height=1080 androidboot.redroid_dpi=320 > /dev/null
-          for i in $(seq 1 60); do adb connect localhost:5555 >/dev/null 2>&1; [ "$(adb -s localhost:5555 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
-          adb -s localhost:5555 shell getprop ro.build.type
+        run: ./werkzeuge/probe/android.sh
       - name: Gibt es die Bausteine online
         run: |
           mkdir -p out

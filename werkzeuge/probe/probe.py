@@ -6,6 +6,7 @@ Das Spiel ist ein eigenes kleines Windows-Programm (probe.c) in einem Ordner, de
 über die Entwicklerschnittstelle von Androids WebView gelesen, getippt wird aber mit echten Berührungen auf dem jeweiligen Bildschirm.
 """
 import base64
+import io
 import json
 import pathlib
 import re
@@ -15,6 +16,7 @@ import time
 import urllib.request
 
 import websocket
+from PIL import Image, ImageChops
 
 GERAET, APP = 'localhost:5555', 'app.gamenative'
 AUS = pathlib.Path('out')
@@ -53,10 +55,14 @@ nr = 0
 
 
 def foto(name, seiten=()):
+    """Legt ein Foto ab und gibt es zurück. Der untere Bildschirm liegt darin halb so groß und zu 80 % deckend oben links."""
     global nr
     nr += 1
+    bild = None
     try:
-        (AUS / f'{nr:02d}-{name}.png').write_bytes(adb('exec-out', 'screencap', '-p').stdout)
+        png = adb('exec-out', 'screencap', '-p').stdout
+        (AUS / f'{nr:02d}-{name}.png').write_bytes(png)
+        bild = Image.open(io.BytesIO(png)).convert('RGB')
     except Exception as e:
         sag('kein Foto', e)
     for s in seiten:
@@ -64,6 +70,48 @@ def foto(name, seiten=()):
             (AUS / f'{nr:02d}-{name}-{s.rolle}.png').write_bytes(base64.b64decode(s.ruf('Page.captureScreenshot')['data']))
         except Exception as e:
             sag('kein Seitenfoto', s.rolle, e)
+    return bild
+
+
+# ---- Was ist auf den Fotos wirklich zu sehen? Die Farben stehen in probe.c
+ITEM, LEBEN, PUNKT, MENUE, ORT = (80, 130, 230), (200, 34, 52), (255, 210, 70), (24, 110, 120), (200, 130, 30)
+HIMMEL, BODEN = (40, 26, 30), (58, 40, 32)
+FREI = ((660, 0, 1920, 1080), (0, 580, 660, 1080))                   # der Teil des oberen Bildschirms, den das Fenster nicht verdeckt
+
+
+def anteil(bild, kasten, farbe, tol):
+    """Welcher Anteil des Kastens hat ungefähr diese Farbe?"""
+    t = bild.crop(kasten)
+    m = None
+    for k, f in zip(t.split(), farbe):
+        g = k.point([255 if abs(v - f) <= tol else 0 for v in range(256)])
+        m = g if m is None else ImageChops.multiply(m, g)
+    return m.histogram()[255] / (t.width * t.height)
+
+
+def unten_zu_sehen(bild, farbe, x0=0., y0=0., x1=1., y1=1.):
+    """Anteil einer Farbe in einem Feld über der Leiste des unteren Bildschirms. Ein Fünftel der Helligkeit kommt vom Bild dahinter."""
+    return anteil(bild, tuple(round(v) for v in (x0 * 620, y0 * 486, x1 * 620, y1 * 486)), tuple(.8 * f + 25 for f in farbe), 30)
+
+
+def oben_zu_sehen(bild, farbe, tol=10):
+    return sum(anteil(bild, k, farbe, tol) for k in FREI)
+
+
+def spielwelt_oben(bild):
+    """Füllt die Spielwelt den oberen Bildschirm bis in die Ecken, ohne Anzeigen darin?"""
+    ecken = [anteil(bild, k, f, 8) for k, f in (((1900, 1060, 1920, 1080), BODEN), ((0, 1060, 20, 1080), BODEN), ((1900, 0, 1920, 20), HIMMEL))]
+    return min(ecken) > .9 and oben_zu_sehen(bild, ITEM) == 0 and oben_zu_sehen(bild, MENUE) == 0 and oben_zu_sehen(bild, ORT) == 0, [round(e, 2) for e in ecken]
+
+
+def bewegt(a, b):
+    """Anteil des oberen Bildschirms, der sich zwischen zwei Fotos geändert hat."""
+    n = f = 0
+    for k in FREI:
+        d = ImageChops.difference(a.crop(k), b.crop(k)).convert('L').point([0] * 12 + [255] * 244)
+        n += d.histogram()[255]
+        f += d.width * d.height
+    return n / f
 
 
 def vorn():
@@ -292,7 +340,7 @@ def start(oben, unten, name, bis):
     if name == 'erster' and gut:
         pruefe('Das Spiel bekommt das hohe Bild', 'start 1280x1080' in b)
         pruefe('Grafikwerte landen dort, wo Unreal-Spiele sie lesen', 'ini| r.VolumetricFog=0' in b)
-        pruefe('Das Spiel zeichnet über Vulkan wie Direct3D-Spiele mit DXVK', 'ausgabe vulkan 0' in b)
+        pruefe('Das Spiel zeichnet über Vulkan wie Direct3D-Spiele mit DXVK', 'ausgabe vulkan 0' in b and 'ausgabe gdi' not in letzter(), re.findall(r'bild holen.*|present.*|kette.*|swapchain.*', letzter())[:8])
     if name == 'zweiter' and gut:
         pruefe('Spielstand vom ersten Lauf ist noch da', 'spielstand Lauf' in b)
     if not gut:
@@ -306,7 +354,14 @@ def geteilt(unten):
     time.sleep(2)
     pruefe('Der untere Bildschirm bekommt laufend echte Spielbilder', status().get('bilder', 0) > s.get('bilder', 0) + 20, f"{s.get('bilder')} -> {status().get('bilder')}")
     time.sleep(8)
-    foto('geteilt-items')
+    a = foto('geteilt-items')
+    felder = {'Item': unten_zu_sehen(a, ITEM, .13, .51, .87, .97), 'Leben': unten_zu_sehen(a, LEBEN, .02, .03, .60, .42), 'Minikarte': unten_zu_sehen(a, PUNKT, .63, .03, .98, .48)}
+    pruefe('Unten sind Item, Lebensbalken und Minikarte aus dem Spiel zu sehen', felder['Item'] > .04 and felder['Leben'] > .01 and felder['Minikarte'] > .0005, {k: round(v, 4) for k, v in felder.items()})
+    ok, ecken = spielwelt_oben(a)
+    pruefe('Oben füllt die Spielwelt den Bildschirm, ohne Anzeigen', ok, ecken)
+    time.sleep(1)
+    b = foto('geteilt-items-etwas-später')
+    pruefe('Oben läuft das Spiel sichtbar weiter', bewegt(a, b) > .002, round(bewegt(a, b), 4))
     n = letzter().count('aktion benutzen')
     unten_tipp(.5, .67)
     pruefe('Tippen auf das Item benutzt es', letzter().count('aktion benutzen') == n + 1)
@@ -314,15 +369,21 @@ def geteilt(unten):
     time.sleep(1)
     unten_tipp(.06, .67)
     pruefe('Wischen und Pfeile wechseln das Item', 'aktion weiter' in letzter() and 'aktion davor' in letzter())
-    reiter(1, warten=2.5)
-    foto('geteilt-menue')
+    reiter(1, warten=3.5)
+    a = foto('geteilt-menue')
+    pruefe('Unten ist das echte Menü des Spiels zu sehen', unten_zu_sehen(a, MENUE) > .08, round(unten_zu_sehen(a, MENUE), 4))
+    ok, ecken = spielwelt_oben(a)
+    time.sleep(1)
+    b = foto('geteilt-menue-etwas-später')
+    pruefe('Oben bleibt dabei die Spielwelt stehen', ok and bewegt(a, b) < .0005, f'{ecken} {bewegt(a, b):.5f}')
     pruefe('Menü unten öffnet das Menü des Spiels', letzter().rstrip().count('aktion menue') == 1 and status().get('unten') == 1, status().get('unten'))
     # dritter Menüpunkt: im Spiel bei x = 1/16..6/16 der Breite, y = H/4 + 2,4 * H/12
     k = min(1240 / 1280, 1080 * .9 / 1080)
     unten_tipp((620 + (200 - 640) * k) / 1240, (486 + (270 + 2.4 * 90 - 540) * k) / 1080)
     pruefe('Tippen trifft den richtigen Menüpunkt', 'menuepunkt 2' in letzter(), re.findall(r'links.*|menuepunkt.*', letzter()))
-    reiter(2, 5, 2.5)
-    foto('geteilt-karte')
+    reiter(2, 5, 3.5)
+    a = foto('geteilt-karte')
+    pruefe('Unten ist die echte Karte des Spiels zu sehen', unten_zu_sehen(a, ORT) > .03, round(unten_zu_sehen(a, ORT), 4))
     pruefe('Karte unten öffnet die Karte des Spiels', 'aktion karte' in letzter() and status().get('unten') == 2, letzter()[-160:])
     reiter(0, 5, 2)
     pruefe('Zurück zu den Items schließt die Karte', letzter().rstrip().split('\n')[-1].startswith(('aktion zurueck', 'bilder', 'taste', 'zeichen', 'knoepfe')) and status().get('unten') == 0, letzter()[-120:])
@@ -330,12 +391,15 @@ def geteilt(unten):
     pruefe('Öffnet der Controller das Menü, zieht der untere Bildschirm mit', status().get('unten') == 1, status().get('unten'))
     knopf_am_controller('BTN_START', 2)
     pruefe('Und schaltet danach zurück', status().get('unten') == 0, status().get('unten'))
+    a = foto('geteilt-wieder-items')
+    pruefe('Danach sind unten wieder die Items und oben das Spiel', unten_zu_sehen(a, ITEM, .13, .51, .87, .97) > .04 and spielwelt_oben(a)[0], round(unten_zu_sehen(a, ITEM, .13, .51, .87, .97), 4))
     if CONTROLLER:
         pruefe('Der Controller kommt im Windows-Programm an', 'controller verbunden' in letzter() and 'knoepfe 0010' in letzter(), re.findall(r'controller.*|knoepfe.*', letzter())[:8])
     reiter(3, warten=1.5)
     unten.js('Native.split(4)')
     time.sleep(1.5)
-    foto('geteilt-anpassen')
+    a = foto('geteilt-anpassen')
+    pruefe('Zum Anpassen ist unten das ganze Spielbild zu sehen', unten_zu_sehen(a, ITEM) > .003 and unten_zu_sehen(a, LEBEN) > .002, f'{unten_zu_sehen(a, ITEM):.4f} {unten_zu_sehen(a, LEBEN):.4f}')
     reiter(0, 2)
 
 

@@ -14,7 +14,7 @@ static FILE *protokoll;
 
 static HWND fenster;
 static int B, H, mauswege, mx, my;
-static int menue, karte, item = 3, waffe, benutzt, wahl = -1;
+static int menue, karte, item = 3, waffe, benutzt, wahl = -1, umbau;
 
 static void aktion(const char *was) {
     SAG("aktion %s\n", was);
@@ -46,7 +46,7 @@ static LRESULT CALLBACK ereignis(HWND h, UINT m, WPARAM w, LPARAM l) {
         break;
     case WM_RBUTTONDOWN: SAG("rechts %d %d\n", LOWORD(l), HIWORD(l)); break;
     case WM_MOUSEMOVE: mx = LOWORD(l); my = HIWORD(l); if (mauswege++ < 5) SAG("maus %d %d\n", mx, my); break;
-    case WM_DESTROY: PostQuitMessage(0); return 0;
+    case WM_DESTROY: if (!umbau) PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(h, m, w, l);
 }
@@ -136,11 +136,11 @@ static void bild(int n) {
         static const char *P[] = { "INVENTAR", "STATUS", "BLUTCODE", "WAFFEN", "SYSTEM", "TITEL" };
         R(0, o, w, h, RGB(14, 12, 18));
         T(w / 16, H / 4 - H / 12, 7, "MENUE", RGB(240, 240, 240));
-        for (int i = 0; i < 6; i++) { R(w / 16, H / 4 + i * H / 12, w / 3, H / 12 - 8, i == wahl ? RGB(150, 24, 44) : RGB(44, 40, 52)); T(w / 16 + 18, H / 4 + i * H / 12 + 16, 5, P[i], RGB(235, 235, 235)); }
+        for (int i = 0; i < 6; i++) { R(w / 16, H / 4 + i * H / 12, w / 3, H / 12 - 8, i == wahl ? RGB(150, 24, 44) : RGB(24, 110, 120)); T(w / 16 + 18, H / 4 + i * H / 12 + 16, 5, P[i], RGB(235, 235, 235)); }
         R(mx - 5, my - 5, 11, 11, RGB(255, 220, 90));
     } else if (karte) {
         R(0, o, w, h, RGB(20, 24, 30));
-        for (int i = 0; i < 14; i++) R(w / 8 + (i * 5231) % (w * 2 / 3), o + h / 8 + (i * 3571) % (h * 2 / 3), w / 9, h / 14, RGB(70, 84, 96));
+        for (int i = 0; i < 14; i++) R(w / 8 + (i * 5231) % (w * 2 / 3), o + h / 8 + (i * 3571) % (h * 2 / 3), w / 9, h / 14, RGB(200, 130, 30));
         T(w / 16, o + 24, 6, "KARTE", RGB(240, 240, 240));
         R(w / 2, o + h / 2, 16, 16, RGB(255, 70, 70));
     } else {                                                         /* Anzeigen in den Ecken des ganzen Bilds */
@@ -165,7 +165,7 @@ static void bild(int n) {
     F(vkGetPhysicalDeviceSurfaceSupportKHR) F(vkGetPhysicalDeviceSurfaceCapabilitiesKHR) F(vkGetPhysicalDeviceSurfaceFormatsKHR) F(vkCreateSwapchainKHR) F(vkGetSwapchainImagesKHR) \
     F(vkCreateImageView) F(vkCreateRenderPass) F(vkCreateFramebuffer) F(vkCreateCommandPool) F(vkAllocateCommandBuffers) F(vkBeginCommandBuffer) F(vkCmdBeginRenderPass) \
     F(vkCmdClearAttachments) F(vkCmdEndRenderPass) F(vkEndCommandBuffer) F(vkCreateSemaphore) F(vkCreateFence) F(vkAcquireNextImageKHR) F(vkQueueSubmit) F(vkQueuePresentKHR) \
-    F(vkWaitForFences) F(vkResetFences)
+    F(vkWaitForFences) F(vkResetFences) F(vkDestroySwapchainKHR) F(vkQueueWaitIdle)
 ALLE
 #undef F
 static VkDevice dev;
@@ -175,7 +175,37 @@ static VkRenderPass pass;
 static VkFramebuffer rahmen[8];
 static VkCommandBuffer befehl;
 static VkSemaphore da, fertig[8];
-static VkFence zaun;
+static VkFence zaun, zaun2;
+static VkPhysicalDevice pd;
+static VkSurfaceKHR sf;
+static VkSurfaceFormatKHR fm[32];
+/* Womit auf das nächste Bild gewartet wird: 0 Semaphor wie üblich, 1 Zaun, 2 gar nicht. Der Software-Grafikchip des Prüfrechners nimmt das
+   Signal der Bildausgabe nicht an. Für die App ist das gleich, die Bilder kommen auf demselben Weg bei ihr an. */
+static int art;
+
+static int kette_neu(void) {
+    VkSurfaceCapabilitiesKHR ca;
+    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pd, sf, &ca);
+    VkSwapchainKHR alt = kette;
+    VkSwapchainCreateInfoKHR kc = { .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR, .surface = sf, .minImageCount = ca.minImageCount > 3 ? ca.minImageCount : 3, .imageFormat = fm[0].format,
+        .imageColorSpace = fm[0].colorSpace, .imageExtent = { B, H }, .imageArrayLayers = 1, .imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, .preTransform = ca.currentTransform,
+        .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR, .presentMode = VK_PRESENT_MODE_FIFO_KHR, .clipped = 1, .oldSwapchain = alt };
+    VkResult r = vkCreateSwapchainKHR(dev, &kc, NULL, &kette);
+    if (r) { SAG("swapchain %d\n", r); return 6; }
+    if (alt) vkDestroySwapchainKHR(dev, alt, NULL);
+    VkImage im[8];
+    uint32_t in = 8;
+    vkGetSwapchainImagesKHR(dev, kette, &in, im);
+    for (uint32_t i = 0; i < in; i++) {
+        VkImageView iv;
+        VkImageViewCreateInfo vc = { .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .image = im[i], .viewType = VK_IMAGE_VIEW_TYPE_2D, .format = fm[0].format, .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 } };
+        vkCreateImageView(dev, &vc, NULL, &iv);
+        VkFramebufferCreateInfo fc = { .sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO, .renderPass = pass, .attachmentCount = 1, .pAttachments = &iv, .width = B, .height = H, .layers = 1 };
+        vkCreateFramebuffer(dev, &fc, NULL, &rahmen[i]);
+    }
+    SAG("kette %u Bilder, Art %d\n", in, art);
+    return 0;
+}
 
 static int vulkan(HINSTANCE ich) {
     HMODULE m = LoadLibraryA("vulkan-1.dll");
@@ -191,14 +221,12 @@ static int vulkan(HINSTANCE ich) {
 #define F(n) if (!n) n = (PFN_##n)(void *)hole(inst, #n);
     ALLE
 #undef F
-    VkPhysicalDevice pd;
     uint32_t n = 1;
     r = vkEnumeratePhysicalDevices(inst, &n, &pd);
     if (r < 0 || !n) { SAG("kein Geraet %d\n", r); return 3; }
     VkPhysicalDeviceProperties pp;
     vkGetPhysicalDeviceProperties(pd, &pp);
     SAG("vulkan %s\n", pp.deviceName);
-    VkSurfaceKHR sf;
     VkWin32SurfaceCreateInfoKHR sc = { .sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR, .hinstance = ich, .hwnd = fenster };
     if ((r = vkCreateWin32SurfaceKHR(inst, &sc, NULL, &sf))) { SAG("surface %d\n", r); return 4; }
     VkBool32 geht = 0;
@@ -210,17 +238,9 @@ static int vulkan(HINSTANCE ich) {
     vkGetDeviceQueue(dev, 0, 0, &reihe);
     VkSurfaceCapabilitiesKHR ca;
     vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pd, sf, &ca);
-    VkSurfaceFormatKHR fm[32];
     uint32_t fn = 32;
     vkGetPhysicalDeviceSurfaceFormatsKHR(pd, sf, &fn, fm);
     SAG("surface %ux%u, %u Formate, erstes %d, support %u\n", ca.currentExtent.width, ca.currentExtent.height, fn, fn ? fm[0].format : 0, geht);
-    VkSwapchainCreateInfoKHR kc = { .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR, .surface = sf, .minImageCount = ca.minImageCount > 3 ? ca.minImageCount : 3, .imageFormat = fm[0].format,
-        .imageColorSpace = fm[0].colorSpace, .imageExtent = { B, H }, .imageArrayLayers = 1, .imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, .preTransform = ca.currentTransform,
-        .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR, .presentMode = VK_PRESENT_MODE_FIFO_KHR, .clipped = 1 };
-    if ((r = vkCreateSwapchainKHR(dev, &kc, NULL, &kette))) { SAG("swapchain %d\n", r); return 6; }
-    VkImage im[8];
-    uint32_t in = 8;
-    vkGetSwapchainImagesKHR(dev, kette, &in, im);
     VkAttachmentDescription at = { .format = fm[0].format, .samples = 1, .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR, .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
         .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE, .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE, .finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR };
     VkAttachmentReference ar = { 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };
@@ -229,29 +249,26 @@ static int vulkan(HINSTANCE ich) {
     VkRenderPassCreateInfo rc = { .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO, .attachmentCount = 1, .pAttachments = &at, .subpassCount = 1, .pSubpasses = &sd, .dependencyCount = 1, .pDependencies = &dp };
     vkCreateRenderPass(dev, &rc, NULL, &pass);
     VkSemaphoreCreateInfo se = { .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
-    for (uint32_t i = 0; i < in; i++) {
-        VkImageView iv;
-        VkImageViewCreateInfo vc = { .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .image = im[i], .viewType = VK_IMAGE_VIEW_TYPE_2D, .format = fm[0].format, .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 } };
-        vkCreateImageView(dev, &vc, NULL, &iv);
-        VkFramebufferCreateInfo fc = { .sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO, .renderPass = pass, .attachmentCount = 1, .pAttachments = &iv, .width = B, .height = H, .layers = 1 };
-        vkCreateFramebuffer(dev, &fc, NULL, &rahmen[i]);
-        vkCreateSemaphore(dev, &se, NULL, &fertig[i]);
-    }
+    for (int i = 0; i < 8; i++) vkCreateSemaphore(dev, &se, NULL, &fertig[i]);
     vkCreateSemaphore(dev, &se, NULL, &da);
     VkFenceCreateInfo fe = { .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .flags = VK_FENCE_CREATE_SIGNALED_BIT };
     vkCreateFence(dev, &fe, NULL, &zaun);
+    vkCreateFence(dev, &fe, NULL, &zaun2);
     VkCommandPoolCreateInfo pc = { .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, .flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT };
     VkCommandPool pool;
     vkCreateCommandPool(dev, &pc, NULL, &pool);
     VkCommandBufferAllocateInfo ba = { .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, .commandPool = pool, .commandBufferCount = 1 };
-    return vkAllocateCommandBuffers(dev, &ba, &befehl) ? 7 : 0;
+    return vkAllocateCommandBuffers(dev, &ba, &befehl) ? 7 : kette_neu();
 }
 
 static VkResult zeige(void) {
     vkWaitForFences(dev, 1, &zaun, 1, UINT64_MAX);
     uint32_t i;
-    VkResult r = vkAcquireNextImageKHR(dev, kette, 2000000000, da, VK_NULL_HANDLE, &i);
-    if (r < 0) return r;
+    if (art == 1) vkResetFences(dev, 1, &zaun2);
+    VkResult r = vkAcquireNextImageKHR(dev, kette, 2000000000, art ? VK_NULL_HANDLE : da, art == 1 ? zaun2 : VK_NULL_HANDLE, &i);
+    if (r < 0) { SAG("bild holen %d\n", r); return r; }
+    if (r == VK_TIMEOUT || r == VK_NOT_READY) return r;
+    if (art == 1) vkWaitForFences(dev, 1, &zaun2, 1, UINT64_MAX);
     vkResetFences(dev, 1, &zaun);
     VkCommandBufferBeginInfo bi = { .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
     vkBeginCommandBuffer(befehl, &bi);
@@ -267,10 +284,11 @@ static VkResult zeige(void) {
     vkCmdEndRenderPass(befehl);
     vkEndCommandBuffer(befehl);
     VkPipelineStageFlags st = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    VkSubmitInfo si = { .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .waitSemaphoreCount = 1, .pWaitSemaphores = &da, .pWaitDstStageMask = &st, .commandBufferCount = 1, .pCommandBuffers = &befehl,
-        .signalSemaphoreCount = 1, .pSignalSemaphores = &fertig[i] };
+    VkSubmitInfo si = { .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .waitSemaphoreCount = !art, .pWaitSemaphores = &da, .pWaitDstStageMask = &st, .commandBufferCount = 1, .pCommandBuffers = &befehl,
+        .signalSemaphoreCount = !art, .pSignalSemaphores = &fertig[i] };
     vkQueueSubmit(reihe, 1, &si, zaun);
-    VkPresentInfoKHR pi = { .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR, .waitSemaphoreCount = 1, .pWaitSemaphores = &fertig[i], .swapchainCount = 1, .pSwapchains = &kette, .pImageIndices = &i };
+    if (art) vkQueueWaitIdle(reihe);
+    VkPresentInfoKHR pi = { .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR, .waitSemaphoreCount = !art, .pWaitSemaphores = &fertig[i], .swapchainCount = 1, .pSwapchains = &kette, .pImageIndices = &i };
     return vkQueuePresentKHR(reihe, &pi);
 }
 
@@ -311,7 +329,18 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
         bild(bilder);
         if (!vk) {
             VkResult r = zeige();
-            if (r < 0) { SAG("present %d\n", r); vk = 98; }
+            if (r < 0) {
+                SAG("present %d, Art %d\n", r, art);
+                if (art++ >= 2 || kette_neu()) {
+                    SAG("ausgabe gdi 98\n");
+                    vk = 98;
+                    umbau = 1;
+                    DestroyWindow(fenster);
+                    umbau = 0;
+                    fenster = CreateWindowExW(0, L"Probe", L"Probe", WS_POPUP | WS_VISIBLE, 0, 0, B, H, NULL, NULL, ich, NULL);
+                    SetForegroundWindow(fenster);
+                }
+            }
         } else {
             HDC dc = GetDC(fenster);
             if (!puffer) { puffer = CreateCompatibleBitmap(dc, B, H); speicher = CreateCompatibleDC(dc); SelectObject(speicher, puffer); }
