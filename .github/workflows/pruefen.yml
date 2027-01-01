@@ -41,6 +41,7 @@ jobs:
       - name: Prüfen
         env:
           KURZ: ${{ contains(github.event.head_commit.message, '[kurz]') }}
+          SPEICHER: ${{ contains(github.event.head_commit.message, '[speicher]') }}
         run: |
           mkdir -p /tmp/vk && cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vk/
           x86_64-w64-mingw32-gcc -O2 -I/tmp/vk -mwindows -static -o CodeVein.exe werkzeuge/probe/probe.c -ldxguid -luuid

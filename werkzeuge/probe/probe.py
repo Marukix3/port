@@ -318,6 +318,14 @@ def laufen(sekunden):
     time.sleep(1)
 
 
+def speicher(wann):
+    """Arbeitsspeicher aller Prozesse der App und des ganzen Geräts, in MB."""
+    z = root(f'''u=$(stat -c %u /data/data/{APP}); for p in $(ls /proc | grep -E "^[0-9]+$"); do [ "$(stat -c %u /proc/$p 2>/dev/null)" = "$u" ] || grep -q webview /proc/$p/cmdline 2>/dev/null || continue
+        echo "$(awk '/^Pss:/{{p=$2}} /^Pss_Anon/{{a=$2}} /^Pss_Shmem/{{s=$2}} END{{printf "%d %d %d", p/1024, a/1024, s/1024}}' /proc/$p/smaps_rollup 2>/dev/null) $(tr "\\0" " " < /proc/$p/cmdline | cut -c1-70)"; done | sort -rn; grep -E "MemFree|MemAvail|^Cached|Dirty|Shmem:" /proc/meminfo | tr -s " " | tr "\\n" " "''')
+    zeilen = [x for x in z.splitlines() if re.match(r'\d+ \d+ \d+ ', x)]
+    sag(f'Speicher {wann}: {sum(int(x.split()[0]) for x in zeilen)} MB in {len(zeilen)} Prozessen (gesamt, eigener, geteilter)\n  ' + '\n  '.join(zeilen[:9]) + '\n  ' + z.splitlines()[-1])
+
+
 LITE, SPIELE = 'gamehub.lite', '/data/data/gamehub.lite/files/Steam/steamapps'
 
 
@@ -396,6 +404,7 @@ def einrichten(oben, unten):
     pruefe('Die App findet dort alle Spiele aus Steam mit ihrer Nummer', ok and l == 'CODE VEIN:678960|ELDEN RING:1245620', l)
     unten.tipp('text=CODE VEIN', 1)
     ok = warte(lambda: unten.js("view==='pruefen'&&!!fund"), 30)
+    speicher('vor dem Kopieren')
     pruefe('Code Vein aus GameHub Lite lässt sich nur kopieren', ok and unten.js("fund.name==='Code Vein'&&fund.gid===678960&&fund.exe==='CodeVein.exe'&&fund.size>1.4e9&&!fund.pfad") and 'dort lassen' not in unten.text(), unten.js('JSON.stringify(fund)'))
     foto('gamehub-gefunden', (unten,))
     teil = f'/data/data/{APP}/CustomGames/.kopie-CODE VEIN/CodeVein/Content/Paks'
@@ -421,6 +430,7 @@ def einrichten(oben, unten):
     unten.tipp('text=In die App kopieren', 1)
     ok = warte(lambda: unten.js("view==='start'&&g().path.endsWith('/CustomGames/CODE VEIN')"), 180) and ok
     pruefe('Das Spiel ist in die App kopiert und eingerichtet', ok and unten.js("st.games.length===1&&g().gid===678960&&g().exe==='CodeVein.exe'&&g().proj==='CodeVein'&&g().breit===1920"), unten.js('JSON.stringify(st.games)'))
+    speicher('nach dem Kopieren')
     foto('kopiert', (unten,))
     fertig = f'/data/data/{APP}/CustomGames/CODE VEIN'
     ganz = root(f'stat -c "%n %i %s %Y" "{fertig}/CodeVein/Content/Paks/"* | sed "s#.*/##"')
@@ -539,8 +549,16 @@ def ablauf():
     root(f'rm -f /data/data/{APP}/files/duo_bild_*')
 
     unten.js('g().drm=0;save()')                                 # das Prüfprogramm braucht kein Steam
+    speicher('vor dem Start')
     start(oben, unten, 'erster', 1500)
+    speicher('im Spiel')
     geteilt(unten)
+    speicher('im Spiel, später')
+    if os.environ.get('SPEICHER') == 'true':
+        for _ in range(4):
+            time.sleep(45)
+            speicher('im Spiel, noch später')
+        return
     bedienen(unten)
     shell('input -d 0 keyevent HOME')
     time.sleep(3)
