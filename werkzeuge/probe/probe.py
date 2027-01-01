@@ -67,7 +67,9 @@ def foto(name, seiten=()):
 
 
 def vorn():
-    return re.sub(r'.*?([\w.]+/[\w.$]+).*', r'\1', shell('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"'))
+    """Was oben gerade zu sehen ist. Die Startseite wird über ihr Symbol geöffnet und trägt deshalb dessen Namen."""
+    a = re.sub(r'.*?([\w.]+/[\w.$]+).*', r'\1', shell('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"'))
+    return {f'{APP}/.MainActivityAliasDefault': 'Startseite', f'{APP}/de.port.duo.HomeActivity': 'Startseite', f'{APP}/.MainActivity': 'Laufzeit'}.get(a, a)
 
 
 def warte(was, bis=30, takt=0.5):
@@ -147,7 +149,7 @@ def ablauf():
     r = adb('install', '-r', 'Port.apk', t=600)
     if not pruefe('APK lässt sich installieren', b'Success' in r.stdout, (r.stdout + r.stderr).decode()[-200:].strip()):
         return
-    shell('settings put global overlay_display_devices 1240x1080/320')
+    shell('settings put global overlay_display_devices 1240x1080/320; settings put secure immersive_mode_confirmations confirmed; pm disable com.android.bluetooth')
     time.sleep(3)
     zweit = warte(lambda: [x for x in re.findall(r'mDisplayId=(\d+)', shell('dumpsys display')) if x != '0'], 20)
     sag('Bildschirme', zweit)
@@ -162,7 +164,7 @@ def ablauf():
     foto('start', (oben, unten))
     if not pruefe('Startseite oben und Menü unten sind da', da, vorn()):
         return
-    pruefe('Oben läuft Ports Startseite', 'HomeActivity' in vorn(), vorn())
+    pruefe('Oben läuft Ports Startseite', vorn() == 'Startseite', vorn())
     sag('unten', unten.js('[innerWidth,innerHeight,devicePixelRatio,navigator.userAgent]'), 'oben', oben.js('[innerWidth,innerHeight,devicePixelRatio]'))
     pruefe('Die App sieht zwei Bildschirme', unten.js('S.zwei') is True, unten.js('JSON.stringify(S)'))
 
@@ -205,9 +207,9 @@ def ablauf():
     unten.tipp('text=Bei Steam anmelden', 8)
     warte(lambda: unten.js("S.phase==='laufzeit'"), 20)
     foto('steam', (unten,))
-    pruefe('Steam-Anmeldung öffnet sich, Menü bleibt unten', 'MainActivity' in vorn() and unten.js('S.phase') == 'laufzeit', vorn() + ' ' + str(unten.js('S.phase')))
+    pruefe('Steam-Anmeldung öffnet sich, Menü bleibt unten', vorn() == 'Laufzeit' and unten.js('S.phase') == 'laufzeit', vorn() + ' ' + str(unten.js('S.phase')))
     unten.tipp('text=Fertig', 3)
-    pruefe('Zurück zur Startseite', 'HomeActivity' in vorn() and warte(lambda: unten.js("S.phase==='leer'"), 10), vorn())
+    pruefe('Zurück zur Startseite', vorn() == 'Startseite' and warte(lambda: unten.js("S.phase==='leer'"), 10), vorn())
 
     # Starten mit der A-Taste eines Controllers
     start(oben, unten, 'erster', 1500)
@@ -216,7 +218,7 @@ def ablauf():
     time.sleep(3)
     symbol()
     time.sleep(4)
-    pruefe('Nach dem Ausflug zum Startbildschirm läuft das Spiel weiter', 'MainActivity' in vorn() and unten.js('S.phase') == 'spiel', vorn() + ' ' + str(unten.js('S.phase')))
+    pruefe('Nach dem Ausflug zum Startbildschirm läuft das Spiel weiter', vorn() == 'Laufzeit' and unten.js('S.phase') == 'spiel', vorn() + ' ' + str(unten.js('S.phase')))
     beenden(unten)
     unten.tipp('text=Jetzt sichern', 3)
     l = root('ls -la /data/media/0/Documents/Port-Spielstände/CodeVein')
@@ -311,7 +313,7 @@ def beenden(unten):
     unten.tipp('#nav [data-i=spiel]')
     unten.tipp('text=Beenden')
     unten.tipp('text=Wirklich', 2)
-    ok = warte(lambda: 'HomeActivity' in vorn() and unten.js("S.phase==='leer'"), 60)
+    ok = warte(lambda: vorn() == 'Startseite' and unten.js("S.phase==='leer'"), 60)
     foto('beendet', (unten,))
     pruefe('Beenden führt zurück zur Startseite', ok, vorn() + ' ' + str(unten.js('S.phase')))
 

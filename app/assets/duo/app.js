@@ -20,7 +20,7 @@ const g = () => st.games.find(x => x.id === st.sel) || st.games[0];
 function laden() { const o = J(N.load()); if (o && Array.isArray(o.games) && o.games.length) st = o }
 function save(redraw = true) { N.save(JSON.stringify(st)); N.sync(me); if (redraw) draw() }
 function sync(who) { if (who === me) return; laden(); draw() }
-let tt; function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 4500) }
+let tt; function toast(s) { const t = $(role === 'oben' ? 'otoast' : 'toast'); t.textContent = s; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 4500) }
 
 const fertig = x => x.t === 'exe' || x.t === 'steam';
 const laeuft = () => ['boot', 'spiel', 'pause'].includes(S.phase);

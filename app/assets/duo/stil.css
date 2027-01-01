@@ -64,7 +64,7 @@ nav{display:flex;gap:3px;padding:6px;background:var(--deep)}nav:empty{display:no
 /* Tasten */
 #pad{height:clamp(120px,34vh,260px);border-radius:12px;background:var(--deep) radial-gradient(#4a1020 1.5px,#0000 2px) 0 0/22px 22px;border:1px solid #7b3445;display:grid;place-items:center;color:var(--dim);touch-action:none;text-align:center}
 .tk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}.tk button{padding:0 2px;touch-action:none}
-#toast{position:fixed;left:12px;right:12px;bottom:70px;background:var(--bone);color:#3a0a17;border-radius:8px;padding:12px 14px;font-weight:700;z-index:5}
+.toast{margin:0 12px 8px;background:var(--bone);color:#3a0a17;border-radius:8px;padding:11px 14px;font-weight:700}#otoast{position:absolute;left:5vw;top:76px;margin:0;max-width:60vw;font-size:19px}
 #dark{position:fixed;inset:0;background:#000;display:grid;place-items:center;color:#4a3b3d;z-index:9}
 .allein #m.start{background:linear-gradient(#1d070e33,#1d070e 150px),url(hero.jpg) center -70px/100% auto no-repeat;padding-top:84px}
 @media(max-width:520px){nav button{font-size:15px}.seg button{font-size:15px}}
