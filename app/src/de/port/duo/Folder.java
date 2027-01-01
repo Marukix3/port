@@ -107,7 +107,7 @@ final class Folder {
         try {
             for (Item i : list(all)) if (i.folder) games.add(new Game(i.id, i.name, numbers.containsKey(i.name) ? numbers.get(i.name) : i.name.equalsIgnoreCase(VEIN_DIR) ? VEIN_ID : 0));
         } catch (IOException e) { Log.w(Second.TAG, "Spiele", e); }
-        if (games.isEmpty()) throw new Engine.Say("In dieser App liegt kein fertig geladenes Spiel aus Steam.");
+        if (games.isEmpty()) throw new Engine.Say("In dieser App liegt kein geladenes Steam-Spiel. Ist es auf der SD-Karte? Dann tippe auf „Spielordner wählen“, oben auf ☰, auf die SD-Karte und öffne dort den Ordner GHL.");
         Collections.sort(games, new Comparator<Game>() { @Override public int compare(Game a, Game b) { return a.name.compareToIgnoreCase(b.name); } });
     }
     /** Steam legt neben die Spiele je eine kleine Textdatei mit ihrer Nummer und ihrem Ordnernamen. */

@@ -22,7 +22,7 @@ const g = () => st.games.find(x => x.id === st.sel) || st.games[0];
 function laden() { const o = J(N.load()); if (o && Array.isArray(o.games) && o.games.length) { st = o; for (const x of st.games) for (const [k, v] of Object.entries(NEU(''))) if (!(k in x)) x[k] = v } }
 function save(redraw = true) { N.save(P(st)); N.sync(me); if (redraw) draw() }
 function sync(who) { if (who === me) return; laden(); draw() }
-let tt; function toast(s) { const t = $(role === 'oben' ? 'otoast' : 'toast'); t.textContent = s; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 4500) }
+let tt; function toast(s) { const t = $(role === 'oben' ? 'otoast' : 'toast'); t.textContent = s; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, Math.max(4500, s.length * 75)) }
 
 const fertig = x => x.t === 'exe' || x.t === 'steam';
 const laeuft = () => S.phase === 'spiel' || S.phase === 'pause';

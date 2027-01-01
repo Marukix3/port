@@ -53,7 +53,7 @@ def root(c, t=120):
     return subprocess.run(['sudo', 'docker', 'exec', 'a13', 'sh', '-c', c], capture_output=True, timeout=t).stdout.decode(errors='replace').strip()
 
 
-nr = 0
+nr, SAUBER = 0, False
 
 
 def foto(name, seiten=()):
@@ -61,6 +61,14 @@ def foto(name, seiten=()):
     global nr
     nr += 1
     bild = None
+    try:
+        if SAUBER and Seite('oben', 0).js('Object.values(bild).some(b=>b>0)'):
+            raise RuntimeError('Auf dem oberen Bildschirm ist das Artwork des Herausgebers zu sehen')
+    except (IndexError, StopIteration, OSError, websocket.WebSocketException):
+        pass                                                         # die Startseite ist gerade nicht offen
+    except RuntimeError as e:
+        sag('kein Foto', e)
+        return None
     try:
         png = adb('exec-out', 'screencap', '-p').stdout
         (AUS / f'{nr:02d}-{name}.png').write_bytes(png)
@@ -370,10 +378,8 @@ def einrichten(oben, unten):
     sag('Erlaubnisfrage', vorn())
     pruefe('Erst jetzt fragt Android nach dem Zugriff, und unten steht, was zu tun ist', 'ermission' in vorn() and 'Zulassen' in unten.text(), f'{vorn()} {unten.text()[:120]!r}')
     foto('erlaubnis')
-    # Liegt etwas über der Frage, nimmt Android dort keine Berührung an. Auf einem Gerät mit zwei Bildschirmen gibt es das nicht, hier hilft die Tastatur
-    for taste in ('DPAD_DOWN', 'ENTER'):
-        shell('input -d 0 keyevent ' + taste)
-        time.sleep(.7)
+    # Der zweite Bildschirm liegt hier als Fenster über der Frage, und dann nimmt Android dort keine Berührung an. Die Erlaubnis kommt deshalb von außen
+    shell(f'pm grant {APP} android.permission.READ_EXTERNAL_STORAGE; pm grant {APP} android.permission.WRITE_EXTERNAL_STORAGE; input -d 0 keyevent BACK')
     ok = warte(lambda: unten.js("g().t==='exe'&&view==='start'"), 30)
     pruefe('Der Ordner ist dort eingerichtet, wo er liegt', ok and unten.js("g().path==='/storage/emulated/0/Download/Vom PC/Code Vein'&&g().exe==='CodeVein.exe'&&g().proj==='CodeVein'"), unten.js('JSON.stringify(g())'))
 
@@ -509,9 +515,11 @@ def ablauf():
     da = warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
     b = warte(lambda: oben.js('bild[678960]'), 30)
     pruefe('Titelbild und Logo kommen aus dem Steam-Shop', b == 2, b)
-    # Das Artwork gehört dem Herausgeber und soll nicht in öffentlichen Prüffotos landen. Ab hier ist der Bilderserver gesperrt
-    root(f'echo "127.0.0.1 shared.steamstatic.com cdn.cloudflare.steamstatic.com" >> /system/etc/hosts; rm -f /data/data/{APP}/files/duo_bild_*')
+    # Das Artwork gehört dem Herausgeber und soll nicht in öffentlichen Prüffotos landen. Ordner an seiner Stelle verhindern, dass die App es neu ablegt
+    root(f'cd /data/data/{APP}/files && rm -f duo_bild_* && mkdir -p duo_bild_678960_hero/x duo_bild_678960_logo/x')
     oben.js('bild[678960]=0;draw()')
+    global SAUBER
+    SAUBER = True
     foto('start', (oben, unten))
     if not pruefe('Startseite oben und Einrichtung unten sind da', da, vorn()):
         return
