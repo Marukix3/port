@@ -194,7 +194,7 @@ final class Engine {
      */
     private static boolean owned(String path) {
         if (SteamService.Companion.getInstance$app_legacyRelease() == null) app.startForegroundService(new Intent(app, SteamService.class));
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 100; i++) {                             // Gleich nach dem Anmelden lädt Steam die Spieleliste noch
             List<SteamApp> l = SteamService.Companion.findSteamAppWithInstallDir(new File(path).getName());
             if (l != null && l.size() == 1 && SteamService.Companion.isAppLicensed(l.get(0).getPackageId())) return true;
             SystemClock.sleep(250);
@@ -207,7 +207,7 @@ final class Engine {
         if ("exe".equals(g.optString("t"))) {
             String path = g.getString("path");
             if (!new File(path).isDirectory()) throw new Say("Der Spielordner ist nicht mehr da. Wähle ihn neu aus.");
-            if (g.optInt("gid") > 0 && g.optInt("konto") > 0 && !owned(path) && !me.equals(anyway)) {
+            if (g.optInt("gid") > 0 && g.optInt("konto") > 0 && !me.equals(anyway) && !owned(path)) {
                 anyway = me;
                 throw new Say("Steam kennt dieses Spiel noch nicht. Öffne kurz die Steam-Bibliothek, bis du es dort siehst. Oder tippe noch einmal auf „Starten“, um es ohne Steam zu versuchen.");
             }

@@ -95,7 +95,7 @@ const V = {
     <h2>Über die App</h2><p><small>Inoffizielles Fanprojekt, nicht von Bandai Namco, Valve oder GameNative. Der Windows-Teil ist GameNative 1.4.3 (GPL-3.0), leicht angepasst: ohne Werbung, Update-Hinweis und Nutzungsstatistik. Quellcode: github.com/Marukix3/port</small></p>` }
 };
 const TITEL = { waehlen: 'Welches Spiel?', spiele: 'Deine Spiele', opt: 'Optionen', tasten: 'Tasten und Maus' };
-const titel = () => view === 'pruefen' ? fund.name + ' gefunden' : TITEL[view];
+const titel = () => view === 'pruefen' ? fund.name + (cp ? '' : ' gefunden') : TITEL[view];
 /** Zeile mit Haken oder leerem Kreis */
 const haken = (ok, t, mehr) => `<p class="haken${ok ? ' ja' : ''}"><b>${t}</b>${mehr ? `<small>${mehr}</small>` : ''}</p>`;
 /** Woher das Spiel kommen kann. Apps wie GameHub Lite geben ihre Spiele über Androids Ordnerauswahl her */
@@ -114,7 +114,7 @@ function draw() {
   if (fremdes) { $('head').innerHTML = '<h1>Schau auf den anderen Bildschirm</h1>'; $('m').innerHTML = fremdes.split('\n').map((t, i) => i ? `<p><small>${esc(t)}</small></p>` : `<p>${esc(t)}</p>`).join('') + `<button data-a="zurueck">Zurück zur App</button>`; $('nav').innerHTML = last = ''; $('kb').hidden = true; return }
   if (!V[view] || (view === 'pruefen' && !fund)) view = 'start';
   const x = g(), key = view + x.id + S.phase, y = $('m').scrollTop, wurzel = view === 'start' || view === 'imspiel';
-  $('head').innerHTML = (wurzel ? '' : '<button data-a="back" aria-label="Zurück">‹</button>') + `<h1>${esc(wurzel ? x.n : titel())}</h1>` + (view === 'start' && S.phase === 'leer' ? '<button data-a="spiele">Spiele</button>' : '');
+  $('head').innerHTML = (wurzel || cp ? '' : '<button data-a="back" aria-label="Zurück">‹</button>') + `<h1>${esc(wurzel ? x.n : titel())}</h1>` + (view === 'start' && S.phase === 'leer' ? '<button data-a="spiele">Spiele</button>' : '');
   $('m').innerHTML = E ? `<div class="feld" id="feld"></div>` : V[view](); $('m').scrollTop = key === last ? y : 0; last = key; $('kb').hidden = !E;
   $('nav').innerHTML = S.phase === 'spiel' && !E ? [['Items', 0], ['Menü', 1], ['Karte', 2], ['Mehr', 3], x.gid === CV.gid ? ['Alle Items', 5] : ['', 3]].map(([n, i]) => `<button data-a="split" data-i="${i}" ${n === 'Mehr' ? 'aria-current="page"' : ''}>${n}</button>`).join('') : '';
   werte(); if (E) feld();
