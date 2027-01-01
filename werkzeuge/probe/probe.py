@@ -369,11 +369,12 @@ def einrichten(oben, unten):
     unten.tipp('text=Ordner dort lassen', 3)
     sag('Erlaubnisfrage', vorn())
     pruefe('Erst jetzt fragt Android nach dem Zugriff, und unten steht, was zu tun ist', 'ermission' in vorn() and 'Zulassen' in unten.text(), f'{vorn()} {unten.text()[:120]!r}')
-    beiseite(True)
     foto('erlaubnis')
-    ok = dateien('Allow')
-    ok = warte(lambda: unten.js("g().t==='exe'&&view==='start'"), 30) and ok
-    beiseite(False)
+    # Liegt etwas über der Frage, nimmt Android dort keine Berührung an. Auf einem Gerät mit zwei Bildschirmen gibt es das nicht, hier hilft die Tastatur
+    for taste in ('DPAD_DOWN', 'ENTER'):
+        shell('input -d 0 keyevent ' + taste)
+        time.sleep(.7)
+    ok = warte(lambda: unten.js("g().t==='exe'&&view==='start'"), 30)
     pruefe('Der Ordner ist dort eingerichtet, wo er liegt', ok and unten.js("g().path==='/storage/emulated/0/Download/Vom PC/Code Vein'&&g().exe==='CodeVein.exe'&&g().proj==='CodeVein'"), unten.js('JSON.stringify(g())'))
 
     # Code Vein aus dem gesperrten Ordner einer anderen App
@@ -508,8 +509,8 @@ def ablauf():
     da = warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
     b = warte(lambda: oben.js('bild[678960]'), 30)
     pruefe('Titelbild und Logo kommen aus dem Steam-Shop', b == 2, b)
-    # Das Artwork gehört dem Herausgeber und soll nicht in öffentlichen Prüffotos landen
-    root(f'rm -f /data/data/{APP}/files/duo_bild_*')
+    # Das Artwork gehört dem Herausgeber und soll nicht in öffentlichen Prüffotos landen. Ab hier ist der Bilderserver gesperrt
+    root(f'echo "127.0.0.1 shared.steamstatic.com cdn.cloudflare.steamstatic.com" >> /system/etc/hosts; rm -f /data/data/{APP}/files/duo_bild_*')
     oben.js('bild[678960]=0;draw()')
     foto('start', (oben, unten))
     if not pruefe('Startseite oben und Einrichtung unten sind da', da, vorn()):

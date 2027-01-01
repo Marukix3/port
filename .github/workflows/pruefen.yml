@@ -53,6 +53,7 @@ jobs:
         if: always()
         run: |
           [ -d out ] || exit 0
-          cp -r out /tmp/out; git fetch -q origin ergebnis && git checkout -q -f ergebnis || { git checkout -q --orphan ergebnis; git rm -rqf .; }
-          rm -rf probe; mkdir -p probe; cp /tmp/out/* probe/; git config user.name Claude; git config user.email noreply@anthropic.com
-          git add -A probe; git commit -q -m "Prüfung ${GITHUB_SHA:0:7}"; for i in 1 2 3; do git push -q origin ergebnis && break; git pull -q --rebase origin ergebnis; done
+          # Der Zweig enthält immer nur das letzte Ergebnis
+          git checkout -q --orphan ergebnis; git read-tree --empty; mkdir -p probe; cp out/* probe/; git add -f probe
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git commit -q -m "Prüfung ${GITHUB_SHA:0:7}"; git push -q --force origin ergebnis
