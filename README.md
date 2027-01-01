@@ -1,2 +1,77 @@
-# port
-Code Vein Port
+# Code Vein Port
+
+Startet deine PC-Version von Code Vein auf Android-Handhelds mit zwei Bildschirmen, gebaut für den AYN Thor. Oben läuft das Spiel, unten liegen Items, Menü und Karte wie auf einem DS. Alles unten kommt live aus dem laufenden Spiel, nichts davon ist nachgezeichnet.
+
+**[APK herunterladen](https://github.com/Marukix3/port/releases/latest/download/CodeVeinPort.apk)** (rund 600 MB)
+
+![Aufteilung der beiden Bildschirme](bilder/aufteilung.png)
+
+*Das Bild zeigt ein einfaches Testspiel, das seine Anzeigen an denselben Stellen hat wie Code Vein.*
+
+Inoffizielles Fanprojekt, nicht von Bandai Namco, Valve, AYN oder GameNative. Spieldateien sind nicht dabei, du brauchst dein eigenes Spiel.
+
+## Was du brauchst
+
+- den AYN Thor oder ein anderes Android-Gerät mit Snapdragon-Chip
+- die PC-Version von Code Vein, also den ganzen Spielordner mit `CodeVein.exe`
+- dein Steam-Konto, zu dem das Spiel gehört
+- genug freien Speicher, denn der Ordner wird in die App kopiert
+
+## Einrichten
+
+1. Ist die App GameNative installiert, musst du sie vorher deinstallieren. Beide können nicht nebeneinander liegen. **Spiele und Spielstände, die nur dort liegen, sind danach weg**, sichere sie also vorher.
+2. Lade die APK herunter und installiere sie. Android fragt dabei, ob du Apps aus dieser Quelle erlaubst.
+3. Kopiere den ganzen Spielordner vom PC auf das Gerät oder die SD-Karte.
+4. Öffne die App, tippe unten auf „Code Vein einrichten“ und dann auf „Spielordner mit EXE“. Erlaube den Zugriff auf Dateien und wähle `CodeVein.exe` aus. „In die App kopieren“ ist die beste Wahl.
+5. Melde dich einmal bei Steam an. Das Spiel hat einen Kopierschutz und startet sonst wahrscheinlich nicht.
+6. Tippe auf „Starten“. Beim ersten Mal lädt die App den Windows-Teil herunter, das dauert einige Minuten.
+
+Statt den Ordner zu kopieren, kannst du das Spiel über „Spiel aus Steam“ auch direkt auf dem Gerät herunterladen.
+
+## Im Spiel
+
+| Unten | Was es macht |
+| --- | --- |
+| Items | Dein ausgewähltes Item groß, dazu Leben, Begleiter, Gaben und Minikarte. Antippen benutzt das Item, Wischen oder die Pfeile wechseln es. |
+| Alle Items | Öffnet das Schnellmenü des Spiels. |
+| Menü | Öffnet das Menü des Spiels. Du bedienst es mit dem Finger oder dem Controller. |
+| Karte | Die Minikarte groß, sie läuft beim Spielen mit. |
+| Ganze Karte | Die Karte des Gebiets aus dem Menü, groß. |
+| Mehr | Bildrate, Anhalten, Beenden, Ausschnitte verschieben, Tastatur und Maus, Bericht. |
+
+Mit zwei Fingern kannst du Menü und Karte vergrößern und schieben. Code Vein läuft weiter, während sein Menü offen ist. Öffne es also nur an sicheren Stellen.
+
+## Wenn es ruckelt
+
+Auf der Startseite stehen unter „Leistung“ vier Voreinstellungen. „Ausgewogen“ ist am Anfang gewählt, „Flüssig“ zeichnet gröber und erlaubt bis zu 60 Bilder pro Sekunde. Über „Mehr“ und „30 s messen“ siehst du, was eine Einstellung wirklich bringt.
+
+## Stand
+
+Geprüft wird jede Fassung automatisch auf einem echten Android 13 mit ARM-Prozessor und zwei Bildschirmen, mit einem eigenen kleinen Windows-Programm als Testspiel: einrichten, starten, beide Bildschirme, Berührungen, Controller, anhalten, beenden, Spielstände.
+
+Noch nicht geprüft sind Code Vein selbst, Direct3D, die Bildrate und der AYN Thor. Die Positionen der Anzeigen sind in Spielbildern der PC-Version gemessen. Sitzt etwas daneben, lässt es sich unter „Mehr“ und „Ausschnitte anpassen“ verschieben.
+
+Oben bleiben die kleinen Anzeigen des Spiels zu sehen, weil Code Vein sie fest im Bild hat.
+
+## Fehler melden
+
+Spiele kurz und tippe dann auf „Mehr“ und „Bericht speichern“. Der Bericht liegt danach unter `Dokumente/Port-Bericht.zip`. Er enthält technische Angaben, ein Bild des Spiels und den Aufbau der Spieldaten. Zeilen zu Konten lässt die App weg.
+
+## Selbst bauen
+
+Gebraucht werden Python 3, Java 21, `dx` (Paket `dalvik-exchange`) und `apksigner`.
+
+```sh
+./werkzeuge/holen.sh
+python3 werkzeuge/bauen.py --laufzeit teile/gamenative.apk --android teile/android.jar --klassen teile/gamenative.jar --ziel Port.apk --signatur app/signatur.bin
+```
+
+Der eigene Code liegt in `app/`, die Werkzeuge und die Prüfung in `werkzeuge/`. Mit geändertem Code passt `app/signatur.bin` nicht mehr, dann lässt du `--signatur` weg und signierst mit deinem eigenen Schlüssel.
+
+## Dank und Lizenz
+
+- Der Windows-Teil ist [GameNative 1.4.3](https://github.com/utkarshdalal/GameNative/tree/v1.4.3) (GPL-3.0) mit Wine, FEX, DXVK und weiteren Projekten. Geändert sind die Startseite, die Bildausgabe für den zweiten Bildschirm, Name und Symbol. Update-Hinweis und Nutzungsstatistik sind abgeschaltet. Was genau geändert wird, steht in `werkzeuge/bauen.py`.
+- [SilksongAndroid](https://github.com/jakobkhansen/SilksongAndroid) (MIT) hat beschrieben, wie der AYN Thor Tasten zwischen den Bildschirmen verteilt.
+- Vorbild für die Aufteilung ist [Elden DS](https://github.com/Hargels/elden-DS).
+
+Dieses Projekt steht unter der [GPL-3.0](LICENSE). Code Vein gehört Bandai Namco Entertainment.

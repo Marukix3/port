@@ -1,0 +1,30 @@
+# Baut die APK und legt sie als Veröffentlichung ab, sobald eine Versionsmarke wie v1.0 dazukommt.
+name: Veröffentlichen
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq openjdk-21-jdk-headless dalvik-exchange apksigner > /tmp/apt.txt 2>&1 || { tail -30 /tmp/apt.txt; exit 1; }
+          ls -d /usr/lib/jvm/java-21-openjdk-*/bin >> "$GITHUB_PATH"
+      - name: Bauteile holen
+        run: ./werkzeuge/holen.sh
+      - name: Bauen und Signatur prüfen
+        run: |
+          python3 werkzeuge/bauen.py --laufzeit teile/gamenative.apk --android teile/android.jar --klassen teile/gamenative.jar --ziel CodeVeinPort.apk --signatur app/signatur.bin
+          apksigner verify --print-certs CodeVeinPort.apk > sig.txt 2>&1 || { cat sig.txt; exit 1; }
+          grep -q 53ff01c4f95d667de787e5126f37bf66e67b6da482bf1168142454d3ce390617 sig.txt
+          sha256sum CodeVeinPort.apk
+      - name: Veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" CodeVeinPort.apk --title "Code Vein Port ${GITHUB_REF_NAME#v}" --notes-file NEU.md --verify-tag
