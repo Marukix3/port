@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Eigenes App-Symbol: ein Mond, geteilt wie die zwei Bildschirme -->
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#7a1630"/><stop offset=".55" stop-color="#3b0c1b"/><stop offset="1" stop-color="#12040a"/></radialGradient>
+    <linearGradient id="mo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6d2"/><stop offset="1" stop-color="#f2876a"/></linearGradient>
+    <clipPath id="auf"><rect x="0" y="0" width="108" height="60"/></clipPath><clipPath id="ab"><rect x="0" y="64.5" width="108" height="44"/></clipPath>
+  </defs>
+  <g id="hinten"><rect width="108" height="108" fill="url(#bg)"/></g>
+  <g id="vorn">
+    <circle cx="54" cy="54" r="27" fill="url(#mo)" clip-path="url(#auf)"/>
+    <circle cx="54" cy="54" r="27" fill="#7fe7dc" clip-path="url(#ab)"/>
+    <g clip-path="url(#auf)" fill="#1d070e"><path d="M31 61C41 57 47 49 51 39c2-5 5-9 9-12-2 4-4 8-5 12l6-2-7 5c-1 4-3 7-5 10l8-1-10 4c-3 4-7 7-12 9z"/></g>
+  </g>
+</svg>

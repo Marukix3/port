@@ -1,0 +1,226 @@
+package de.port.duo;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.MutableContextWrapper;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.Settings;
+import android.util.Log;
+import android.view.ViewGroup;
+import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import com.winlator.container.Container;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONObject;
+
+/** Eine Seite der Oberfläche (assets/duo): oben die Startseite, unten das Menü, oder beides zusammen, wenn es nur einen Bildschirm gibt. */
+final class Pane {
+    private static final List<Pane> all = new ArrayList<>();
+    private static final String HOST = "intern.port";
+    final WebView web;
+    private final MutableContextWrapper context;
+
+    @SuppressLint("SetJavaScriptEnabled")
+    Pane(Context c, String role) {
+        context = new MutableContextWrapper(c);
+        web = new WebView(context);
+        web.setBackgroundColor(0xff12050a);
+        web.setHapticFeedbackEnabled(false);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setTextZoom(100);
+        s.setAllowFileAccess(true);
+        web.addJavascriptInterface(new Bridge(c.getApplicationContext()), "Native");
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(ConsoleMessage m) { Log.w(Second.TAG, "Seite: " + m.message() + " (" + m.sourceId() + ":" + m.lineNumber() + ")"); return true; }
+        });
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return serve(v.getContext().getApplicationContext(), r.getUrl()); }
+        });
+        web.loadUrl("file:///android_asset/duo/index.html#" + role);
+        all.add(this);
+    }
+
+    void attach(Context c) { context.setBaseContext(c); detach(); }
+    void detach() { if (web.getParent() != null) ((ViewGroup) web.getParent()).removeView(web); }
+    void visible(boolean on) { if (on) { web.onResume(); run("shown()"); } else { run("gone()"); web.onPause(); } }
+    void destroy() { detach(); all.remove(this); web.destroy(); }
+    void run(String code) { web.evaluateJavascript("window.ready&&" + code, null); }
+
+    /** Ruft etwas in allen offenen Seiten auf. */
+    static void js(final String code) {
+        Second.ui.post(new Runnable() { @Override public void run() { for (Pane p : new ArrayList<>(all)) p.run(code); } });
+    }
+
+    private static File map(Context c, String id) { return new File(c.getFilesDir(), "duo_karte_" + id.replaceAll("[^a-z0-9]", "")); }
+
+    /** Bilder für die Oberfläche. Die Seite selbst kommt nie ins Internet. */
+    private static WebResourceResponse serve(Context c, Uri u) {
+        if ("file".equals(u.getScheme()) && u.getPath().startsWith("/android_asset/duo/") || "data".equals(u.getScheme())) return null;
+        try {
+            if (HOST.equals(u.getHost())) {
+                List<String> p = u.getPathSegments();
+                File f = null;
+                if (p.size() == 2 && "karte".equals(p.get(0))) f = map(c, p.get(1));
+                if (p.size() == 2 && "bild".equals(p.get(0)) && Files.known(c, new File(p.get(1)))) f = new File(p.get(1));
+                if (f != null && f.isFile()) return new WebResourceResponse("image/*", null, new FileInputStream(f));
+            }
+        } catch (Exception e) { Log.w(Second.TAG, "Bild", e); }
+        return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+    }
+
+    /** Die Funktionen, die die Seite aufrufen kann. Alles Langsame läuft auf einem eigenen Faden und meldet sich danach. */
+    static final class Bridge {
+        private final Context c;
+        private long measure;
+        Bridge(Context c) { this.c = c; }
+
+        private static void ui(Runnable r) { Second.ui.post(r); }
+        private static void say(Throwable e) {
+            if (!(e instanceof Engine.Say)) Log.w(Second.TAG, e);
+            js("toast(" + JSONObject.quote(e instanceof Engine.Say ? e.getMessage() : "Das hat nicht geklappt: " + e) + ")");
+        }
+
+        // Zustand
+        @JavascriptInterface public String load() { return Engine.prefs(c).getString("state", ""); }
+        @JavascriptInterface public void save(String json) { Engine.prefs(c).edit().putString("state", json).apply(); }
+        /** Sagt der anderen Seite, dass sich etwas geändert hat. */
+        @JavascriptInterface public void sync(String who) { js("sync(" + JSONObject.quote(who) + ")"); }
+
+        @JavascriptInterface public String status() {
+            JSONObject o = new JSONObject();
+            try {
+                Intent b = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                if (b != null) o.put("bat", b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, b.getIntExtra(BatteryManager.EXTRA_SCALE, 100)))
+                    .put("laedt", b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0);
+                ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+                ((ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
+                o.put("ram", Math.round(m.availMem / 107374182.4) / 10.0).put("zwei", Second.shown());
+                Engine.status(o);
+            } catch (Throwable e) { Log.w(Second.TAG, "Zustand", e); }
+            return o.toString();
+        }
+        @JavascriptInterface public String steam() {
+            try { return new JSONObject().put("konto", Engine.account()).put("an", Engine.signedIn()).put("spiele", Engine.steamGames()).toString(); }
+            catch (Throwable e) { Log.w(Second.TAG, "Steam", e); return "{}"; }
+        }
+
+        // Zugriff auf Dateien
+        @JavascriptInterface public boolean canRead() {
+            return Build.VERSION.SDK_INT >= 30 ? Environment.isExternalStorageManager()
+                : c.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        }
+        @JavascriptInterface public void askRead() {
+            ui(new Runnable() { @Override public void run() {
+                Activity a = Second.owner();
+                if (a == null) return;
+                if (Build.VERSION.SDK_INT < 30) { a.requestPermissions(new String[] { android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE }, 1); return; }
+                try { a.startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + c.getPackageName()))); }
+                catch (RuntimeException e) { a.startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
+            } });
+        }
+        @JavascriptInterface public String list(String path, boolean pictures) { try { return Files.list(c, path, pictures).toString(); } catch (Exception e) { return "{}"; } }
+        @JavascriptInterface public boolean allowed(String path) { return Files.game(c, new File(path)); }
+
+        /** Größe, freier Platz, Unreal-Projekt und ob das Spiel Steam braucht. */
+        @JavascriptInterface public void look(final String path) {
+            new Thread(new Runnable() { @Override public void run() {
+                try {
+                    File f = new File(path);
+                    js("looked(" + new JSONObject().put("path", path).put("size", Files.size(f)).put("free", Engine.home().getUsableSpace())
+                        .put("proj", Unreal.project(f)).put("drm", Files.steam(f, 7)) + ")");
+                } catch (Throwable e) { say(e); }
+            } }, "duo-ansehen").start();
+        }
+
+        /** Meldet den Ordner an, auf Wunsch nach dem Kopieren in die App. */
+        @JavascriptInterface public void add(final String path, final boolean copy) {
+            new Thread(new Runnable() { @Override public void run() {
+                try {
+                    File dir = new File(path);
+                    if (!Files.game(c, dir) || !dir.isDirectory()) throw new Engine.Say("Dieser Ordner geht nicht. Leg das Spiel in einen eigenen Ordner.");
+                    if (copy) dir = Files.copyIn(dir, Engine.home(), new Files.Progress() {
+                        @Override public void at(long done, long total, String file) { js("copying(" + done + "," + total + "," + JSONObject.quote(file) + ")"); }
+                    });
+                    String id = Engine.register(dir.getPath()).getAppId();
+                    js("added(" + new JSONObject().put("path", dir.getPath()).put("app", id).put("proj", Unreal.project(dir)) + ")");
+                } catch (Throwable e) { say(e); js("added(null)"); }
+            } }, "duo-hinzufügen").start();
+        }
+        @JavascriptInterface public void stopCopy() { Files.stop = true; }
+
+        // Starten und steuern
+        @JavascriptInterface public void play(final String game) {
+            ui(new Runnable() { @Override public void run() { try { Engine.play(new JSONObject(game)); } catch (Exception e) { say(e); } } });
+        }
+        @JavascriptInterface public void library() { ui(new Runnable() { @Override public void run() { Activity a = Second.owner(); if (a != null) Engine.library(a); } }); }
+        @JavascriptInterface public void quit() { ui(new Runnable() { @Override public void run() { try { Engine.quit(); } catch (Throwable e) { say(e); } } }); }
+        @JavascriptInterface public void pause(final boolean on) { ui(new Runnable() { @Override public void run() { try { Engine.pause(on); } catch (Throwable e) { say(e); } } }); }
+        @JavascriptInterface public void swap() { ui(new Runnable() { @Override public void run() { Activity a = Second.owner(); if (a instanceof HomeActivity) ((HomeActivity) a).swap(); } }); }
+
+        @JavascriptInterface public void key(String name, boolean down) { Engine.key(name, down); }
+        @JavascriptInterface public void letter(String s) { for (int i = 0; i < s.length(); i += Character.charCount(s.codePointAt(i))) Engine.letter(s.codePointAt(i)); }
+        @JavascriptInterface public void mouse(int dx, int dy) { Engine.mouse(dx, dy); }
+        @JavascriptInterface public void click(boolean right, boolean down) { Engine.click(right, down); }
+
+        /** Erster Aufruf startet die Messung, der zweite liefert Durchschnitt und schlechtestes Prozent. */
+        @JavascriptInterface public void measureStart() { measure = System.nanoTime(); }
+        @JavascriptInterface public String measureEnd() {
+            float[] f = Engine.frames(measure);
+            return "{\"fps\":" + Math.round(f[0] * 10) / 10.0 + ",\"low\":" + Math.round(f[1] * 10) / 10.0 + "}";
+        }
+
+        // Karte
+        @JavascriptInterface public void takeMap(final String id, final String path) {
+            new Thread(new Runnable() { @Override public void run() {
+                boolean ok = false;
+                File f = new File(path), t = new File(c.getFilesDir(), "duo_bild");
+                if (Files.known(c, f)) try (java.io.InputStream in = new FileInputStream(f); java.io.OutputStream o = new java.io.FileOutputStream(t)) {
+                    byte[] b = new byte[65536];
+                    for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+                    ok = true;
+                } catch (java.io.IOException e) { Log.w(Second.TAG, "Karte", e); }
+                js("mapTaken(" + JSONObject.quote(id) + "," + (ok && t.renameTo(map(c, id))) + ")");
+            } }, "duo-karte").start();
+        }
+        @JavascriptInterface public void dropMap(String id) { map(c, id).delete(); }
+
+        // Spielstände
+        private File saves(JSONObject g) throws Exception {
+            Container k = Engine.container(g);
+            if (k == null) throw new Engine.Say("Starte das Spiel zuerst einmal.");
+            return Unreal.saves(k, g.getString("proj"));
+        }
+        @JavascriptInterface public String backups(String game) { try { return Files.backupList(new JSONObject(game).getString("proj")).toString(); } catch (Exception e) { return "[]"; } }
+        @JavascriptInterface public void backup(final String game) {
+            Engine.work.execute(new Runnable() { @Override public void run() {
+                try { JSONObject g = new JSONObject(game); File f = Files.backup(saves(g), g.getString("proj"), ""); js("backedUp(" + JSONObject.quote(f.getName()) + ")"); }
+                catch (Throwable e) { say(e); }
+            } });
+        }
+        @JavascriptInterface public void restore(final String game, final String name) {
+            Engine.work.execute(new Runnable() { @Override public void run() {
+                try { JSONObject g = new JSONObject(game); Files.restore(saves(g), g.getString("proj"), name); js("restored()"); }
+                catch (Throwable e) { say(e); }
+            } });
+        }
+    }
+}
