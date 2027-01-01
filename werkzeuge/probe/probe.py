@@ -238,9 +238,9 @@ def start(oben, unten, name, bis):
     if name == 'erster':
         warte(lambda: oben.js("S.phase==='leer'&&document.querySelectorAll('#oknopf button').length>1"), 10)
         sag('Auswahl oben', oben.js("[...document.querySelectorAll('#oknopf button')].map(b=>b.innerText+(b.classList.contains('wahl')?'*':''))"))
-        shell('input -d 0 gamepad keyevent DPAD_RIGHT')
+        shell('input gamepad -d 0 keyevent DPAD_RIGHT')
         time.sleep(0.5)
-        shell('input -d 0 gamepad keyevent BUTTON_A')
+        shell('input gamepad -d 0 keyevent BUTTON_A')
     else:
         unten.tipp('text=Starten')
     t, alt, foto_t = time.time(), None, 0
