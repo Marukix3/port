@@ -52,7 +52,7 @@ final class Below extends View {
     private String game = "";
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float d;
-    private int pressed = -1, beats;
+    private int pressed = -1, beats, steps;
     private long flash, walked;
     private volatile boolean inner;                                 // die Ränder sind leer, das Menü liegt in der Mitte
     private Lens menu = new Lens(), map = new Lens();               // mit zwei Fingern vergrößert
@@ -142,6 +142,7 @@ final class Below extends View {
             if (search) {
                 int old = h.verdict;
                 h.see(b, g, walking);
+                if (walking && ++steps % 6 == 0 || h.verdict != old) Log.i(Second.TAG, "Ränder " + g + ", " + h.state());
                 if (h.verdict != old && !(h.verdict == 1 && Engine.margins(id) == 2)) Engine.margins(id, h.verdict);   // war mehr Höhe nötig, bleibt es dabei
             } else inner = Hud.empty(b, g);
             b.recycle();

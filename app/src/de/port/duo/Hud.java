@@ -59,6 +59,9 @@ final class Hud {
         return true;
     }
 
+    /** Zwischenstand fürs Protokoll */
+    String state() { return "Urteil " + verdict + ", innen " + inside + ", leer " + bare + ", ruhig " + calm + ", zuletzt " + java.util.Arrays.toString(last); }
+
     /** So viele Bildpunkte hoch ist ein Rand, null bei einem Bild im Format 16:9. */
     static int margin(RectF game) { return Math.max(0, (int) (game.height() - game.width() * 9 / 16) / 2); }
     private static boolean lit(int p) { return Math.max(p >> 16 & 255, Math.max(p >> 8 & 255, p & 255)) >= LIGHT; }
