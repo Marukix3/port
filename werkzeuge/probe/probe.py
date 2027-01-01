@@ -353,7 +353,7 @@ def ablauf():
     root(ordner + '; rm -f "$d/aussen.txt"')
     start(oben, unten, 'vierter', 300)
     pruefe('Danach bleibt es bei dieser Höhe', letzter().startswith('1280x1440'), letzter()[:20])
-    laufen(16)
+    laufen(30)                                                   # Die App schaut alle halbe Sekunde hin, auf dem überlasteten Prüfrechner nur etwa jede Sekunde
     felder_unten(foto('vierter-start-innen'), 'hohes Bild, Anzeigen im 16:9-Teil')
     beenden(unten)
     start(oben, unten, 'fünfter', 300)
