@@ -1,24 +1,83 @@
-/* Winziges Windows-Programm nur für die automatische Prüfung: Öffnet ein Fenster, zeichnet laufend Bilder und schreibt mit,
-   was ankommt (Tasten, Maus, Einstellungen). Übersetzt mit mingw-w64, läuft also wirklich durch den Windows-Teil der App. */
-#define COBJMACROS
+/* Testspiel nur für die automatische Prüfung, übersetzt mit mingw-w64. Es läuft also wirklich durch den Windows-Teil der App.
+   Aufgebaut ist es wie ein Actionspiel: Spielwelt im Format 16:9 in der Mitte, Lebensbalken, Items und Minikarte am Rand, dazu Menü und Karte.
+   Gezeichnet wird über Vulkan, denselben Weg, den auch Direct3D-Spiele mit DXVK nehmen, oder mit „-gdi“ über einfache Zeichenbefehle. */
+#define VK_NO_PROTOTYPES
+#define VK_USE_PLATFORM_WIN32_KHR
 #include <windows.h>
 #include <d3d11.h>
+#include <xinput.h>
+#include <vulkan/vulkan.h>
 #include <stdio.h>
 
 static FILE *protokoll;
-static int mauswege;
 #define SAG(...) (fprintf(protokoll, __VA_ARGS__), fflush(protokoll))
 
-static LRESULT CALLBACK fenster(HWND h, UINT m, WPARAM w, LPARAM l) {
+static HWND fenster;
+static int B, H, mauswege, mx, my;
+static int menue, karte, item = 3, waffe, benutzt, wahl = -1;
+
+static void aktion(const char *was) {
+    SAG("aktion %s\n", was);
+    if (!strcmp(was, "menue")) { menue = !menue; karte = 0; }
+    else if (!strcmp(was, "karte")) { karte = !karte; menue = 0; }
+    else if (!strcmp(was, "zurueck")) menue = karte = 0;
+    else if (!strcmp(was, "weiter")) item = item % 4 + 1;
+    else if (!strcmp(was, "davor")) item = (item + 2) % 4 + 1;
+    else if (!strcmp(was, "benutzen")) benutzt++;
+    else if (!strcmp(was, "waffe")) waffe = !waffe;
+}
+
+static LRESULT CALLBACK ereignis(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
-    case WM_KEYDOWN: SAG("taste %d\n", (int)w); break;
+    case WM_KEYDOWN:
+        SAG("taste %d\n", (int)w);
+        if (w == VK_ESCAPE) aktion(menue || karte ? "zurueck" : "menue");
+        if (w == 'M') aktion("karte");
+        if (w == VK_RIGHT) aktion("weiter");
+        if (w == VK_LEFT) aktion("davor");
+        if (w == VK_DOWN) aktion("benutzen");
+        if (w == VK_UP) aktion("waffe");
+        break;
     case WM_CHAR: SAG("zeichen %d\n", (int)w); break;
-    case WM_LBUTTONDOWN: SAG("links %d %d\n", LOWORD(l), HIWORD(l)); break;
+    case WM_LBUTTONDOWN:
+        mx = LOWORD(l); my = HIWORD(l);
+        SAG("links %d %d\n", mx, my);
+        if (menue && mx < B / 2) { wahl = (my - H / 4) / (H / 12); SAG("menuepunkt %d\n", wahl); }
+        break;
     case WM_RBUTTONDOWN: SAG("rechts %d %d\n", LOWORD(l), HIWORD(l)); break;
-    case WM_MOUSEMOVE: if (mauswege++ < 5) SAG("maus %d %d\n", LOWORD(l), HIWORD(l)); break;
+    case WM_MOUSEMOVE: mx = LOWORD(l); my = HIWORD(l); if (mauswege++ < 5) SAG("maus %d %d\n", mx, my); break;
     case WM_DESTROY: PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(h, m, w, l);
+}
+
+/* Controller über XInput, so wie ihn die meisten PC-Spiele abfragen */
+static void controller(void) {
+    static DWORD (WINAPI *lies)(DWORD, XINPUT_STATE *);
+    static int gesucht, da;
+    static WORD alt;
+    static SHORT stick;
+    XINPUT_STATE z = { 0 };
+    if (!gesucht++) {
+        HMODULE m = LoadLibraryA("xinput1_4.dll");
+        if (!m) m = LoadLibraryA("xinput1_3.dll");
+        if (m) lies = (void *)GetProcAddress(m, "XInputGetState");
+        SAG("xinput %s\n", lies ? "da" : "fehlt");
+    }
+    if (!lies) return;
+    int ok = lies(0, &z) == ERROR_SUCCESS;
+    if (ok != da) { da = ok; SAG("controller %s\n", ok ? "verbunden" : "weg"); }
+    if (!ok) return;
+    WORD neu = z.Gamepad.wButtons & ~alt;
+    if (z.Gamepad.wButtons != alt) { alt = z.Gamepad.wButtons; SAG("knoepfe %04x\n", alt); }
+    if (abs(z.Gamepad.sThumbLX - stick) > 12000) { stick = z.Gamepad.sThumbLX; SAG("stick %d\n", stick); }
+    if (neu & XINPUT_GAMEPAD_START) aktion("menue");
+    if (neu & XINPUT_GAMEPAD_BACK) aktion("karte");
+    if (neu & XINPUT_GAMEPAD_B) aktion("zurueck");
+    if (neu & XINPUT_GAMEPAD_DPAD_RIGHT) aktion("weiter");
+    if (neu & XINPUT_GAMEPAD_DPAD_LEFT) aktion("davor");
+    if (neu & XINPUT_GAMEPAD_DPAD_DOWN) aktion("benutzen");
+    if (neu & XINPUT_GAMEPAD_DPAD_UP) aktion("waffe");
 }
 
 static void einstellungen(void) {
@@ -36,6 +95,185 @@ static void einstellungen(void) {
     if ((f = fopen(pfad, "w"))) { fprintf(f, "Lauf %lu", GetTickCount()); fclose(f); }
 }
 
+/* ---- Bild aus lauter Rechtecken */
+typedef struct { int x, y, b, h; COLORREF f; } Feld;
+static Feld feld[6000];
+static int felder;
+static void R(int x, int y, int b, int h, COLORREF f) {
+    if (x < 0) { b += x; x = 0; }
+    if (y < 0) { h += y; y = 0; }
+    if (x + b > B) b = B - x;
+    if (y + h > H) h = H - y;
+    if (b > 0 && h > 0 && felder < 6000) feld[felder++] = (Feld){ x, y, b, h, f };
+}
+static const char *SCHRIFT = "ABCDEFGHIKLMNOPRSTUVW0123456789";
+static const unsigned char GLYPHE[][7] = {
+    {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{14,17,16,16,16,17,14},{30,17,17,17,17,17,30},{31,16,16,30,16,16,31},{31,16,16,30,16,16,16},{14,17,16,23,17,17,14},
+    {17,17,17,31,17,17,17},{14,4,4,4,4,4,14},{17,18,20,24,20,18,17},{16,16,16,16,16,16,31},{17,27,21,21,17,17,17},{17,25,21,19,17,17,17},{14,17,17,17,17,17,14},
+    {30,17,17,30,16,16,16},{30,17,17,30,20,18,17},{15,16,16,14,1,1,30},{31,4,4,4,4,4,4},{17,17,17,17,17,17,14},{17,17,17,17,17,10,4},{17,17,17,21,21,27,17},
+    {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,6,8,16,31},{30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,30,1,1,17,14},{14,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,1,14} };
+static void T(int x, int y, int g, const char *s, COLORREF f) {
+    for (; *s; s++, x += 6 * g) {
+        const char *p = strchr(SCHRIFT, *s);
+        if (p) for (int z = 0; z < 7; z++) for (int k = 0; k < 5; k++) if (GLYPHE[p - SCHRIFT][z] >> (4 - k) & 1) R(x + k * g, y + z * g, g, g, f);
+    }
+}
+
+static void bild(int n) {
+    felder = 0;
+    int w = B, h = B * 9 / 16, o = (H - h) / 2;
+    char s[40];
+    if (o < 0) { o = 0; h = H; }
+    /* Spielwelt in der Mitte: Himmel, Ruinen, Boden, eine Figur */
+    for (int i = 0; i < 12; i++) R(0, o + i * h / 16, w, h / 16 + 1, RGB(40 + 14 * i, 26 + 9 * i, 30 + 3 * i));
+    for (int i = 0; i < 9; i++) { int t = h / 5 + (i * 7919) % (h / 3); R(i * w / 8 - (n / 3) % (w / 8), o + h * 3 / 4 - t, w / 14, t, RGB(38, 26, 24)); }
+    R(0, o + h * 3 / 4, w, h - h * 3 / 4, RGB(58, 40, 32));
+    int fx = w / 2 + (int)(w / 9.0 * ((n % 240) < 120 ? (n % 240) / 60.0 - 1 : 3 - (n % 240) / 60.0));
+    R(fx - 14, o + h * 3 / 4 - 70, 28, 80, RGB(16, 16, 20));
+    R(fx - 11, o + h * 3 / 4 - 92, 22, 24, RGB(214, 178, 150));
+    R(fx + 14, o + h * 3 / 4 - 50, 60, 6, RGB(190, 30, 50));
+    if (menue) {                                                     /* Menü über dem ganzen Bild */
+        static const char *P[] = { "INVENTAR", "STATUS", "BLUTCODE", "WAFFEN", "SYSTEM", "TITEL" };
+        R(0, o, w, h, RGB(14, 12, 18));
+        T(w / 16, H / 4 - H / 12, 7, "MENUE", RGB(240, 240, 240));
+        for (int i = 0; i < 6; i++) { R(w / 16, H / 4 + i * H / 12, w / 3, H / 12 - 8, i == wahl ? RGB(150, 24, 44) : RGB(44, 40, 52)); T(w / 16 + 18, H / 4 + i * H / 12 + 16, 5, P[i], RGB(235, 235, 235)); }
+        R(mx - 5, my - 5, 11, 11, RGB(255, 220, 90));
+    } else if (karte) {
+        R(0, o, w, h, RGB(20, 24, 30));
+        for (int i = 0; i < 14; i++) R(w / 8 + (i * 5231) % (w * 2 / 3), o + h / 8 + (i * 3571) % (h * 2 / 3), w / 9, h / 14, RGB(70, 84, 96));
+        T(w / 16, o + 24, 6, "KARTE", RGB(240, 240, 240));
+        R(w / 2, o + h / 2, 16, 16, RGB(255, 70, 70));
+    } else {                                                         /* Anzeigen in den Ecken des ganzen Bilds */
+        int k = H > h ? 1 : 0, u = H - 24;
+        (void)k;
+        R(28, u - 62, 420, 22, RGB(60, 16, 22)); R(28, u - 62, 300 + (n / 10) % 110, 22, RGB(200, 34, 52));
+        R(28, u - 92, 360, 14, RGB(60, 60, 60)); R(28, u - 92, 200 + (n / 2) % 150, 14, RGB(240, 240, 240));
+        T(28, u - 30, 4, "LEBEN", RGB(220, 220, 220));
+        R(w - 190, u - 130, 130, 130, RGB(54, 50, 62));
+        static const COLORREF F[] = { RGB(214, 60, 60), RGB(70, 170, 90), RGB(80, 130, 230), RGB(230, 180, 60) };
+        R(w - 165, u - 108, 80, 86, F[item - 1]);
+        snprintf(s, sizeof s, "ITEM %d", item); T(w - 380, u - 84, 5, s, RGB(230, 230, 230));
+        snprintf(s, sizeof s, "BENUTZT %d", benutzt); T(w - 380, u - 36, 4, s, RGB(180, 180, 180));
+        R(w - 190, 18, 160, 130, RGB(26, 32, 40)); R(w - 150, 50, 60, 20, RGB(90, 110, 124)); R(w - 110, 60, 20, 60, RGB(90, 110, 124));
+        R(w - 104 + (n / 8) % 12, 76, 12, 12, RGB(255, 210, 70));
+    }
+}
+
+/* ---- Ausgabe über Vulkan */
+#define F(n) static PFN_##n n;
+#define ALLE F(vkCreateInstance) F(vkEnumeratePhysicalDevices) F(vkGetPhysicalDeviceProperties) F(vkCreateDevice) F(vkGetDeviceQueue) F(vkCreateWin32SurfaceKHR) \
+    F(vkGetPhysicalDeviceSurfaceSupportKHR) F(vkGetPhysicalDeviceSurfaceCapabilitiesKHR) F(vkGetPhysicalDeviceSurfaceFormatsKHR) F(vkCreateSwapchainKHR) F(vkGetSwapchainImagesKHR) \
+    F(vkCreateImageView) F(vkCreateRenderPass) F(vkCreateFramebuffer) F(vkCreateCommandPool) F(vkAllocateCommandBuffers) F(vkBeginCommandBuffer) F(vkCmdBeginRenderPass) \
+    F(vkCmdClearAttachments) F(vkCmdEndRenderPass) F(vkEndCommandBuffer) F(vkCreateSemaphore) F(vkCreateFence) F(vkAcquireNextImageKHR) F(vkQueueSubmit) F(vkQueuePresentKHR) \
+    F(vkWaitForFences) F(vkResetFences)
+ALLE
+#undef F
+static VkDevice dev;
+static VkQueue reihe;
+static VkSwapchainKHR kette;
+static VkRenderPass pass;
+static VkFramebuffer rahmen[8];
+static VkCommandBuffer befehl;
+static VkSemaphore da, fertig[8];
+static VkFence zaun;
+
+static int vulkan(HINSTANCE ich) {
+    HMODULE m = LoadLibraryA("vulkan-1.dll");
+    PFN_vkGetInstanceProcAddr hole = m ? (PFN_vkGetInstanceProcAddr)(void *)GetProcAddress(m, "vkGetInstanceProcAddr") : NULL;
+    if (!hole) return 1;
+    const char *ie[] = { "VK_KHR_surface", "VK_KHR_win32_surface" }, *de[] = { "VK_KHR_swapchain" };
+    VkApplicationInfo ai = { .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO, .apiVersion = VK_API_VERSION_1_1 };
+    VkInstanceCreateInfo ic = { .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &ai, .enabledExtensionCount = 2, .ppEnabledExtensionNames = ie };
+    VkInstance inst;
+    vkCreateInstance = (PFN_vkCreateInstance)(void *)hole(NULL, "vkCreateInstance");
+    VkResult r = vkCreateInstance(&ic, NULL, &inst);
+    if (r) { SAG("vkCreateInstance %d\n", r); return 2; }
+#define F(n) if (!n) n = (PFN_##n)(void *)hole(inst, #n);
+    ALLE
+#undef F
+    VkPhysicalDevice pd;
+    uint32_t n = 1;
+    r = vkEnumeratePhysicalDevices(inst, &n, &pd);
+    if (r < 0 || !n) { SAG("kein Geraet %d\n", r); return 3; }
+    VkPhysicalDeviceProperties pp;
+    vkGetPhysicalDeviceProperties(pd, &pp);
+    SAG("vulkan %s\n", pp.deviceName);
+    VkSurfaceKHR sf;
+    VkWin32SurfaceCreateInfoKHR sc = { .sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR, .hinstance = ich, .hwnd = fenster };
+    if ((r = vkCreateWin32SurfaceKHR(inst, &sc, NULL, &sf))) { SAG("surface %d\n", r); return 4; }
+    VkBool32 geht = 0;
+    vkGetPhysicalDeviceSurfaceSupportKHR(pd, 0, sf, &geht);
+    float pr = 1;
+    VkDeviceQueueCreateInfo qc = { .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueCount = 1, .pQueuePriorities = &pr };
+    VkDeviceCreateInfo dc = { .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .queueCreateInfoCount = 1, .pQueueCreateInfos = &qc, .enabledExtensionCount = 1, .ppEnabledExtensionNames = de };
+    if ((r = vkCreateDevice(pd, &dc, NULL, &dev))) { SAG("device %d\n", r); return 5; }
+    vkGetDeviceQueue(dev, 0, 0, &reihe);
+    VkSurfaceCapabilitiesKHR ca;
+    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pd, sf, &ca);
+    VkSurfaceFormatKHR fm[32];
+    uint32_t fn = 32;
+    vkGetPhysicalDeviceSurfaceFormatsKHR(pd, sf, &fn, fm);
+    SAG("surface %ux%u, %u Formate, erstes %d, support %u\n", ca.currentExtent.width, ca.currentExtent.height, fn, fn ? fm[0].format : 0, geht);
+    VkSwapchainCreateInfoKHR kc = { .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR, .surface = sf, .minImageCount = ca.minImageCount > 3 ? ca.minImageCount : 3, .imageFormat = fm[0].format,
+        .imageColorSpace = fm[0].colorSpace, .imageExtent = { B, H }, .imageArrayLayers = 1, .imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, .preTransform = ca.currentTransform,
+        .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR, .presentMode = VK_PRESENT_MODE_FIFO_KHR, .clipped = 1 };
+    if ((r = vkCreateSwapchainKHR(dev, &kc, NULL, &kette))) { SAG("swapchain %d\n", r); return 6; }
+    VkImage im[8];
+    uint32_t in = 8;
+    vkGetSwapchainImagesKHR(dev, kette, &in, im);
+    VkAttachmentDescription at = { .format = fm[0].format, .samples = 1, .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR, .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+        .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE, .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE, .finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR };
+    VkAttachmentReference ar = { 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };
+    VkSubpassDescription sd = { .pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS, .colorAttachmentCount = 1, .pColorAttachments = &ar };
+    VkSubpassDependency dp = { VK_SUBPASS_EXTERNAL, 0, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, 0 };
+    VkRenderPassCreateInfo rc = { .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO, .attachmentCount = 1, .pAttachments = &at, .subpassCount = 1, .pSubpasses = &sd, .dependencyCount = 1, .pDependencies = &dp };
+    vkCreateRenderPass(dev, &rc, NULL, &pass);
+    VkSemaphoreCreateInfo se = { .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
+    for (uint32_t i = 0; i < in; i++) {
+        VkImageView iv;
+        VkImageViewCreateInfo vc = { .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .image = im[i], .viewType = VK_IMAGE_VIEW_TYPE_2D, .format = fm[0].format, .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 } };
+        vkCreateImageView(dev, &vc, NULL, &iv);
+        VkFramebufferCreateInfo fc = { .sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO, .renderPass = pass, .attachmentCount = 1, .pAttachments = &iv, .width = B, .height = H, .layers = 1 };
+        vkCreateFramebuffer(dev, &fc, NULL, &rahmen[i]);
+        vkCreateSemaphore(dev, &se, NULL, &fertig[i]);
+    }
+    vkCreateSemaphore(dev, &se, NULL, &da);
+    VkFenceCreateInfo fe = { .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .flags = VK_FENCE_CREATE_SIGNALED_BIT };
+    vkCreateFence(dev, &fe, NULL, &zaun);
+    VkCommandPoolCreateInfo pc = { .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, .flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT };
+    VkCommandPool pool;
+    vkCreateCommandPool(dev, &pc, NULL, &pool);
+    VkCommandBufferAllocateInfo ba = { .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, .commandPool = pool, .commandBufferCount = 1 };
+    return vkAllocateCommandBuffers(dev, &ba, &befehl) ? 7 : 0;
+}
+
+static VkResult zeige(void) {
+    vkWaitForFences(dev, 1, &zaun, 1, UINT64_MAX);
+    uint32_t i;
+    VkResult r = vkAcquireNextImageKHR(dev, kette, 2000000000, da, VK_NULL_HANDLE, &i);
+    if (r < 0) return r;
+    vkResetFences(dev, 1, &zaun);
+    VkCommandBufferBeginInfo bi = { .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
+    vkBeginCommandBuffer(befehl, &bi);
+    VkClearValue schwarz = { 0 };
+    VkRenderPassBeginInfo rb = { .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO, .renderPass = pass, .framebuffer = rahmen[i], .renderArea = { { 0, 0 }, { B, H } }, .clearValueCount = 1, .pClearValues = &schwarz };
+    vkCmdBeginRenderPass(befehl, &rb, VK_SUBPASS_CONTENTS_INLINE);
+    for (int k = 0; k < felder; k++) {
+        Feld *f = &feld[k];
+        VkClearAttachment c = { VK_IMAGE_ASPECT_COLOR_BIT, 0, { .color = { .float32 = { GetRValue(f->f) / 255.f, GetGValue(f->f) / 255.f, GetBValue(f->f) / 255.f, 1 } } } };
+        VkClearRect q = { { { f->x, f->y }, { f->b, f->h } }, 0, 1 };
+        vkCmdClearAttachments(befehl, 1, &c, 1, &q);
+    }
+    vkCmdEndRenderPass(befehl);
+    vkEndCommandBuffer(befehl);
+    VkPipelineStageFlags st = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    VkSubmitInfo si = { .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .waitSemaphoreCount = 1, .pWaitSemaphores = &da, .pWaitDstStageMask = &st, .commandBufferCount = 1, .pCommandBuffers = &befehl,
+        .signalSemaphoreCount = 1, .pSignalSemaphores = &fertig[i] };
+    vkQueueSubmit(reihe, 1, &si, zaun);
+    VkPresentInfoKHR pi = { .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR, .waitSemaphoreCount = 1, .pWaitSemaphores = &fertig[i], .swapchainCount = 1, .pSwapchains = &kette, .pImageIndices = &i };
+    return vkQueuePresentKHR(reihe, &pi);
+}
+
 int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
     (void)a; (void)b; (void)c;
     char exe[MAX_PATH];
@@ -43,34 +281,25 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
     strcpy(strrchr(exe, '\\') + 1, "protokoll.txt");
     protokoll = fopen(exe, "a");
     if (!protokoll) return 1;
-    int breit = GetSystemMetrics(SM_CXSCREEN), hoch = GetSystemMetrics(SM_CYSCREEN);
-    SAG("start %dx%d\n", breit, hoch);
+    B = GetSystemMetrics(SM_CXSCREEN);
+    H = GetSystemMetrics(SM_CYSCREEN);
+    SAG("start %dx%d\n", B, H);
     einstellungen();
-    WNDCLASSW k = { .lpfnWndProc = fenster, .hInstance = ich, .lpszClassName = L"Probe", .hCursor = LoadCursor(NULL, IDC_ARROW) };
+    WNDCLASSW k = { .lpfnWndProc = ereignis, .hInstance = ich, .lpszClassName = L"Probe", .hCursor = LoadCursor(NULL, IDC_ARROW) };
     RegisterClassW(&k);
-    HWND h = CreateWindowExW(0, L"Probe", L"Probe", WS_POPUP | WS_VISIBLE, 0, 0, breit, hoch, NULL, NULL, ich, NULL);
-    SetForegroundWindow(h);
+    fenster = CreateWindowExW(0, L"Probe", L"Probe", WS_POPUP | WS_VISIBLE, 0, 0, B, H, NULL, NULL, ich, NULL);
+    SetForegroundWindow(fenster);
 
-    /* zuerst Direct3D 11 wie ein richtiges Spiel, sonst einfache Zeichenbefehle */
-    IDXGISwapChain *kette = NULL;
-    ID3D11Device *geraet = NULL;
-    ID3D11DeviceContext *ctx = NULL;
-    ID3D11RenderTargetView *ziel = NULL;
-    HMODULE d3d = strstr(GetCommandLineA(), "-gdi") ? NULL : LoadLibraryA("d3d11.dll");
-    PFN_D3D11_CREATE_DEVICE_AND_SWAP_CHAIN mach = d3d ? (PFN_D3D11_CREATE_DEVICE_AND_SWAP_CHAIN)(void *)GetProcAddress(d3d, "D3D11CreateDeviceAndSwapChain") : NULL;
-    if (mach) {
-        DXGI_SWAP_CHAIN_DESC d = { .BufferDesc = { breit, hoch, { 60, 1 }, DXGI_FORMAT_R8G8B8A8_UNORM }, .SampleDesc = { 1, 0 },
-            .BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT, .BufferCount = 2, .OutputWindow = h, .Windowed = TRUE, .SwapEffect = DXGI_SWAP_EFFECT_DISCARD };
-        HRESULT r = mach(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, 0, NULL, 0, D3D11_SDK_VERSION, &d, &kette, &geraet, NULL, &ctx);
-        SAG("d3d11 %08lx\n", (unsigned long)r);
-        if (SUCCEEDED(r)) {
-            ID3D11Texture2D *bild = NULL;
-            IDXGISwapChain_GetBuffer(kette, 0, &IID_ID3D11Texture2D, (void **)&bild);
-            ID3D11Device_CreateRenderTargetView(geraet, (ID3D11Resource *)bild, NULL, &ziel);
-        }
-    } else SAG("d3d11 fehlt\n");
+    /* nur zur Auskunft: Kann DXVK hier Direct3D 11? */
+    HMODULE d3d = LoadLibraryA("d3d11.dll");
+    PFN_D3D11_CREATE_DEVICE mach = d3d ? (PFN_D3D11_CREATE_DEVICE)(void *)GetProcAddress(d3d, "D3D11CreateDevice") : NULL;
+    if (mach) SAG("d3d11 %08lx\n", (unsigned long)mach(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, 0, NULL, 0, D3D11_SDK_VERSION, NULL, NULL, NULL));
 
-    DWORD beginn = GetTickCount(), gesagt = beginn;
+    int vk = strstr(GetCommandLineA(), "-gdi") ? 99 : vulkan(ich);
+    SAG("ausgabe %s %d\n", vk ? "gdi" : "vulkan", vk);
+    HBITMAP puffer = NULL;
+    HDC speicher = NULL;
+    DWORD gesagt = GetTickCount();
     int bilder = 0, seit = 0;
     for (MSG m;;) {
         while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE)) {
@@ -78,26 +307,19 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
             TranslateMessage(&m);
             DispatchMessageW(&m);
         }
-        float t = (bilder % 120) / 120.0f;
-        if (ziel) {
-            float farbe[4] = { 0.1f + 0.5f * t, 0.05f, 0.15f, 1 };
-            ID3D11DeviceContext_ClearRenderTargetView(ctx, ziel, farbe);
-            HRESULT r = IDXGISwapChain_Present(kette, 0, 0);
-            if (FAILED(r)) SAG("present %08lx\n", (unsigned long)r);
+        controller();
+        bild(bilder);
+        if (!vk) {
+            VkResult r = zeige();
+            if (r < 0) { SAG("present %d\n", r); vk = 98; }
         } else {
-            HDC dc = GetDC(h);
-            RECT alles = { 0, 0, breit, hoch }, kasten = { (LONG)(t * (breit - 200)), hoch / 2 - 60, (LONG)(t * (breit - 200)) + 200, hoch / 2 + 60 };
-            HBRUSH q = CreateSolidBrush(RGB(60 + (int)(120 * t), 12, 40)), p = CreateSolidBrush(RGB(127, 231, 220));
-            FillRect(dc, &alles, q);
-            FillRect(dc, &kasten, p);
-            DeleteObject(q);
-            DeleteObject(p);
-            char s[80];
-            int n = snprintf(s, sizeof s, "Windows-Programm, Bild %d", bilder);
-            SetBkMode(dc, TRANSPARENT);
-            SetTextColor(dc, RGB(255, 255, 255));
-            TextOutA(dc, 60, 60, s, n);
-            ReleaseDC(h, dc);
+            HDC dc = GetDC(fenster);
+            if (!puffer) { puffer = CreateCompatibleBitmap(dc, B, H); speicher = CreateCompatibleDC(dc); SelectObject(speicher, puffer); }
+            RECT alles = { 0, 0, B, H };
+            FillRect(speicher, &alles, GetStockObject(BLACK_BRUSH));
+            for (int i = 0; i < felder; i++) { RECT q = { feld[i].x, feld[i].y, feld[i].x + feld[i].b, feld[i].y + feld[i].h }; SetBkColor(speicher, feld[i].f); ExtTextOutA(speicher, 0, 0, ETO_OPAQUE, &q, NULL, 0, NULL); }
+            BitBlt(dc, 0, 0, B, H, speicher, 0, 0, SRCCOPY);
+            ReleaseDC(fenster, dc);
             Sleep(12);
         }
         bilder++;

@@ -1,15 +1,15 @@
 package de.port.duo;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Typeface;
 import android.os.SystemClock;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
@@ -26,24 +26,35 @@ final class Cover implements Runnable {
     Cover(Activity a) {
         this.a = a;
         box = new FrameLayout(a);
-        box.setBackgroundColor(0xff0b0207);
+        box.setBackgroundColor(0xff000000);
         ImageView pic = new ImageView(a);
         pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        try { pic.setImageBitmap(BitmapFactory.decodeStream(a.getAssets().open("duo/hero.jpg"))); } catch (java.io.IOException e) { Log.w(Second.TAG, e); }
+        pic.setImageBitmap(picture());
         box.addView(pic, new FrameLayout.LayoutParams(-1, -1));
         float d = a.getResources().getDisplayMetrics().density;
-        TextView t = new TextView(a);
-        t.setText(Engine.starting.optString("n") + "\nwird gestartet …");
-        t.setTextColor(0xfff6e9df);
-        t.setTextSize(30);
-        try { t.setTypeface(Typeface.createFromAsset(a.getAssets(), "duo/titel.ttf")); } catch (RuntimeException e) { Log.w(Second.TAG, e); }
+        LinearLayout text = new LinearLayout(a);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.addView(line(Engine.starting.optString("n"), 34));
+        text.addView(line("Wird gestartet …", 18));
         FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
-        l.setMargins((int) (40 * d), 0, 0, (int) (36 * d));
-        box.addView(t, l);
+        l.setMargins((int) (40 * d), 0, (int) (40 * d), (int) (36 * d));
+        box.addView(text, l);
         box.setClickable(true);
         ((ViewGroup) a.getWindow().getDecorView()).addView(box, new ViewGroup.LayoutParams(-1, -1));
         Second.ui.postDelayed(this, TICK);
     }
+
+    private TextView line(String s, int size) {
+        TextView t = new TextView(a);
+        t.setText(s);
+        t.setTextColor(0xffffffff);
+        t.setTextSize(size);
+        t.setShadowLayer(18, 0, 2, 0xff000000);
+        return t;
+    }
+
+    /** Das Titelbild des Spiels, falls es schon geladen ist. */
+    private Bitmap picture() { return BitmapFactory.decodeFile(Art.file(a, Engine.starting.optInt("gid"), "hero").getPath()); }
 
     boolean closed() { return closed; }
 

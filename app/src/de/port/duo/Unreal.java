@@ -8,7 +8,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Locale;
 import org.json.JSONObject;
 
 /**
@@ -42,10 +41,12 @@ final class Unreal {
         String project = g.optString("proj");
         if (project.isEmpty() || !project.matches("[\\w .-]+")) return;
         int level = g.optInt("tune"), scale = g.optInt("scale", 100);
+        int[] size = Engine.size(g);
         try {
             File config = new File(saved(c, project), "Config");
             String[] names = new File(config, "Windows").isDirectory() ? new String[] { "Windows" } : new String[] { "WindowsNoEditor" };  // Unreal 5 und 4
             for (String n : names) {
+                resolution(new File(config, n + "/GameUserSettings.ini"), size[0], size[1]);
                 File ini = new File(config, n + "/Engine.ini");
                 String old = ini.isFile() ? read(ini) : "", text = strip(old);
                 if (level > 0 || scale < 100) text = text + (text.isEmpty() || text.endsWith("\n") ? "" : "\r\n") + block(level, scale);
@@ -54,6 +55,15 @@ final class Unreal {
                 try (FileOutputStream o = new FileOutputStream(ini)) { o.write(text.getBytes("UTF-8")); }
             }
         } catch (IOException e) { Log.w(Second.TAG, "Engine.ini", e); }
+    }
+
+    /** Hat das Spiel schon eine Auflösung gespeichert, wird sie auf die gewünschte gesetzt, randlos im ganzen Bild. Andere Einstellungen bleiben. */
+    private static void resolution(File f, int w, int h) throws IOException {
+        if (!f.isFile()) return;
+        String old = read(f), s = old.replaceAll("(?m)^((?:LastUserConfirmed)?(?:ResolutionSizeX|DesiredScreenWidth))=\\d+", "$1=" + w)
+            .replaceAll("(?m)^((?:LastUserConfirmed)?(?:ResolutionSizeY|DesiredScreenHeight))=\\d+", "$1=" + h)
+            .replaceAll("(?m)^((?:LastConfirmed|Preferred)?FullscreenMode)=\\d", "$1=1");
+        if (!s.equals(old)) try (FileOutputStream o = new FileOutputStream(f)) { o.write(s.getBytes("UTF-8")); }
     }
 
     static String strip(String s) {
@@ -86,6 +96,4 @@ final class Unreal {
         if (b.length > 1 && ((b[0] & 0xff) == 0xff || (b[0] & 0xff) == 0xfe)) throw new IOException("UTF-16");
         return new String(b, "UTF-8");
     }
-
-    static String clean(String s) { return s.replaceAll("[^\\p{L}\\p{N} ._-]", "").trim().toLowerCase(Locale.ROOT); }
 }

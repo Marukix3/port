@@ -26,7 +26,7 @@ from dexpatch import Dex                                         # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 APP = REPO / 'app'
-VERSION = (3301, '1.0')                                          # höher als GameNatives eigene Nummer (33)
+NAME, VERSION = 'Code Vein Port', (3301, '1.0')               # höher als GameNatives eigene Nummer (33)
 LAUFZEIT = '59fbf06f9cbcdb426678a8397f6fe333564645c67b7a0d0e615b96e8305d7b0d'  # gamenative-v1.4.3.apk
 
 # Stillgelegte Methoden: (Datei, Klasse, Methode, Rückgabewert)
@@ -62,11 +62,11 @@ def manifest(roh):
     setze(wurzel, 'versionCode', VERSION[0])
     setze(wurzel, 'versionName', VERSION[1])
     app = wurzel.find('application')
-    setze(app, 'label', 'Port')
+    setze(app, 'label', NAME)
     setze(app, 'icon', 0x7f100001, T_REF)
     for e in app.kids:
         if e.name == 'activity-alias':                           # das Symbol im Startmenü öffnet jetzt Ports Startseite
-            setze(e, 'label', 'Port')
+            setze(e, 'label', NAME)
             setze(e, 'icon', 0x7f100001, T_REF)
             setze(e, 'targetActivity', 'de.port.duo.HomeActivity')
     start = El('activity', [a('name', 'de.port.duo.HomeActivity'), a('theme', 0x0103022f, T_REF), a('exported', False), a('screenOrientation', 6),

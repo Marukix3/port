@@ -41,7 +41,7 @@ final class Pane {
     Pane(Context c, String role) {
         context = new MutableContextWrapper(c);
         web = new WebView(context);
-        web.setBackgroundColor(0xff12050a);
+        web.setBackgroundColor(0xff000000);
         web.setHapticFeedbackEnabled(false);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -70,18 +70,16 @@ final class Pane {
         Second.ui.post(new Runnable() { @Override public void run() { for (Pane p : new ArrayList<>(all)) p.run(code); } });
     }
 
-    private static File map(Context c, String id) { return new File(c.getFilesDir(), "duo_karte_" + id.replaceAll("[^a-z0-9]", "")); }
-
     /** Bilder für die Oberfläche. Die Seite selbst kommt nie ins Internet. */
     private static WebResourceResponse serve(Context c, Uri u) {
         if ("file".equals(u.getScheme()) && u.getPath().startsWith("/android_asset/duo/") || "data".equals(u.getScheme())) return null;
         try {
             if (HOST.equals(u.getHost())) {
-                List<String> p = u.getPathSegments();
-                File f = null;
-                if (p.size() == 2 && "karte".equals(p.get(0))) f = map(c, p.get(1));
-                if (p.size() == 2 && "bild".equals(p.get(0)) && Files.known(c, new File(p.get(1)))) f = new File(p.get(1));
-                if (f != null && f.isFile()) return new WebResourceResponse("image/*", null, new FileInputStream(f));
+                List<String> p = u.getPathSegments();                 // art/678960/hero
+                if (p.size() == 3 && "art".equals(p.get(0)) && p.get(1).matches("\\d+") && p.get(2).matches("hero|logo")) {
+                    File f = Art.file(c, Integer.parseInt(p.get(1)), p.get(2));
+                    if (f.isFile()) return new WebResourceResponse("image/*", null, new FileInputStream(f));
+                }
             }
         } catch (Exception e) { Log.w(Second.TAG, "Bild", e); }
         return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
@@ -113,8 +111,11 @@ final class Pane {
                     .put("laedt", b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0);
                 ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
                 ((ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
-                o.put("ram", Math.round(m.availMem / 107374182.4) / 10.0).put("zwei", Second.shown());
+                o.put("ram", Math.round(m.availMem / 107374182.4) / 10.0).put("zwei", Second.shown()).put("still", Engine.prefs(c).getBoolean("standbild", true));
                 Engine.status(o);
+                Split s = Split.now;
+                Below u = Second.below();
+                if (s != null && u != null) o.put("unten", u.mode).put("bilder", s.frames);
             } catch (Throwable e) { Log.w(Second.TAG, "Zustand", e); }
             return o.toString();
         }
@@ -137,7 +138,7 @@ final class Pane {
                 catch (RuntimeException e) { a.startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
             } });
         }
-        @JavascriptInterface public String list(String path, boolean pictures) { try { return Files.list(c, path, pictures).toString(); } catch (Exception e) { return "{}"; } }
+        @JavascriptInterface public String list(String path) { try { return Files.list(c, path).toString(); } catch (Exception e) { return "{}"; } }
         @JavascriptInterface public boolean allowed(String path) { return Files.game(c, new File(path)); }
 
         /** Größe, freier Platz, Unreal-Projekt und ob das Spiel Steam braucht. */
@@ -188,20 +189,16 @@ final class Pane {
             return "{\"fps\":" + Math.round(f[0] * 10) / 10.0 + ",\"low\":" + Math.round(f[1] * 10) / 10.0 + "}";
         }
 
-        // Karte
-        @JavascriptInterface public void takeMap(final String id, final String path) {
-            new Thread(new Runnable() { @Override public void run() {
-                boolean ok = false;
-                File f = new File(path), t = new File(c.getFilesDir(), "duo_bild");
-                if (Files.known(c, f)) try (java.io.InputStream in = new FileInputStream(f); java.io.OutputStream o = new java.io.FileOutputStream(t)) {
-                    byte[] b = new byte[65536];
-                    for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
-                    ok = true;
-                } catch (java.io.IOException e) { Log.w(Second.TAG, "Karte", e); }
-                js("mapTaken(" + JSONObject.quote(id) + "," + (ok && t.renameTo(map(c, id))) + ")");
-            } }, "duo-karte").start();
+        @JavascriptInterface public void art(final int id) {
+            new Thread(new Runnable() { @Override public void run() { js("artReady(" + id + "," + Art.get(c, id) + ")"); } }, "duo-bild").start();
         }
-        @JavascriptInterface public void dropMap(String id) { map(c, id).delete(); }
+
+        // Der untere Bildschirm im Spiel
+        @JavascriptInterface public void split(final int tab) {
+            ui(new Runnable() { @Override public void run() { Below b = Second.below(); if (b != null) { if (tab == Below.EDIT) b.go(tab, false); else b.tab(tab); } } });
+        }
+        @JavascriptInterface public void press(final String what) { ui(new Runnable() { @Override public void run() { Engine.press(what); } }); }
+        @JavascriptInterface public void still(boolean on) { Engine.prefs(c).edit().putBoolean("standbild", on).apply(); }
 
         // Spielstände
         private File saves(JSONObject g) throws Exception {

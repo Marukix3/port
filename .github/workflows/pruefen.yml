@@ -18,7 +18,7 @@ jobs:
       - name: Werkzeuge
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq adb openjdk-21-jdk-headless dalvik-exchange apksigner gcc-mingw-w64-x86-64 python3-websocket > /tmp/apt.txt 2>&1 || { tail -30 /tmp/apt.txt; exit 1; }
+          sudo apt-get install -y -qq adb openjdk-21-jdk-headless dalvik-exchange apksigner gcc-mingw-w64-x86-64 python3-websocket python3-evdev libvulkan-dev > /tmp/apt.txt 2>&1 || { tail -30 /tmp/apt.txt; exit 1; }
       - name: Bauteile holen
         run: ./werkzeuge/holen.sh
       - name: Bauen
@@ -29,6 +29,10 @@ jobs:
       - name: Android starten
         run: |
           sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"
+          # ein Controller, wie ihn Android auf einem Handheld als fest eingebaut meldet
+          sudo modprobe uinput || true
+          mkfifo /tmp/pad; sudo nohup python3 werkzeuge/probe/pad.py /tmp/pad > /tmp/pad.txt 2>&1 &
+          sleep 3; cat /tmp/pad.txt; ls -la /dev/input /dev/uinput || true
           sudo docker run -d --name a13 --privileged -p 5555:5555 redroid/redroid:13.0.0_64only-latest androidboot.redroid_gpu_mode=guest androidboot.redroid_width=1920 androidboot.redroid_height=1080 androidboot.redroid_dpi=320 > /dev/null
           for i in $(seq 1 60); do adb connect localhost:5555 >/dev/null 2>&1; [ "$(adb -s localhost:5555 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
           adb -s localhost:5555 shell getprop ro.build.type
@@ -37,9 +41,12 @@ jobs:
           mkdir -p out
           for f in proton-12.0-3-arm64ec-12.wcp proton-11.0-3-arm64ec-12.wcp FEXCore-2611-gn-15.wcp component-manifest.json; do
             echo "$f $(curl -sIL -o /dev/null -w '%{http_code} %header{content-length} %header{last-modified}' https://downloads.gamenative.app/$f)"; done | tee out/netz.txt
+          for f in library_hero.jpg logo.png; do for h in https://shared.steamstatic.com/store_item_assets/steam/apps https://cdn.cloudflare.steamstatic.com/steam/apps; do
+            echo "$f $(curl -sIL -o /dev/null -w '%{http_code} %header{content-length}' $h/678960/$f) $h"; done; done | tee -a out/netz.txt
       - name: Prüfen
         run: |
-          x86_64-w64-mingw32-gcc -O2 -mwindows -static -o CodeVein.exe werkzeuge/probe/probe.c -ldxguid -luuid
+          mkdir -p /tmp/vk && cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vk/
+          x86_64-w64-mingw32-gcc -O2 -I/tmp/vk -mwindows -static -o CodeVein.exe werkzeuge/probe/probe.c -ldxguid -luuid
           python3 werkzeuge/probe/probe.py
       - name: Ergebnis ablegen
         if: always()

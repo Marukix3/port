@@ -54,20 +54,18 @@ final class Files {
         String n = f.getName().toLowerCase(Locale.ROOT);
         return f.isFile() && n.endsWith(".exe") && !n.startsWith("unins");
     }
-    private static boolean picture(File f) { return f.isFile() && f.getName().toLowerCase(Locale.ROOT).matches(".*\\.(png|jpe?g|webp)"); }
 
-    /** Leerer Pfad: die Speicherorte. Sonst Unterordner und passende Dateien (EXE oder Bilder). */
-    static JSONObject list(Context c, String path, boolean pictures) throws Exception {
+    /** Leerer Pfad: die Speicherorte. Sonst Unterordner und EXE-Dateien. */
+    static JSONObject list(Context c, String path) throws Exception {
         JSONArray dirs = new JSONArray(), files = new JSONArray();
         if (path.isEmpty()) for (File r : roots(c)) dirs.put(r.getPath());
         else if (known(c, new File(path))) {
             File[] l = new File(path).listFiles();
             List<File> all = l == null ? new ArrayList<File>() : new ArrayList<>(Arrays.asList(l));
             Collections.sort(all, new Comparator<File>() { @Override public int compare(File a, File b) { return a.getName().compareToIgnoreCase(b.getName()); } });
-            if (pictures) Collections.sort(all, new Comparator<File>() { @Override public int compare(File a, File b) { return Long.compare(b.lastModified(), a.lastModified()); } });
             for (File f : all) {
                 if (f.isDirectory()) { if (!f.isHidden()) dirs.put(f.getPath()); }
-                else if (pictures ? picture(f) : exe(f)) files.put(f.getPath());
+                else if (exe(f)) files.put(f.getPath());
             }
         }
         return new JSONObject().put("dirs", dirs).put("files", files);

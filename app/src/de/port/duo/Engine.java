@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import app.gamenative.MainActivity;
 import app.gamenative.PluviaApp;
 import app.gamenative.PrefManager;
@@ -21,6 +23,7 @@ import app.gamenative.utils.ContainerUtils;
 import app.gamenative.utils.CustomGameScanner;
 import app.gamenative.utils.SteamUtils;
 import com.winlator.container.Container;
+import com.winlator.inputcontrols.ExternalController;
 import com.winlator.widget.XServerRendererView;
 import com.winlator.xenvironment.XEnvironment;
 import com.winlator.xserver.Pointer;
@@ -41,8 +44,8 @@ final class Engine {
     static final ExecutorService work = Executors.newSingleThreadExecutor(), input = Executors.newSingleThreadExecutor();
     /** Das Spiel, das gerade vorbereitet oder gestartet wird, sonst null. */
     static volatile JSONObject starting;
-    /** Die letzte Kennung, mit der gestartet wurde, zum Beispiel STEAM_678960. */
-    static volatile String current = "";
+    /** Das zuletzt gestartete Spiel mit seinen Einstellungen. */
+    static volatile JSONObject game;
     static Context app;
 
     private Engine() {}
@@ -161,7 +164,7 @@ final class Engine {
     /** Bereitet das Spiel vor und startet es dort, wo die Aktivität zu sehen ist. */
     static void play(final JSONObject g) {
         if (starting != null || env() != null) return;
-        starting = g;
+        starting = game = g;
         work.execute(new Runnable() { @Override public void run() {
             String id = null, why = null;
             try { id = prepare(g); }
@@ -188,13 +191,16 @@ final class Engine {
         Container c = ContainerUtils.INSTANCE.getOrCreateContainer(app, id);
         String exe = g.optString("exe");
         if (id.startsWith("CUSTOM") && !exe.isEmpty() && new File(g.getString("path"), exe).isFile()) c.setExecutablePath(exe);
-        String res = g.optString("res");
-        if (res.matches("\\d+x\\d+")) c.setScreenSize(res);
+        int[] size = size(g);
+        c.setScreenSize(size[0] + "x" + size[1]);
+        c.setDisplayServer("x11");           // nur dieser Weg liefert die zweite Bildausgabe für unten
+        c.setDisplayRenderer("vulkan");
         if (g.has("cap")) {
             int cap = g.optInt("cap");
             c.putExtra("fpsLimiterEnabled", cap > 0);
             c.putExtra("fpsLimiterTarget", cap > 0 ? cap : 60);
         }
+        c.setSuspendPolicy("auto");          // beim Zuklappen anhalten, danach von selbst weiter
         c.setExternalDisplayMode("off");
         c.setExternalDisplaySwap(false);
         c.saveData();
@@ -202,9 +208,15 @@ final class Engine {
         return id;
     }
 
+    /** Bildgröße für das Spiel. Im geteilten Modus bekommt es mehr Höhe: Oben ist nur die Mitte zu sehen, die Anzeigen am Rand wandern nach unten. */
+    static int[] size(JSONObject g) {
+        int w = Math.max(640, Math.min(3840, g.optInt("breit", 1280))), h = w * 9 / 16;
+        int more = g.optInt("hoch", 1);                             // 0 aus, 1 halbe Bildhöhe mehr, 2 doppelte Höhe
+        return new int[] { w, more == 0 ? h : more == 1 ? h * 3 / 2 : h * 2 };
+    }
+
     private static void launch(Activity from, String id) {
         int cut = id.lastIndexOf('_');
-        current = id;
         from.startActivity(new Intent(from, MainActivity.class).setAction("app.gamenative.LAUNCH_GAME")
             .putExtra("app_id", Integer.parseInt(id.substring(cut + 1))).putExtra("game_source", id.substring(0, cut)));
     }
@@ -253,6 +265,60 @@ final class Engine {
     }
     static void letter(final int c) {
         input.execute(new Runnable() { @Override public void run() { XServer x = server(); if (x != null) x.injectCharacter(c); } });
+    }
+    /** Tippt eine Spielfunktion an. Mit Controller über dessen Tasten, damit das Spiel nicht auf Tastatursymbole umschaltet, sonst über die Tastatur. */
+    static void press(String what) {
+        final int code;
+        final String key;
+        switch (what) {                                             // Belegung von Code Vein: Steuerkreuz runter benutzt, links und rechts wechselt
+            case "benutzen": code = KeyEvent.KEYCODE_DPAD_DOWN; key = "DOWN"; break;
+            case "weiter": code = KeyEvent.KEYCODE_DPAD_RIGHT; key = "RIGHT"; break;
+            case "zurück": code = KeyEvent.KEYCODE_DPAD_LEFT; key = "LEFT"; break;
+            case "waffe": code = KeyEvent.KEYCODE_DPAD_UP; key = "UP"; break;
+            case "menü": code = KeyEvent.KEYCODE_BUTTON_START; key = "ESC"; break;
+            case "karte": code = KeyEvent.KEYCODE_BUTTON_SELECT; key = "M"; break;
+            default: code = KeyEvent.KEYCODE_BUTTON_B; key = "ESC"; break;
+        }
+        final Activity a = Second.main();
+        final int pad = pad();
+        if (pad < 0 || a == null) {
+            key(key, true);
+            Second.ui.postDelayed(new Runnable() { @Override public void run() { key(key, false); } }, HOLD);
+            return;
+        }
+        final long t = SystemClock.uptimeMillis();
+        a.dispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0, 0, pad, 0, KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_GAMEPAD));
+        Second.ui.postDelayed(new Runnable() { @Override public void run() {
+            a.dispatchKeyEvent(new KeyEvent(t, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0, 0, pad, 0, KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_GAMEPAD));
+        } }, HOLD);
+    }
+    /** So lange bleibt eine Taste unten. Ein Spiel mit 30 Bildern je Sekunde schaut nur alle 33 ms nach. */
+    private static final int HOLD = 110;
+    /** Der angeschlossene oder eingebaute Controller oder -1. */
+    static int pad() {
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual() && ExternalController.isGameController(d)) return id;
+        }
+        return -1;
+    }
+
+    /** Setzt die Maus des Spiels auf eine Stelle. */
+    static void point(final int px, final int py) {
+        input.execute(new Runnable() { @Override public void run() { XServer x = server(); if (x != null) x.injectPointerMove(px, py); } });
+    }
+    static void tap(final boolean right) {
+        click(right, true);
+        Second.ui.postDelayed(new Runnable() { @Override public void run() { click(right, false); } }, HOLD);
+    }
+    static void wheel(final boolean up) {
+        input.execute(new Runnable() { @Override public void run() {
+            XServer x = server();
+            if (x == null) return;
+            Pointer.Button b = up ? Pointer.Button.BUTTON_SCROLL_UP : Pointer.Button.BUTTON_SCROLL_DOWN;
+            x.injectPointerButtonPress(b);
+            x.injectPointerButtonRelease(b);
+        } });
     }
     static void mouse(final int dx, final int dy) {
         input.execute(new Runnable() { @Override public void run() { XServer x = server(); if (x != null) x.injectPointerMoveDelta(dx, dy); } });

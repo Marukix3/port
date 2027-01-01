@@ -10,9 +10,17 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.Display;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 
 /**
  * Das Menü auf dem zweiten Bildschirm. Es folgt der Aktivität, die gerade auf dem ersten zu sehen ist: erst der Startseite, dann dem Spiel.
@@ -28,12 +36,15 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
     private Activity owner, main;
     private Presentation window;
     private Pane pane;
+    private Below below;
+    private boolean playing;
     private Cover cover;
 
     static void install(Application a) {
         it = new Second(a);
         a.registerActivityLifecycleCallbacks(it);
         it.displays.registerDisplayListener(it, ui);
+        ui.post(it.beat);
     }
 
     private Second(Context c) { displays = (DisplayManager) c.getSystemService(Context.DISPLAY_SERVICE); }
@@ -50,6 +61,7 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
     @Override public void onActivityResumed(Activity a) {
         if (!ours(a)) return;
         if (owner != a) { close(); owner = a; }
+        if (a == main) watch(a);
         show();
         if (a == main && Engine.starting != null && cover == null) cover = new Cover(a);
     }
@@ -93,11 +105,16 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
             if (pane == null) pane = new Pane(p.getContext(), "unten");
             pane.attach(p.getContext());
             full(pane.web);
-            p.setContentView(pane.web);
+            if (below == null) below = new Below(p.getContext());
+            FrameLayout box = new FrameLayout(p.getContext());
+            box.addView(pane.web, new FrameLayout.LayoutParams(-1, -1));
+            box.addView(below, new FrameLayout.LayoutParams(-1, -1));
+            p.setContentView(box);
             p.setCancelable(false);
             p.show();
             window = p;
             pane.visible(true);
+            arrange();
         } catch (RuntimeException e) {
             Log.w(TAG, "zweiter Bildschirm nicht verfügbar", e);
             window = null;
@@ -108,8 +125,66 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
         if (window == null) return;
         pane.visible(false);
         pane.detach();
+        if (below.getParent() != null) ((ViewGroup) below.getParent()).removeView(below);
         try { window.dismiss(); } catch (RuntimeException e) { Log.w(TAG, "schließen", e); }
         window = null;
+    }
+
+    // ---- Während ein Spiel läuft
+
+    /** Alle halbe Sekunde: Läuft ein Spiel? Dann wird das Bild geteilt, und unten stehen seine Items, sein Menü und seine Karte. */
+    private final Runnable beat = new Runnable() { @Override public void run() {
+        ui.postDelayed(this, 500);
+        String p = main == null ? "leer" : Engine.phase();
+        boolean on = p.equals("spiel") || p.equals("pause");
+        Split.check(on);
+        if (on != playing) {
+            playing = on;
+            if (below != null) { if (on) below.use(Engine.game); else { below.thaw(); below.mode = Below.ITEMS; } }
+            arrange();
+        }
+        if (on && below != null) { paused(p.equals("pause")); below.look(); }
+    } };
+    private boolean paused;
+    private void paused(boolean now) { if (now != paused) { paused = now; arrange(); } }
+    private void arrange() {
+        if (below == null || pane == null) return;
+        boolean game = playing && !paused && below.mode != Below.MORE;
+        below.setVisibility(game ? View.VISIBLE : View.GONE);
+        pane.web.setVisibility(game ? View.GONE : View.VISIBLE);
+        if (Split.now != null) Split.now.awake(game);
+    }
+    static void layout() { if (it != null) it.arrange(); }
+    static void redraw() { if (it != null && it.below != null) it.below.postInvalidateOnAnimation(); }
+    static Below below() { return it == null ? null : it.below; }
+
+    /** Schaut dem Controller zu, ohne etwas zu schlucken. */
+    private void watch(Activity a) {
+        final Window w = a.getWindow();
+        final Window.Callback old = w.getCallback();
+        if (old == null || Proxy.isProxyClass(old.getClass())) return;
+        w.setCallback((Window.Callback) Proxy.newProxyInstance(Window.Callback.class.getClassLoader(), new Class<?>[] { Window.Callback.class }, new InvocationHandler() {
+            private long stick;
+            @Override public Object invoke(Object me, Method m, Object[] args) throws Throwable {
+                if (playing && below != null && args != null && args.length == 1) {
+                    if (args[0] instanceof KeyEvent && m.getName().equals("dispatchKeyEvent")) key((KeyEvent) args[0]);
+                    else if (args[0] instanceof MotionEvent && m.getName().equals("dispatchGenericMotionEvent")) motion((MotionEvent) args[0]);
+                }
+                try { return m.invoke(old, args); } catch (InvocationTargetException e) { throw e.getCause(); }
+            }
+            private void key(KeyEvent e) {
+                if (e.getAction() != KeyEvent.ACTION_DOWN || e.getRepeatCount() > 0 || !KeyEvent.isGamepadButton(e.getKeyCode())) return;
+                int k = e.getKeyCode();
+                below.pad(k == KeyEvent.KEYCODE_BUTTON_START ? "menü" : k == KeyEvent.KEYCODE_BUTTON_SELECT ? "karte" : k == KeyEvent.KEYCODE_BUTTON_B ? "abbrechen" : "");
+            }
+            private void motion(MotionEvent e) {
+                boolean far = Math.hypot(e.getAxisValue(MotionEvent.AXIS_X), e.getAxisValue(MotionEvent.AXIS_Y)) > .7;
+                long now = e.getEventTime();
+                if (!far) { stick = 0; return; }
+                if (stick == 0) { stick = now; below.pad(""); }
+                else if (now - stick > 1200) { stick = now; below.pad("läuft"); }
+            }
+        }));
     }
 
     static void full(View v) {
