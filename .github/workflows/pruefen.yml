@@ -18,7 +18,7 @@ jobs:
       - name: Werkzeuge
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq adb openjdk-21-jdk-headless dalvik-exchange apksigner gcc-mingw-w64-x86-64 python3-websocket python3-evdev python3-pil libvulkan-dev > /tmp/apt.txt 2>&1 || { tail -30 /tmp/apt.txt; exit 1; }
+          sudo apt-get install -y -qq adb openjdk-21-jdk-headless dalvik-exchange apksigner gcc-mingw-w64-x86-64 python3-websocket python3-evdev python3-pil libvulkan-dev tesseract-ocr > /tmp/apt.txt 2>&1 || { tail -30 /tmp/apt.txt; exit 1; }
           # Andere Java-Fassungen übersetzen leicht anders, dann passt die Signatur nicht
           ls -d /usr/lib/jvm/java-21-openjdk-*/bin >> "$GITHUB_PATH"
       - name: Bauteile holen
@@ -42,6 +42,8 @@ jobs:
         run: |
           mkdir -p /tmp/vk && cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vk/
           x86_64-w64-mingw32-gcc -O2 -I/tmp/vk -mwindows -static -o CodeVein.exe werkzeuge/probe/probe.c -ldxguid -luuid
+          # Die zuletzt veröffentlichte Fassung: Die neue muss sich darüber installieren lassen
+          curl -sfL -o alt.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/CodeVeinPort.apk" || rm -f alt.apk
           python3 werkzeuge/probe/probe.py
       - name: Ergebnis ablegen
         if: always()

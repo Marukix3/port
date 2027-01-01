@@ -252,24 +252,53 @@ def unten_bei(x, y, feld=GANZ):
     return 620 + (x - feld[0] - b / 2) * k, 486 + (y - feld[1] - h / 2) * k
 
 
-def dateien(text, bis=20):
-    """Tippt in Androids Dateiauswahl auf einen Eintrag. Links oben liegt der zweite Bildschirm darüber, dort kommt keine Berührung an."""
-    ende, x = time.time() + bis, ''
+def vom_bild(text):
+    """Sucht einen Text auf dem oberen Bildschirm mit Texterkennung und liefert seine Mitte. Helle Schrift auf dunklen Knöpfen braucht das umgekehrte Bild."""
+    try:
+        bild = Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p').stdout)).convert('L')
+    except Exception:
+        return None
+    wunsch = text.lower().split()
+    for b in (bild, ImageChops.invert(bild)):
+        b.resize((b.width * 3 // 2, b.height * 3 // 2)).save('/tmp/lesen.png')
+        t = subprocess.run(['tesseract', '/tmp/lesen.png', '-', '--psm', '11', 'tsv'], capture_output=True, timeout=90).stdout.decode(errors='replace')
+        w = [z.split('\t') for z in t.splitlines()[1:]]
+        w = [(z[11].strip().lower(), *(int(v) * 2 // 3 for v in z[6:10])) for z in w if len(z) > 11 and z[11].strip()]
+        for i in range(len(w) - len(wunsch) + 1):
+            k = w[i:i + len(wunsch)]
+            if [x[0] for x in k] == wunsch and abs(k[0][2] - k[-1][2]) < 20:
+                return (k[0][1] + k[-1][1] + k[-1][3]) // 2, k[0][2] + k[0][4] // 2
+    return None
+
+
+def dateien(text, bis=40):
+    """Tippt in Androids Dateiauswahl auf einen Eintrag. Androids eigenes Auslesewerkzeug stürzt in diesem Fenster manchmal ab, dann hilft das Bild."""
+    ende = time.time() + bis
     while time.time() < ende:
-        shell('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1')
-        x = shell('cat /sdcard/ui.xml; rm -f /sdcard/ui.xml')
+        shell('uiautomator dump --compressed /sdcard/ui.xml >/dev/null 2>&1')
+        x = shell('cat /sdcard/ui.xml 2>/dev/null; rm -f /sdcard/ui.xml')
+        ort = None
         for n in re.findall(r'<node [^>]*>', x):
-            if html.unescape(re.search(r' text="([^"]*)"', n)[1]).lower() != text.lower():
-                continue
-            x0, y0, x1, y1 = (int(v) for v in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
-            x, y = (x0 + x1) // 2, (y0 + y1) // 2
-            shell(f'input -d 0 tap {1000 if x < 640 and y < 560 else x} {y}')
-            time.sleep(2)
+            if html.unescape(re.search(r' text="([^"]*)"', n)[1]).lower() == text.lower():
+                k = [int(v) for v in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups()]
+                ort = (k[0] + k[2]) // 2, (k[1] + k[3]) // 2
+                break
+        ort = ort or vom_bild(text)
+        if ort:
+            shell(f'input -d 0 tap {ort[0]} {ort[1]}')
+            time.sleep(2.5)
             return True
         time.sleep(1)
-    sag('In der Auswahl fehlt', text, [html.unescape(t) for t in re.findall(r' text="([^"]+)"', x)][:40])
+    sag('In der Auswahl fehlt', text)
     foto('auswahl-fehlt')
     return False
+
+
+def beiseite(weg):
+    """Der zweite Bildschirm ist hier ein Fenster links oben. Für die Dateiauswahl rückt es nach rechts und danach zurück."""
+    a, b = (310, 1610) if weg else (1610, 310)
+    shell(f'input -d 0 swipe {a} 300 {b} 300 700')
+    time.sleep(1)
 
 
 def laufen(sekunden):
@@ -285,9 +314,18 @@ ZWEI, CONTROLLER = [], False
 
 def ablauf():
     global CONTROLLER
+    if pathlib.Path('alt.apk').is_file():                           # die zuletzt veröffentlichte Fassung
+        adb('install', 'alt.apk', t=600)
+        alt = shell(f'dumpsys package {APP} | grep -m1 versionName')
+        root(f'echo da > /data/data/{APP}/marke')
+    else:
+        alt = ''
     r = adb('install', '-r', 'Port.apk', t=600)
     if not pruefe('APK lässt sich installieren', b'Success' in r.stdout, (r.stdout + r.stderr).decode()[-200:].strip()):
         return
+    if alt:
+        neu = shell(f'dumpsys package {APP} | grep -m1 versionName')
+        pruefe('Die neue Fassung geht über die alte, und deren Daten bleiben', root(f'cat /data/data/{APP}/marke') == 'da', f'{alt.strip()} -> {neu.strip()}')
     shell('settings put global overlay_display_devices 1240x1080/320; settings put secure immersive_mode_confirmations confirmed; pm disable com.android.bluetooth')
     time.sleep(3)
     ZWEI.extend(sorted(set(warte(lambda: [x for x in re.findall(r'mDisplayId=(\d+)', shell('dumpsys display')) if x != '0'], 20))))
@@ -321,9 +359,11 @@ def ablauf():
     # Ohne Zugriff auf alle Dateien gibt es für die App keinen Pfad. Es ist derselbe Weg wie bei einem USB-Stick
     unten.tipp('[data-a=android]', 4)
     sag('Android-Auswahl', vorn())
+    beiseite(True)
     foto('auswahl-ordner')
     ok = dateien('Download') and dateien('Code Vein') and dateien('Use this folder') and dateien('Allow')
     l = warte(lambda: unten.js("view==='exen'&&fund.exen.join('|')"), 30)
+    beiseite(False)
     pruefe('Ganzer Ordner aus der Android-Auswahl: Die App findet die Startdateien', ok and l == 'CodeVein.exe|CodeVein/Binaries/Win64/CodeVein-Win64-Shipping.exe', f'{l} {vorn()}')
     unten.tipp('text=CodeVein.exe', 1)
     pruefe('Ohne Pfad lässt sich das Spiel nur kopieren', unten.js("!!pk.baum&&pk.info.size>6e7&&rel()==='CodeVein.exe'") and 'dort lassen' not in unten.text(), unten.js('JSON.stringify(pk)'))
@@ -346,8 +386,12 @@ def ablauf():
     oben.js('bild[678960]=0;draw()')
     pruefe('Danach steht gleich die Ordnerliste da', 'Interner Speicher' in unten.text() and 'Android-Dateiauswahl' in unten.text(), unten.text()[:200].replace('\n', ' | '))
     unten.tipp('[data-a=android]', 4)
-    ok = dateien('Download') and dateien('Code Vein') and dateien('CodeVein.exe')
+    beiseite(True)
+    ok = dateien('Download') and dateien('Code Vein')
+    foto('auswahl-dateien')
+    ok = ok and dateien('CodeVein.exe')
     l = warte(lambda: unten.js("view==='pruefen'&&!pk.baum&&pk.exe"), 20)
+    beiseite(False)
     pruefe('Eine in der Android-Auswahl angetippte EXE wird zu ihrem Dateipfad', ok and l == '/storage/emulated/0/Download/Code Vein/CodeVein.exe', f'{l} {vorn()}')
     warte(lambda: unten.js('!!(pk&&pk.info)'), 20)
     foto('auswahl-exe', (unten,))
