@@ -14,7 +14,8 @@ for i in $(seq 1 60); do adb connect localhost:5555 > /dev/null 2>&1; [ "$(adb -
 cat /tmp/pad.txt
 ev=$(sed -n 's#.*/\(event[0-9]*\)$#\1#p' /tmp/pad.txt)
 if [ -n "$ev" ]; then
-    sudo docker exec a13 sh -c "ls -la /dev/input; mkdir -p /dev/input; [ -e /dev/input/$ev ] || mknod /dev/input/$ev c 13 $((64 + ${ev#event})); chown root:input /dev/input/$ev; chmod 660 /dev/input/$ev; ls -la /dev/input"
+    # Die Rechte müssen von Anfang an stimmen, Android öffnet die Datei sofort und nur einmal
+    sudo docker exec a13 sh -c "umask 0; mknod -m 666 /dev/$ev c 13 $((64 + ${ev#event})) && ln /dev/$ev /dev/input/$ev; ls -la /dev/input"
     sleep 3
     adb -s localhost:5555 shell dumpsys input | grep -m3 -i "x-box" || { echo "Controller in Android nicht zu sehen"; adb -s localhost:5555 shell logcat -d | grep -i eventhub | tail -20; }
 fi

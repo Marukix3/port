@@ -175,12 +175,12 @@ static VkRenderPass pass;
 static VkFramebuffer rahmen[8];
 static VkCommandBuffer befehl;
 static VkSemaphore da, fertig[8];
-static VkFence zaun, zaun2;
+static VkFence zaun;
 static VkPhysicalDevice pd;
 static VkSurfaceKHR sf;
 static VkSurfaceFormatKHR fm[32];
-/* Womit auf das nächste Bild gewartet wird: 0 Semaphor wie üblich, 1 Zaun, 2 gar nicht. Der Software-Grafikchip des Prüfrechners nimmt das
-   Signal der Bildausgabe nicht an. Für die App ist das gleich, die Bilder kommen auf demselben Weg bei ihr an. */
+/* 0: auf das nächste Bild wird wie üblich mit einem Semaphor gewartet, 1: ohne. Der Software-Grafikchip des Prüfrechners nimmt das Signal
+   der Bildausgabe nicht an. Für die App ist das gleich, die Bilder kommen auf demselben Weg bei ihr an. */
 static int art;
 
 static int kette_neu(void) {
@@ -253,7 +253,6 @@ static int vulkan(HINSTANCE ich) {
     vkCreateSemaphore(dev, &se, NULL, &da);
     VkFenceCreateInfo fe = { .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .flags = VK_FENCE_CREATE_SIGNALED_BIT };
     vkCreateFence(dev, &fe, NULL, &zaun);
-    vkCreateFence(dev, &fe, NULL, &zaun2);
     VkCommandPoolCreateInfo pc = { .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, .flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT };
     VkCommandPool pool;
     vkCreateCommandPool(dev, &pc, NULL, &pool);
@@ -264,11 +263,9 @@ static int vulkan(HINSTANCE ich) {
 static VkResult zeige(void) {
     vkWaitForFences(dev, 1, &zaun, 1, UINT64_MAX);
     uint32_t i;
-    if (art == 1) vkResetFences(dev, 1, &zaun2);
-    VkResult r = vkAcquireNextImageKHR(dev, kette, 2000000000, art ? VK_NULL_HANDLE : da, art == 1 ? zaun2 : VK_NULL_HANDLE, &i);
+    VkResult r = vkAcquireNextImageKHR(dev, kette, 2000000000, art ? VK_NULL_HANDLE : da, VK_NULL_HANDLE, &i);
     if (r < 0) { SAG("bild holen %d\n", r); return r; }
     if (r == VK_TIMEOUT || r == VK_NOT_READY) return r;
-    if (art == 1) vkWaitForFences(dev, 1, &zaun2, 1, UINT64_MAX);
     vkResetFences(dev, 1, &zaun);
     VkCommandBufferBeginInfo bi = { .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
     vkBeginCommandBuffer(befehl, &bi);
@@ -331,7 +328,7 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
             VkResult r = zeige();
             if (r < 0) {
                 SAG("present %d, Art %d\n", r, art);
-                if (art++ >= 2 || kette_neu()) {
+                if (art++ || kette_neu()) {
                     SAG("ausgabe gdi 98\n");
                     vk = 98;
                     umbau = 1;
