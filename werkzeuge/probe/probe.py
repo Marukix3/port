@@ -331,7 +331,7 @@ except Exception as e:
     import traceback
     pruefe('Ablauf', False, traceback.format_exc()[-1500:])
     foto('abbruch')
-(AUS / 'logcat.txt').write_text(shell('logcat -d -v time | grep -vE "chatty|SurfaceFlinger|EGL_emulation|hwcomposer" | tail -6000', 120))
+(AUS / 'logcat.txt').write_text(shell('logcat -d -v time | grep -vE "chatty|SurfaceFlinger|EGL_emulation|hwcomposer|FileUtils|PermissionCache|Extraction" | tail -60000', 120))
 (AUS / 'absturz.txt').write_text(shell('logcat -b crash -d -v time | tail -300'))
 (AUS / 'dateien.txt').write_text(root(f'ls -la /data/data/{APP} /data/data/{APP}/files /data/data/{APP}/files/imagefs 2>&1; df -h /data; free -m'))
 schlecht = [n for n, ok in ergebnisse if not ok]

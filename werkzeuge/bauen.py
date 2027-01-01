@@ -37,6 +37,9 @@ DEX = [
     ('classes.dex', 'Lapp/gamenative/PrefManager;', 'getFexCodeMapUploadEnabled', 0),            # Uploads an GameNatives Server
     ('classes2.dex', 'Lapp/gamenative/shadercache/FossilizeManager;', 'uploadPendingAsync', 0),
 ]
+# GameNative 1.4.3 trägt neuen Spielen eine Proton-Version ein, die in seiner eigenen Liste der nachladbaren Bausteine nicht vorkommt. Dann fehlt
+# der Windows-Teil und jedes Spiel endet sofort. Die Liste kennt dieselbe Fassung unter 11.0-3.
+TEXT = [('classes3.dex', 'proton-12.0-3-arm64ec-12', 'proton-11.0-3-arm64ec-12')]
 SYMBOL = {'rund': 'ic_launcher_alt', 'hinten': 'ic_launcher_alt_background', 'vorn': 'ic_launcher_alt_foreground'}
 SYMBOL_XML = 'res/mipmap-anydpi-v26/ic_launcher_alt.xml'
 
@@ -160,6 +163,8 @@ def main():
         x = Dex(z.daten(datei))
         for _, klasse, methode, wert in (d for d in DEX if d[0] == datei):
             x.constant(klasse, methode, wert)
+        for _, alt, neu in (t for t in TEXT if t[0] == datei):
+            x.text(alt, neu)
         ersatz[datei] = x.save()
     for groesse in ('mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'):
         for eigen, name in SYMBOL.items():
