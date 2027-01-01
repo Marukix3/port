@@ -29,14 +29,13 @@ final class Hud {
         boolean none = f[0] == null && f[1] == null && f[2] == null && f[3] == null;
         if (none) {
             calm = 0;
-            if (walking && !inside && ++bare >= PROOF) inside = true;
-            else if (walking && inside && ++bare >= PROOF && verdict == 0) verdict = -1;
+            if (walking && ++bare >= PROOF) { if (!inside) inside = true; else if (verdict == 0) verdict = -1; }
             return;
         }
-        bare = 0;
         calm = alike(f, last) ? calm + 1 : 1;
         last = f;
-        if (calm < CALM || sure && !walking || f[BL] == null && f[BR] == null) return;
+        if (calm < CALM || sure && !walking || f[BL] == null && f[BR] == null) return;   // ein kurzes Aufblitzen ist keine Anzeige
+        bare = 0;
         for (int i = 0; i < 4; i++) {
             if (f[i] == null) { if (!sure) fixed[i] = null; continue; }
             RectF r = new RectF(f[i]);

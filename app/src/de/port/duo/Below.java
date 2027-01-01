@@ -267,8 +267,9 @@ final class Below extends View {
             c.drawCircle(r.right, r.bottom, 9 * d, p);
             text.setTextSize(15 * d);
             float w = text.measureText(LABELS[i]) + 14 * d;
-            c.drawRect(r.left, r.top, r.left + w, r.top + 24 * d, p);
-            label(c, LABELS[i], r.left + w / 2, r.top + 12 * d, 0xff000000, 15);
+            float x = r.right + w < dst.right ? r.right : r.left - w;   // neben dem Feld, sonst verdeckt die Beschriftung die Anzeige
+            c.drawRect(x, r.top, x + w, r.top + 24 * d, p);
+            label(c, LABELS[i], x + w / 2, r.top + 12 * d, 0xff000000, 15);
         }
     }
     private void drag(int action, float x, float y, float dx, float dy) {
@@ -344,18 +345,17 @@ final class Below extends View {
         float x0 = e.getX(0), y0 = e.getY(0), x1 = e.getX(1), y1 = e.getY(1), x = (x0 + x1) / 2, y = (y0 + y1) / 2, far = Math.max(1, (float) Math.hypot(x1 - x0, y1 - y0));
         RectF v = s.inPicture(view(s.game())), a = area();
         Lens l = lens();
-        if (begin) { pinch = l.on(); wheel = 0; }
-        if (begin || !pinch && Math.abs(far - spread) > 22 * d) {
-            pinch |= !begin;
-            spread = far;
-            l.begin(v.width(), v.height(), a.width(), a.height(), x, y);
-        } else if (pinch) {
-            l.move(v.width(), v.height(), a.width(), a.height(), far / spread, x, y);
+        boolean now = !begin && !pinch && Math.abs(far - spread) > 22 * d;  // erst ein deutlicher Unterschied zählt als Vergrößern, und der geht dann nicht als Sprung ein
+        if (begin) { pinch = l.on(); wheel = slip = 0; spread = far; }
+        if (now) { pinch = true; slip = Math.signum(far - spread) * 22 * d; }
+        if (begin || now) l.begin(v.width(), v.height(), a.width(), a.height(), x, y);
+        if (pinch) {
+            l.move(v.width(), v.height(), a.width(), a.height(), Math.max(1, far - slip) / spread, x, y);
             invalidate();
-        } else for (wheel += y - lastMid; Math.abs(wheel) > 26 * d; wheel -= Math.signum(wheel) * 26 * d) Engine.wheel(wheel > 0);
+        } else if (!begin) for (wheel += y - lastMid; Math.abs(wheel) > 26 * d; wheel -= Math.signum(wheel) * 26 * d) Engine.wheel(wheel > 0);
         lastMid = y;
     }
-    private float lastMid;
+    private float lastMid, slip;
 
     private void items(float x, float y, float dx) {
         RectF it = place(HAND);

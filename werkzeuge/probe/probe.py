@@ -460,14 +460,15 @@ def geteilt(unten):
     x, y = symbol_bei(2)
     unten_tipp(x / 1240, y / 1080)
     pruefe('Tippen trifft das richtige Symbol im Menü', punkte() == ['2'], punkte())
-    # Zwei Finger gehen an dieser Stelle auf das Dreifache auseinander. Sie bleibt darunter, das übernächste Symbol liegt dann weiter weg
+    # Zwei Finger gehen an dieser Stelle auseinander. Sie bleibt darunter, das übernächste Symbol liegt dann weiter weg. Die ersten 44 Punkte zählen nicht
+    f = (240 - 44) / 80
     finger(x - 40, y, x + 40, y, x - 120, y, x + 120, y)
     a = foto('geteilt-menue-vergroessert')
     unten_tipp(x / 1240, y / 1080)
-    unten_tipp((x + 3 * (symbol_bei(4)[0] - x)) / 1240, y / 1080)
-    pruefe('Zwei Finger vergrößern das Menü, und Tippen trifft weiter genau', punkte()[1:] == ['2', '4'] and unten_zu_sehen(a, MENUE) > .03, f'{punkte()} {unten_zu_sehen(a, MENUE):.4f}')
-    finger(x - 40, y, x + 40, y, x - 140, y + 60, x - 60, y + 60)
-    unten_tipp((x - 100) / 1240, (y + 60) / 1080)
+    unten_tipp((x + f * (symbol_bei(4)[0] - x)) / 1240, y / 1080)
+    pruefe('Zwei Finger vergrößern das Menü, und Tippen trifft weiter genau', punkte()[1:] == ['2', '4'] and unten_zu_sehen(a, MENUE) > .02, f'{punkte()} {unten_zu_sehen(a, MENUE):.4f}')
+    finger(x - 40, y, x + 40, y, x - 140, y + 40, x - 60, y + 40)
+    unten_tipp((x - 100) / 1240, (y + 40) / 1080)
     pruefe('Zwei Finger schieben das vergrößerte Menü', punkte()[3:] == ['2'], punkte())
     finger(200, 500, 800, 500, 450, 500, 550, 500)
     unten_tipp(symbol_bei(7)[0] / 1240, y / 1080)
