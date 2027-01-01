@@ -28,7 +28,7 @@ import org.json.JSONObject;
  * Zeilen, die mit Konten zu tun haben, lässt er weg. Er bleibt auf dem Gerät, bis der Benutzer ihn selbst weitergibt.
  */
 final class Report {
-    private static final Pattern PRIVATE = Pattern.compile("token|passw|account|login|logon|cookie|credential|persona|friend|e-?mail|secret|authoriz|session|steamid|username|qr ", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PRIVATE = Pattern.compile("token|passw|account|log-?in|log-?on|logg(ed|ing) |cookie|credential|persona|friend|family|e-?mail|secret|authoriz|session|steam ?id|nonce|ticket|guard|user ?name|display ?name|qr ", Pattern.CASE_INSENSITIVE);
 
     private Report() {}
 
@@ -81,6 +81,9 @@ final class Report {
             if (d != null && !d.isVirtual()) w.println("Eingabe " + i + " " + d.getName() + ", " + Integer.toHexString(d.getVendorId()) + ":" + Integer.toHexString(d.getProductId()) + ", Art " + Integer.toHexString(d.getSources()));
         }
         w.println("Controller der App: " + Engine.pad());
+        for (String f : new String[] { "/proc/self/attr/current", "/proc/sys/kernel/yama/ptrace_scope", "/proc/version" }) {   // entscheidet, ob sich das Spiel auslesen lässt
+            try (BufferedReader r = new BufferedReader(new java.io.FileReader(f))) { w.println(f + " " + r.readLine()); } catch (Exception e) { w.println(f + " nicht lesbar"); }
+        }
     }
     private static String version(Context c) {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }

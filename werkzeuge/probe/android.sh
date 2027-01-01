@@ -4,6 +4,8 @@ set -e
 cd "$(dirname "$0")"
 sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"
 sudo modprobe uinput || true
+# Ubuntu verbietet Programmen, die eigenen Nachbarprozesse zu lesen (Yama). Im Android-Kernel ist das ab Werk aus, was ein Gerät wirklich tut, steht im Bericht
+sudo sysctl -q -w kernel.yama.ptrace_scope=0
 mkfifo /tmp/pad
 sudo nohup python3 pad.py /tmp/pad > /tmp/pad.txt 2>&1 &
 sudo docker run -d --name a13 --privileged -p 5555:5555 redroid/redroid:13.0.0_64only-latest androidboot.redroid_gpu_mode=guest \

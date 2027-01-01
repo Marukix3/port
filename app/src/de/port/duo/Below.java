@@ -92,10 +92,11 @@ final class Below extends View {
         r = i == MINI ? new RectF(1 - w, 0, 1, h) : i == HAND ? new RectF(0, 1 - h, w, 1) : new RectF(1 - w, 1 - h, 1, 1);
         RectF f = hud.inside ? null : hud.fixed[WHERE[i]];
         if (f != null) {
-            // Reicht eine Anzeige bis an die Spielwelt heran, geht sie dort wahrscheinlich weiter. Dann gilt zur Mitte hin die übliche Größe.
-            float m = Hud.margin(g) / g.height();
-            boolean far = hud.reach(WHERE[i], m);
-            r = i == MINI ? new RectF(f.left, f.top, f.right, far ? Math.max(f.bottom, r.bottom) : f.bottom) : new RectF(f.left, far ? Math.min(f.top, r.top) : f.top, f.right, f.bottom);
+            // Reicht eine Anzeige bis an die Spielwelt heran, geht sie dort wahrscheinlich weiter. Dann gilt zur Mitte hin mindestens die übliche Größe.
+            boolean far = hud.reach(WHERE[i], Hud.margin(g) / g.height());
+            r = !far ? f : i == MINI ? new RectF(Math.min(f.left, r.left), f.top, f.right, Math.max(f.bottom, r.bottom))
+                : i == HAND ? new RectF(f.left, Math.min(f.top, r.top), Math.max(f.right, r.right), f.bottom)
+                : new RectF(Math.min(f.left, r.left), Math.min(f.top, r.top), f.right, f.bottom);
         }
         return new RectF((q.left + r.left * q.width() - g.left) / g.width(), (q.top + r.top * q.height() - g.top) / g.height(),
             (q.left + r.right * q.width() - g.left) / g.width(), (q.top + r.bottom * q.height() - g.top) / g.height());
