@@ -24,3 +24,18 @@ int AHardwareBuffer_allocate(const Desc *d, void **b) {
     if (!e.format) e.format = 5;
     return echt(&e, b);
 }
+
+/* Auch den Zeilenabstand nennt Android 13 für BGRA nicht. Echte Treiber kennen ihn aus ihrem eigenen Speicher, dieser fragt danach. */
+typedef struct { unsigned count; struct { void *data; unsigned pixelStride, rowStride; } planes[4]; } Planes;
+int AHardwareBuffer_lockPlanes(void *b, unsigned long usage, int fence, const void *rect, Planes *p) {
+    static int (*echt)(void *, unsigned long, int, const void *, Planes *);
+    Desc d;
+    if (!echt) echt = hole("AHardwareBuffer_lockPlanes");
+    int r = echt(b, usage, fence, rect, p);
+    AHardwareBuffer_describe(b, &d);
+    if (!r && d.format == 1 && !p->planes[0].rowStride) {
+        p->planes[0].pixelStride = 4;
+        p->planes[0].rowStride = d.stride * 4;
+    }
+    return r;
+}
