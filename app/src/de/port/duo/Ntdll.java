@@ -26,8 +26,10 @@ final class Ntdll {
     private static String mark = "", state = "";
     private static Container box;
     private static boolean use;
-    /** Alles liegt an seinem Platz. */
+    /** Alles liegt an seinem Platz: die beiden Dateien und wie sie dabei aussahen. */
     private static volatile boolean done;
+    private static File one, two;
+    private static long oneWas, twoWas;
 
     private Ntdll() {}
 
@@ -36,10 +38,16 @@ final class Ntdll {
 
     /** Vor jedem Start. vein: Gestartet wird Code Vein. */
     static void prepare(Container c, boolean vein) { box = c; use = vein; done = false; install(); }
-    /** Beim allerersten Start lädt die Laufzeit den Windows-Teil erst herunter. Bis das Spiel läuft, wird es deshalb immer wieder versucht. */
+    /**
+     * Beim allerersten Start lädt die Laufzeit den Windows-Teil erst herunter und räumt danach im Ordner des Spiels noch einmal auf. Bis das Spiel läuft,
+     * schaut die App deshalb immer wieder nach.
+     */
     static void retry() {
-        if (!done && box != null) Engine.input.execute(new Runnable() { @Override public void run() { install(); } });
+        if (box == null || done && (!use || stamp(one) == oneWas && stamp(two) == twoWas)) return;
+        done = false;
+        Engine.input.execute(new Runnable() { @Override public void run() { install(); } });
     }
+    private static long stamp(File f) { return f == null ? 0 : f.lastModified() * 31 + f.length(); }
 
     private static synchronized void install() {
         Container c = box;
@@ -75,6 +83,8 @@ final class Ntdll {
             // Auch die Datei, die das Spiel in seinem Windows-Ordner sieht, muss dieselbe sein
             if (!mine.isFile() || !hash(read(new FileInputStream(mine))).equals(mark)) put(mine, own);
             state = "eigene Fassung " + mark.substring(0, 12);
+            one = lib; two = mine;
+            oneWas = stamp(one); twoWas = stamp(two);
             done = true;
             Log.i(Second.TAG, "ntdll: " + state);
         } catch (IOException | RuntimeException e) { Log.w(Second.TAG, "ntdll", e); state = "misslungen: " + e; }

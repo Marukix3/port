@@ -345,6 +345,10 @@ final class Engine {
             e.put("FEX_HIDEHYBRID", "1");
             e.put("FEX_VALIDATEDCODE", "1");                        // Sein Kopierschutz mischt Code und Daten. Dort prüft sich der Code selbst, siehe fex/README.md
             e.put("FEX_STRICTINPROCESSSPLITLOCKS", "1");            // Sperren, die krumm im Speicher liegen, gehen sonst manchmal verloren
+            e.put("FEX_X87REDUCEDPRECISION", "0");                  // Sein Kopierschutz könnte mit allen 80 Bit rechnen. Das Spiel selbst benutzt diese Befehle kaum
+            boolean exact = Start.way() != Start.PLAIN;             // ab dem zweiten Versuch so genau wie möglich, das kostet etwas Tempo
+            if (exact) { e.put("FEX_VECTORTSOENABLED", "1"); e.put("FEX_MULTIBLOCK", "0"); }
+            else for (String k : new String[] { "FEX_VECTORTSOENABLED", "FEX_MULTIBLOCK" }) e.remove(k);
         }
         boolean worked = Start.worked();
         e.put("FEX_PORTSTATS", worked ? "0" : "1");                 // bis das Spiel einmal lief, misst die Übersetzung mit, womit es beschäftigt ist

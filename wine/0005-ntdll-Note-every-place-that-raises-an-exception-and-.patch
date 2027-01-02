@@ -7,17 +7,17 @@ Subject: [PATCH 5/5] ntdll: Note every place that raises an exception and who
 For the error reports of players: each place once, with registers, code and the
 return addresses on the stack, as part of the normal error output.
 ---
- dlls/ntdll/exception.c      | 107 ++++++++++++++++++++++++++++++++++++
+ dlls/ntdll/exception.c      | 162 ++++++++++++++++++++++++++++++++++++
  dlls/ntdll/loader.c         |   3 +
- dlls/ntdll/ntdll_misc.h     |   5 ++
- dlls/ntdll/signal_arm64ec.c |   4 ++
- 4 files changed, 119 insertions(+)
+ dlls/ntdll/ntdll_misc.h     |   6 ++
+ dlls/ntdll/signal_arm64ec.c |   5 ++
+ 4 files changed, 176 insertions(+)
 
 diff --git a/dlls/ntdll/exception.c b/dlls/ntdll/exception.c
-index 3b524d0..2fd9b2b 100644
+index 3b524d0..eccfd12 100644
 --- a/dlls/ntdll/exception.c
 +++ b/dlls/ntdll/exception.c
-@@ -191,6 +191,109 @@ static LONG call_vectored_handlers( EXCEPTION_RECORD *rec, CONTEXT *context )
+@@ -191,6 +191,146 @@ static LONG call_vectored_handlers( EXCEPTION_RECORD *rec, CONTEXT *context )
  }
  
  
@@ -48,39 +48,14 @@ index 3b524d0..2fd9b2b 100644
 +    return wine_dbg_sprintf( "%s+%Ix", debugstr_us( &module->BaseDllName ), (ULONG_PTR)addr - (ULONG_PTR)module->DllBase );
 +}
 +
-+static void note_exception( const EXCEPTION_RECORD *rec, const CONTEXT *context )
++static void note_details( const EXCEPTION_RECORD *rec, const CONTEXT *context )
 +{
-+    static void *volatile places[64];
-+    static LONG counts[ARRAY_SIZE(places)];
-+    void *prev, *addr = rec->ExceptionAddress ? rec->ExceptionAddress : (void *)1;
 +    const ULONG64 *stack = (const ULONG64 *)(context->Rsp & ~(ULONG64)7);
 +    const BYTE *code = rec->ExceptionAddress;
 +    LDR_DATA_TABLE_ENTRY *module;
 +    unsigned int i, n, found;
 +    char bytes[3 * 32 + 1];
-+    LONG count;
 +
-+    if (!ERR_ON(seh)) return;
-+    if (rec->ExceptionCode == EXCEPTION_WINE_NAME_THREAD || rec->ExceptionCode == DBG_PRINTEXCEPTION_C ||
-+        rec->ExceptionCode == DBG_PRINTEXCEPTION_WIDE_C) return;
-+
-+    for (i = 0; i < ARRAY_SIZE(places); i++)
-+        if (!(prev = InterlockedCompareExchangePointer( &places[i], addr, NULL )) || prev == addr) break;
-+    if (i == ARRAY_SIZE(places)) return;
-+
-+    if ((count = InterlockedIncrement( &counts[i] )) > 1)
-+    {
-+        while (!(count % 10)) count /= 10;
-+        if (count == 1) ERR( "place %u again, exception %lx, %lu times now\n", i, rec->ExceptionCode, counts[i] );
-+        return;
-+    }
-+
-+    ERR( "place %u: exception %lx flags %lx at %s%s, parameters %lu %I64x %I64x %I64x\n",
-+         i, rec->ExceptionCode, rec->ExceptionFlags,
-+         debugstr_place( rec->ExceptionAddress ), GetCurrentThreadId() == main_thread_id ? " in the main thread" : "",
-+         rec->NumberParameters, rec->NumberParameters > 0 ? rec->ExceptionInformation[0] : 0,
-+         rec->NumberParameters > 1 ? rec->ExceptionInformation[1] : 0,
-+         rec->NumberParameters > 2 ? rec->ExceptionInformation[2] : 0 );
 +    ERR( " rip %s eflags %lx stack %p-%p\n", debugstr_place( (void *)context->Rip ), context->EFlags,
 +         NtCurrentTeb()->Tib.StackLimit, NtCurrentTeb()->Tib.StackBase );
 +    ERR( " rax %I64x rcx %I64x rdx %I64x rbx %I64x rsp %I64x rbp %I64x rsi %I64x rdi %I64x\n", context->Rax, context->Rcx,
@@ -89,7 +64,7 @@ index 3b524d0..2fd9b2b 100644
 +         context->R10, context->R11, context->R12, context->R13, context->R14, context->R15 );
 +
 +    n = readable_size( code, 32 );
-+    for (found = 0; found < n; found++) snprintf( bytes + 3 * found, 4, "%02x ", code[found] );
++    for (i = 0; i < n; i++) snprintf( bytes + 3 * i, 4, "%02x ", code[i] );
 +    if (n) ERR( " code %s\n", bytes );
 +
 +    n = readable_size( stack, 256 * sizeof(*stack) ) / sizeof(*stack);
@@ -99,6 +74,68 @@ index 3b524d0..2fd9b2b 100644
 +        ERR( " [rsp+%x] %s\n", i * 8, debugstr_place( (void *)stack[i] ) );
 +        found++;
 +    }
++}
++
++/* returns the number of the place the first time it raises an exception, otherwise -1 */
++static int note_exception( const EXCEPTION_RECORD *rec, const CONTEXT *context )
++{
++    static void *volatile places[64];
++    static LONG counts[ARRAY_SIZE(places)];
++    const ULONG64 *stack = (const ULONG64 *)(context->Rsp & ~(ULONG64)7);
++    const ULONG_PTR exe = (ULONG_PTR)NtCurrentTeb()->Peb->ImageBaseAddress;
++    const SIZE_T size = RtlImageNtHeader( (HMODULE)exe )->OptionalHeader.SizeOfImage;
++    void *prev, *place = (void *)((ULONG_PTR)rec->ExceptionAddress | 1);
++    unsigned int i, n;
++    LONG count;
++
++    if (!ERR_ON(seh)) return -1;
++    if (rec->ExceptionCode == EXCEPTION_WINE_NAME_THREAD || rec->ExceptionCode == DBG_PRINTEXCEPTION_C ||
++        rec->ExceptionCode == DBG_PRINTEXCEPTION_WIDE_C) return -1;
++
++    /* RaiseException is the same address for everybody, so the nearest code of the program itself counts too */
++    n = readable_size( stack, 256 * sizeof(*stack) ) / sizeof(*stack);
++    for (i = 0; i < n; i++)
++    {
++        if (stack[i] - exe >= size) continue;
++        place = (void *)((ULONG_PTR)place ^ (stack[i] << 20));
++        break;
++    }
++
++    for (i = 0; i < ARRAY_SIZE(places); i++)
++        if (!(prev = InterlockedCompareExchangePointer( &places[i], place, NULL )) || prev == place) break;
++    if (i == ARRAY_SIZE(places)) return -1;
++
++    if ((count = InterlockedIncrement( &counts[i] )) > 1)
++    {
++        while (!(count % 10)) count /= 10;
++        if (count == 1) ERR( "place %u again, exception %lx, %lu times now\n", i, rec->ExceptionCode, counts[i] );
++        return -1;
++    }
++
++    ERR( "place %u: exception %lx flags %lx at %s%s, parameters %lu %I64x %I64x %I64x\n",
++         i, rec->ExceptionCode, rec->ExceptionFlags,
++         debugstr_place( rec->ExceptionAddress ), GetCurrentThreadId() == main_thread_id ? " in the main thread" : "",
++         rec->NumberParameters, rec->NumberParameters > 0 ? rec->ExceptionInformation[0] : 0,
++         rec->NumberParameters > 1 ? rec->ExceptionInformation[1] : 0,
++         rec->NumberParameters > 2 ? rec->ExceptionInformation[2] : 0 );
++    note_details( rec, context );
++    return i;
++}
++
++/* an exception was handled, and the program goes on somewhere */
++void note_handled( const EXCEPTION_RECORD *rec, const void *target )
++{
++    static const void *volatile targets[32];
++    const void *prev;
++    unsigned int i;
++
++    if (!ERR_ON(seh) || rec->ExceptionCode == EXCEPTION_WINE_NAME_THREAD || rec->ExceptionCode == DBG_PRINTEXCEPTION_C ||
++        rec->ExceptionCode == DBG_PRINTEXCEPTION_WIDE_C) return;
++    for (i = 0; i < ARRAY_SIZE(targets); i++)
++        if (!(prev = InterlockedCompareExchangePointer( (void **)&targets[i], (void *)target, NULL )) || prev == target) break;
++    if (i == ARRAY_SIZE(targets) || prev == target) return;
++    ERR( "exception %lx at %s is handled, going on at %s\n", rec->ExceptionCode, debugstr_place( rec->ExceptionAddress ),
++         debugstr_place( target ) );
 +}
 +
 +/* somebody ends this process or a thread of it */
@@ -127,17 +164,47 @@ index 3b524d0..2fd9b2b 100644
  /*******************************************************************
   *		dispatch_exception
   */
-@@ -199,6 +302,10 @@ NTSTATUS WINAPI dispatch_exception( EXCEPTION_RECORD *rec, CONTEXT *context )
+@@ -199,6 +339,10 @@ NTSTATUS WINAPI dispatch_exception( EXCEPTION_RECORD *rec, CONTEXT *context )
      NTSTATUS status;
      DWORD i;
  
 +#ifdef __arm64ec__
-+    note_exception( rec, context );
++    int place = note_exception( rec, context );
 +#endif
 +
      if (need_backtrace(rec->ExceptionCode))
      {
          struct debugstr_pc_args params;
+@@ -266,11 +410,29 @@ NTSTATUS WINAPI dispatch_exception( EXCEPTION_RECORD *rec, CONTEXT *context )
+     TRACE_CONTEXT( context );
+ 
+     if (call_vectored_handlers( rec, context ) == EXCEPTION_CONTINUE_EXECUTION)
++    {
++#ifdef __arm64ec__
++        if (place >= 0) ERR( "place %d is handled, going on at %s\n", place, debugstr_place( (void *)context->Rip ) );
++#endif
+         NtContinue( context, FALSE );
++    }
+ 
+     if ((status = call_seh_handlers( rec, context )) == STATUS_SUCCESS)
++    {
++#ifdef __arm64ec__
++        if (place >= 0) ERR( "place %d is handled, going on at %s\n", place, debugstr_place( (void *)context->Rip ) );
++#endif
+         NtContinue( context, FALSE );
++    }
+ 
++#ifdef __arm64ec__
++    if (ERR_ON(seh))
++    {
++        ERR( "nobody handles exception %lx flags %lx at %s%s, status %lx\n", rec->ExceptionCode, rec->ExceptionFlags,
++             debugstr_place( rec->ExceptionAddress ), GetCurrentThreadId() == main_thread_id ? " in the main thread" : "", status );
++        if (place < 0) note_details( rec, context );
++    }
++#endif
+     if (status != STATUS_UNHANDLED_EXCEPTION) RtlRaiseStatus( status );
+     return NtRaiseException( rec, context, FALSE );
+ }
 diff --git a/dlls/ntdll/loader.c b/dlls/ntdll/loader.c
 index 239016c..24f6e9b 100644
 --- a/dlls/ntdll/loader.c
@@ -153,23 +220,24 @@ index 239016c..24f6e9b 100644
          peb->FastPebLock        = &peb_lock;
          peb->TlsBitmap          = &tls_bitmap;
 diff --git a/dlls/ntdll/ntdll_misc.h b/dlls/ntdll/ntdll_misc.h
-index f26eb27..685b7bf 100644
+index f26eb27..681d153 100644
 --- a/dlls/ntdll/ntdll_misc.h
 +++ b/dlls/ntdll/ntdll_misc.h
-@@ -128,6 +128,11 @@ static inline void ascii_to_unicode( WCHAR *dst, const char *src, size_t len )
+@@ -128,6 +128,12 @@ static inline void ascii_to_unicode( WCHAR *dst, const char *src, size_t len )
  extern TEB_FLS_DATA *fls_alloc_data(void);
  extern void heap_thread_detach(void);
  
 +#ifdef __arm64ec__
 +extern DWORD main_thread_id;
 +extern void note_end( const char *what, HANDLE handle, LONG code );
++extern void note_handled( const EXCEPTION_RECORD *rec, const void *target );
 +#endif
 +
  #define need_backtrace(exc_code) \
      WINE_BACKTRACE_LOG_ON() && exc_code != EXCEPTION_WINE_NAME_THREAD \
      && exc_code != DBG_PRINTEXCEPTION_WIDE_C && exc_code != DBG_PRINTEXCEPTION_C \
 diff --git a/dlls/ntdll/signal_arm64ec.c b/dlls/ntdll/signal_arm64ec.c
-index ed4b784..a82442c 100644
+index ed4b784..0cfce9c 100644
 --- a/dlls/ntdll/signal_arm64ec.c
 +++ b/dlls/ntdll/signal_arm64ec.c
 @@ -880,6 +880,8 @@ NTSTATUS SYSCALL_API NtTerminateProcess( HANDLE handle, LONG exit_code )
@@ -190,3 +258,11 @@ index ed4b784..a82442c 100644
      if (pThreadTerm && enter_syscall_callback())
      {
          pThreadTerm( handle, exit_code );
+@@ -1759,6 +1763,7 @@ void WINAPI RtlUnwindEx( PVOID end_frame, PVOID target_ip, EXCEPTION_RECORD *rec
+     }
+ 
+     rec->ExceptionFlags |= EXCEPTION_UNWINDING | (end_frame ? 0 : EXCEPTION_EXIT_UNWIND);
++    if (end_frame && rec != &record) note_handled( rec, target_ip );
+ 
+     TRACE( "code=%lx flags=%lx end_frame=%p target_ip=%p\n",
+            rec->ExceptionCode, rec->ExceptionFlags, end_frame, target_ip );

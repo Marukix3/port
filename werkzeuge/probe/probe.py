@@ -897,7 +897,7 @@ def start(oben, unten, name, bis):
         pruefe('Das Spiel darf seinen eigenen, schon gelaufenen Code reparieren', 'reparieren vorher 64 falsch 0 selbst 64' in b, re.findall(r'reparieren.*|lesen in Code.*', b))
         pruefe('Fehler in geschütztem Code behandelt Windows wie auf dem PC, statt dass das Spiel verschwindet', 'fehler behandelt 4 von 4' in b, re.findall(r'fehler.*', b))
         soll = hashlib.sha256((pathlib.Path(__file__).resolve().parents[2] / 'app/assets/duo/ntdll.dll').read_bytes()).hexdigest()
-        h = root(f'sha256sum $(find /data/data/{APP}/files -path "*lib/wine/aarch64-windows/ntdll.dll") /data/data/{APP}/files/imagefs/home/xuser-CUSTOM*/.wine/drive_c/windows/system32/ntdll.dll; sha256sum /data/data/{APP}/files/duo_ntdll.dll')
+        h = root(f'sha256sum $(find /data/data/{APP}/files -path "*lib/wine/aarch64-windows/ntdll.dll") /data/data/{APP}/files/imagefs/home/xuser-CUSTOM*/.wine/drive_c/windows/system32/ntdll.dll; sha256sum /data/data/{APP}/files/duo_ntdll.dll; find /data/data/{APP}/files -name ntdll.dll | grep system32')
         pruefe('Dafür liegt die korrigierte ntdll.dll schon beim allerersten Start an ihrem Platz', h.count(soll) == 2 and '790a6bd8f3b1' in h, h)
         m = re.search(r'neben Code: Uhrzeit 0{8} Prozess 0{8}, 200000 mal geschrieben in (\d+) ms', b)
         pruefe('Neben seinem Code darf es schreiben, schnell und auch über Windows', m and int(m[1]) < 2000, re.findall(r'neben Code.*', b))
