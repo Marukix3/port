@@ -43,7 +43,7 @@ def vorbereiten():
             return True
         if p == 'leer' and time.time() - t > 30:
             break
-        f = shell('logcat -d -v time preLaunchApp:* LaunchDependencies:* *:S | grep -v beginning')
+        f = shell('logcat -d -v time preLaunchApp:E *:S | grep -v beginning')
         if f and time.time() - t > 20:
             sag('Der Start meldet einen Fehler\n' + f[:1800])
             fehler = shell('logcat -d -v time | grep -iE "download|okhttp|http" | grep -viE "ThreadedRenderer" | tail -25')
