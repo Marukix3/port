@@ -33,7 +33,7 @@ static LONG WINAPI fang(EXCEPTION_POINTERS *e) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 extern int gleich1(uint32_t), gleich2(uint32_t), gleich3(void *), gleich4(uint32_t, double *), gleich5(uint32_t, float *), gleich6(uint32_t), gleich7(uint32_t), gleich8(uint32_t), gleich9(uint32_t);
-extern unsigned char platz7[], geschuetzt[];
+extern unsigned char platz7[], geschuetzt[], rein[], reindaten[];
 static DWORD WINAPI faul(void *p) { volatile int x = ((int (*)(void))daneben)(); (void)x; WaitForSingleObject(p, INFINITE); return 0; }
 
 typedef NTSTATUS (NTAPI *pipe_t)(HANDLE *, ULONG, OBJECT_ATTRIBUTES *, IO_STATUS_BLOCK *, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, LARGE_INTEGER *);
@@ -155,6 +155,21 @@ static void selbst(void) {
     VirtualProtect(geschuetzt, 4096, PAGE_EXECUTE_READ, &alt); gefangen = 0; ((int (*)(void))geschuetzt)(); geschuetzt[1] = 8;
     SAG("selbst schreibgeschuetzte Seite, Ausnahmen %ld (Windows: 1), danach %d\n", gefangen, ((int (*)(void))geschuetzt)());
     geschuetzt[1] = 9;
+
+    /* Gewöhnlicher Code, der nur zum Ändern kurz beschreibbar ist */
+    int (*re)(void) = (void *)rein; uint32_t wert = 0x22000001; IO_STATUS_BLOCK io = {0};
+    GUT("gewoehnlicher Abschnitt", 0x11111111, re());
+    VirtualProtect(rein, 4096, PAGE_EXECUTE_READWRITE, &alt); GUT("  beschreibbar gemacht", 0x11111111, re());
+    GUT("  Uhrzeit daneben", 0, uhr(reindaten)); re();
+    if (rohr(8, 61)) {
+        struct auftrag w = {nummer("NtWriteFile"), 8, {(uint64_t)schreiben, 0, 0, 0, (uint64_t)&io, (uint64_t)&wert, 4, 0, 0}}, l = {nummer("NtReadFile"), 8, {(uint64_t)lesen, 0, 0, 0, (uint64_t)&io, (uint64_t)(rein + 1), 4, 0, 0}};
+        direkt(&w); direkt(&l); GUT("  reparieren", 0, l.ret); GUT("  danach", wert, re()); CloseHandle(lesen); CloseHandle(schreiben);
+    }
+    *(volatile uint32_t *)(rein + 1) = 0x22000002; GUT("  selbst geaendert", 0x22000002, re());
+    VirtualProtect(rein, 4096, alt, &alt); SAG("selbst   wieder geschuetzt, vorher %lx (Windows: 40, Wine: 80)\n", alt); GUT("  laeuft", 0x22000002, re());
+    freigeben = rein; gefangen = 0; *(volatile uint32_t *)(rein + 1) = 0x22000003;
+    SAG("selbst   Schreiben gemeldet %ld mal (Windows: 1), danach %x\n", gefangen, re());
+    VirtualProtect(rein, 4096, PAGE_EXECUTE_READ, &alt);
     freigeben = 0;
 }
 /* Eine Seite, deren Betreten Windows einmal meldet. Alte Kopierschutze benutzen das */

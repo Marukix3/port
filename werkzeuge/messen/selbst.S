@@ -108,3 +108,15 @@ geschuetzt:
     mov $9, %eax
     ret
     .balign 4096
+
+# Gewöhnlicher Code in einem Abschnitt, den erst das Programm selbst vorübergehend beschreibbar macht
+.section .rein,"xr"
+.balign 4096
+.globl rein, reindaten
+rein:
+    .byte 0xb8, 0x11, 0x11, 0x11, 0x11
+    ret
+    .balign 64
+reindaten:
+    .zero 64
+    .balign 4096
