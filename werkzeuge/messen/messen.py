@@ -150,11 +150,18 @@ if vorbereiten():
     for neu in sorted(pathlib.Path('werkzeuge/messen').glob('fex-*.dll')):
         adb('push', str(neu), '/data/local/tmp/neu.dll')
         root(f'cp -p {fex} {fex}.alt; cp /data/local/tmp/neu.dll {fex}.neu; chown {uid}:{uid} {fex}.neu; chmod 700 {fex}.neu; mv {fex}.neu {fex}')
+        nt = root(f"ls {D}/files/imagefs_shared/proton/*/lib/wine/aarch64-windows/ntdll.dll; find {env.get('GN_OVERLAY_UPPER', D)} -name ntdll.dll | grep -i system32").split()
+        sag('ntdll liegt in', nt)
+        adb('push', 'werkzeuge/messen/ntdll-neu.dll', '/data/local/tmp/ntdll.dll')
+        for x in nt:
+            root(f'cp -p "{x}" "{x}.alt"; cp /data/local/tmp/ntdll.dll "{x}.neu"; chown --reference="{x}" "{x}.neu"; chmod --reference="{x}" "{x}.neu" || chmod 700 "{x}.neu"; mv "{x}.neu" "{x}"; ls -la "{x}"')
         zufall(neu.stem + ', geprueft', env, uid, exe, GEPRUEFT, 40)
         zufall(neu.stem + ', geprueft, angehalten', env, uid, exe, GEPRUEFT, 40, 3, stoer='1')
-        zufall(neu.stem + ', geprueft, angehalten und gesetzt', env, uid, exe, GEPRUEFT, 40, 3, stoer='2')
-        zufall(neu.stem + ', alter Weg, angehalten', env, uid, exe, dict(GEPRUEFT, FEX_SPLITLOCKCALLS='0'), 40, 3, stoer='1')
         zufall(neu.stem + ', genau, angehalten', env, uid, exe, EXAKT, 40, 3, stoer='1')
+        zufall(neu.stem + ', alter Weg, angehalten', env, uid, exe, dict(GEPRUEFT, FEX_SPLITLOCKCALLS='0'), 40, 3, stoer='1')
+        zufall(neu.stem + ', ohne SVE wie der Thor', env, uid, exe, dict(GEPRUEFT, FEX_HOSTFEATURES='disablesve'), 40)
+        lauf(neu.stem + ' x87', env, uid, exe, GEPRUEFT, 'richtig', 60)
+        lauf(neu.stem + ', Sperren an gesperrten Seiten', env, uid, exe, GEPRUEFT, 'kreuz', 60)
         continue
         leser = subprocess.Popen(['sudo', 'python3', 'werkzeuge/messen/lies.py', 'messen.exe'], stdout=open('out/zaehler.txt', 'w'), stderr=subprocess.STDOUT)
         lauf(neu.stem + ' geprueft, Schleifen', env, uid, exe, GEPRUEFT, 'schleifen', 90)

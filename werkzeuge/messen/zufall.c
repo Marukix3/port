@@ -102,7 +102,7 @@ static void befehl2(G *g) {
     }
     if (k < 4) {                                                        /* ah, ch, dh, bh */
         int a = Z(g, 4), c = Z(g, 4); if (!frei(g, 1 << a) || !frei(g, 1 << c)) return; a |= Z(g, 2) << 2; c |= 4; op = Z(g, 10);
-        if (op < 8) { if (op == 2 || op == 3) mitcf(g); b(g, op * 8 + (Z(g, 2) ? 2 : 0)); b(g, 0xC0 | c << 3 | a); g->D = op == 1 || op == 4 || op == 6 ? ALLE & ~AF : ALLE; }
+        if (op < 8) { if (op == 2 || op == 3) mitcf(g); b(g, op * 8 + (Z(g, 2) ? 2 : 0)); b(g, 0xC0 | c << 3 | a); g->D = ALLE; }
         else if (op == 8) { b(g, Z(g, 2) ? 0x86 : 0x88); b(g, 0xC0 | c << 3 | a); } else { b(g, 0x0F); b(g, Z(g, 2) ? 0xB6 : 0xBE); b(g, 0xC0 | (a & 3) << 3 | c); }
     } else if (k == 4) {                                                /* 16 Bit über den Stapel */
         b(g, 0x66); push(g, r); b(g, 0x66); pop(g, r2);
@@ -165,14 +165,14 @@ static void befehl1(G *g) {
         op = Z(g, 8); if (op == 2 || op == 3) mitcf(g);
         if (Z(g, 2)) I1(g, sz, r, r2, 0, 0, op * 8 + (Z(g, 2) ? 2 : 0) + v);
         else { int kurz = sz > 1 && Z(g, 2); I1(g, sz, op, r, 0, 0, sz == 1 ? 0x80 : kurz ? 0x83 : 0x81); if (kurz) b(g, Z32(g)); else imm(g, sz, Z32(g)); }
-        g->D = op == 1 || op == 4 || op == 6 ? ALLE & ~AF : ALLE;
+        g->D = ALLE;
     } else if (k < 38) {                                                /* Rechnen mit Speicher */
         op = Z(g, 8); m = platz(g, -1); if (op == 2 || op == 3) mitcf(g); int wie = Z(g, 5);
         if (wie == 0) I1(g, sz, r, 0, &m, 0, op * 8 + 2 + v);
         else if (wie < 3 || op == 7) I1(g, sz, r, 0, &m, 0, op * 8 + v);
         else if (wie == 3) ins(g, 0, sz, 1, r, 0, &m, sz == 1 ? 3 : 0, 0, op * 8 + v, -1, -1);
         else { ins(g, 0, sz, Z(g, 2), op, 0, &m, 0, sz == 8 ? 4 : sz, sz == 1 ? 0x80 : 0x81, -1, -1); imm(g, sz, Z32(g)); }
-        g->D = op == 1 || op == 4 || op == 6 ? ALLE & ~AF : ALLE;
+        g->D = ALLE;
     } else if (k < 50) {                                                /* Bewegen */
         int wie = Z(g, 7);
         if (wie == 0) I1(g, sz, r, r2, 0, 0, 0x88 + v);
@@ -328,10 +328,10 @@ static void unterschied(const struct zustand *a, const struct zustand *b_) {
     for (int i = 0; i < CTX; i++) if (a->ctx[i] != b_->ctx[i]) { int e = i; while (e < CTX && e < i + 16 && a->ctx[e] != b_->ctx[e]) e++; if (k++ < 24) { SAG("    Platz %x:", i); for (int q = i; q < e; q++) SAG(" %02x", a->ctx[q]); SAG(" statt"); for (int q = i; q < e; q++) SAG(" %02x", b_->ctx[q]); SAG("\n"); } i = e; }
 }
 /* Ein anderer Thread hält das Programm dauernd an, sieht hinein und lässt es weiterlaufen. Davon darf es nichts merken */
-static volatile LONG angehalten; static int stoerart;
+static volatile LONG angehalten, genug; static int stoerart;
 static DWORD WINAPI stoeren(void *p) {
     static _Alignas(16) CONTEXT c; uint64_t s = 12345;
-    for (;;) {
+    while (!genug) {
         SuspendThread(p); c.ContextFlags = CONTEXT_FULL; if (GetThreadContext(p, &c) && stoerart == 2) SetThreadContext(p, &c);
         ResumeThread(p); angehalten++; for (volatile int i = (int)(zz(&s) >> 50); i > 0; i--) { } if (!(angehalten & 15)) Sleep(1);
     }
@@ -360,8 +360,8 @@ int main(int argc, char **argv) {
     }
     FILE *d = fopen(pfad, "rb"); if (!d || fread(soll, 8, n, d) != n) { SAG("soll.bin fehlt\n"); return 1; } fclose(d);
     int sek = atoi(argv[3]); uint64_t s = strtoull(argv[4], 0, 0) * 0x9E3779B97F4A7C15ull | 1, laeufe = 0; int immer = 0, selten = 0, gemeldet = 0; double t1 = jetzt(), te = 0;
-    SAG("gebaut in %.1f s\n", t1 - t0);
-    if (argc > 6) { stoerart = atoi(argv[6]); HANDLE ich; DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &ich, 0, 0, DUPLICATE_SAME_ACCESS); CreateThread(0, 0, stoeren, ich, 0, 0); }
+    SAG("gebaut in %.1f s\n", t1 - t0); HANDLE stoerer = 0;
+    if (argc > 6) { stoerart = atoi(argv[6]); HANDLE ich; DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &ich, 0, 0, DUPLICATE_SAME_ACCESS); stoerer = CreateThread(0, 0, stoeren, ich, 0, 0); }
     while (jetzt() - t1 < sek) {
         uint32_t f = laeufe < n ? (uint32_t)laeufe : (uint32_t)((zz(&s) >> 32) % n); if (laeufe == n) te = jetzt() - t1; laeufe++;
         laufen(&z, f, ort(beginn[f]), fahnen[f]);
@@ -371,6 +371,7 @@ int main(int argc, char **argv) {
             else { selten++; if (gemeldet++ < 12) { SAG("SELTEN FALSCH: Folge %u, Lauf %llu, %.1f s, wieder %d\n", f, (unsigned long long)laeufe, jetzt() - t1, wieder); for (int k = 0; k < 4; k++) { laufen(&y, f, ort(beginn[f]), fahnen[f]); if (summe(&y) == soll[f]) break; } unterschied(&z, &y); } }
         }
     }
+    genug = 1; if (stoerer) WaitForSingleObject(stoerer, 5000);
     SAG("zufall %s: %llu Laeufe, erster Durchgang %.1f s, immer falsch %d, selten falsch %d, angehalten %ld\n", argv[4], (unsigned long long)laeufe, te, immer, selten, angehalten);
     return selten ? 3 : immer ? 2 : 0;
 }
