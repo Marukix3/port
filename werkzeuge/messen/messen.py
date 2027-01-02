@@ -30,8 +30,14 @@ def vorbereiten():
     global SAUBER
     SAUBER = True
     unten.js(f"Object.assign(g(),{{t:'exe',path:{json.dumps(SPIEL)},exe:'CodeVein.exe',gid:678960,drm:0,proj:'CodeVein',breit:1280,hoch:0,scale:100}});save()")
-    time.sleep(1)
-    sag(unten.js('JSON.stringify(g())'))
+    # Die Laufzeit muss einmal offen gewesen sein, sonst kennt sie das Gerät noch nicht und nimmt den falschen Windows-Teil
+    unten.js('Native.library()')
+    time.sleep(15)
+    unten.js('Native.quit()')
+    time.sleep(5)
+    symbol()
+    time.sleep(3)
+    sag(vorn(), unten.js('JSON.stringify(g())'))
     unten.tipp('text=Starten')
     t, alt = time.time(), None
     while time.time() - t < 1200:
@@ -107,6 +113,13 @@ if vorbereiten():
     p, uid, env, exe, fex = umgebung()
     subprocess.run(['sudo', 'docker', 'cp', f'a13:{fex}', 'out/libarm64ecfex.dll']) if fex else None
     lauf('wie in der App', env, uid, exe)
+    wie = root(f'ls -laZ {fex}; md5sum {fex}')
+    sag(wie)
+    for neu in sorted(pathlib.Path('werkzeuge/messen').glob('fex-*.dll')):
+        adb('push', str(neu), '/data/local/tmp/neu.dll')
+        root(f'cp -p {fex} {fex}.alt; cp /data/local/tmp/neu.dll {fex}.neu; chown {uid}:{uid} {fex}.neu; chmod 700 {fex}.neu; mv {fex}.neu {fex}')
+        lauf(neu.stem, env, uid, exe)
+        root(f'mv {fex}.alt {fex}')
     lauf('Denuvo-Voreinstellung', env, uid, exe, {'FEX_TSOENABLED': '0', 'FEX_SMCCHECKS': 'full', 'FEX_HIDEHYPERVISORBIT': '1'}, 'richtig')
     lauf('ohne Pruefung auf geaenderten Code', env, uid, exe, {'FEX_SMCCHECKS': 'none'})
     lauf('Volatile', env, uid, exe, {'FEX_EXP_VOLATILE': '1'})
