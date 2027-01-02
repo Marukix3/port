@@ -505,6 +505,8 @@ def steam_zuordnung(oben, unten):
     time.sleep(6)
     foto('steam-zuordnung')
     pruefe('Mit Steam-Konto wird aus dem kopierten Ordner das Steam-Spiel Code Vein', ok, kennung() + ' ' + root(f'ls -a "/data/data/{APP}/CustomGames/CODE VEIN"').replace('\n', ' '))
+    # Womit die Laufzeit Code Vein starten würde
+    (AUS / 'einstellungen.json').write_text(root(f'cat /data/data/{APP}/files/imagefs/home/xuser-STEAM_678960/.container'))
     shell(f'am force-stop {APP}')
     root(f'sed -i "/kennung_codevein/d" /data/data/{APP}/shared_prefs/duo.xml')
     for e in ('', '-wal', '-shm'):
