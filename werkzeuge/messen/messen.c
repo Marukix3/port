@@ -32,6 +32,7 @@ static LONG WINAPI fang(EXCEPTION_POINTERS *e) {
     if (e->ExceptionRecord->ExceptionCode == EXCEPTION_ILLEGAL_INSTRUCTION) { e->ContextRecord->Rip += 2; return EXCEPTION_CONTINUE_EXECUTION; }
     return EXCEPTION_CONTINUE_SEARCH;
 }
+extern int x87still(uint32_t, double *), x87normal(uint32_t, double *);
 extern int gleich1(uint32_t), gleich2(uint32_t), gleich3(void *), gleich4(uint32_t, double *), gleich5(uint32_t, float *), gleich6(uint32_t), gleich7(uint32_t), gleich8(uint32_t), gleich9(uint32_t);
 extern unsigned char platz7[], geschuetzt[], rein[], reindaten[];
 static DWORD WINAPI faul(void *p) { volatile int x = ((int (*)(void))daneben)(); (void)x; WaitForSingleObject(p, INFINITE); return 0; }
@@ -102,7 +103,9 @@ static void selbst(void) {
     for (uint32_t i = 1; i <= 300; i++) f += gleich1(i) != (int)i; GUT("naechster Befehl", 0, f); f = 0;
     for (uint32_t i = 1; i <= 300; i++) f += gleich2(i) != (int)i + 1; GUT("naechster Befehl, mit Uebertrag", 0, f); f = 0;
     for (uint32_t i = 1; i <= 300; i++) { unsigned char b[5] = {0xb8}; memcpy(b + 1, &i, 4); f += gleich3(b) != (int)i; } GUT("rep movsb in den naechsten Befehl", 0, f); f = 0;
-    for (uint32_t i = 1; i <= 300; i++) { double d = 0; f += gleich4(i, &d) != (int)i || d < 4.1415926 || d > 4.1415927; } GUT("mit Werten im x87", 0, f); f = 0;
+    for (uint32_t i = 1; i <= 300; i++) { double d = 0; int e = gleich4(i, &d); if (e != (int)i || d < 4.1415926 || d > 4.1415927) { if (!f++) SAG("selbst x87 zuerst falsch bei %u: %d, %.17g\n", i, e, d); } } GUT("mit Werten im x87", 0, f); f = 0;
+    for (uint32_t i = 1; i <= 300; i++) { double d = 0; int e = x87still(i, &d); if (e != (int)i + 7 || d < 4.1415926 || d > 4.1415927) { if (!f++) SAG("selbst x87 still zuerst falsch bei %u: %d, %.17g\n", i, e, d); } } GUT("x87, daneben geschrieben", 0, f); f = 0;
+    for (uint32_t i = 1; i <= 300; i++) { double d = 0; int e = x87normal(i, &d); if (e != (int)i + 7 || d < 4.1415926 || d > 4.1415927) { if (!f++) SAG("selbst x87 normal zuerst falsch bei %u: %d, %.17g\n", i, e, d); } } GUT("x87, gewoehnlicher Abschnitt", 0, f); f = 0;
     for (uint32_t i = 1; i <= 300; i++) { float v[4] = {1, 2, 3, i}; f += gleich5(i, v) != (int)i || v[0] != 2 || v[3] != 2.f * i; } GUT("mit Werten in xmm", 0, f); f = 0;
     for (uint32_t i = 1; i <= 100; i++) f += gleich6(i) != (int)(i * (i + 1) / 2); GUT("Schleife aendert sich selbst", 0, f); f = 0;
     for (uint32_t i = 1; i <= 300; i++) f += gleich8(i) != (int)i; GUT("hinter einem Aufruf", 0, f); f = 0;

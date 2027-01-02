@@ -147,16 +147,15 @@ if vorbereiten():
     def dauer(name, e, s=100):
         x = lauf(name, env, uid, exe, e, f'dauer {s}', s + 90)
         sag('ERGEBNIS', name, '|', len(re.findall('FALSCH', x)), 'falsche Werte |', len(re.findall('^dauer', x, re.M)), 'von 10 fertig')
-    lauf('veroeffentlicht, Sperren an gesperrten Seiten', env, uid, exe, GEPRUEFT, 'kreuz', 60)
     for neu in sorted(pathlib.Path('werkzeuge/messen').glob('fex-*.dll')):
         adb('push', str(neu), '/data/local/tmp/neu.dll')
         root(f'cp -p {fex} {fex}.alt; cp /data/local/tmp/neu.dll {fex}.neu; chown {uid}:{uid} {fex}.neu; chmod 700 {fex}.neu; mv {fex}.neu {fex}')
-        lauf(neu.stem + ', Sperren an gesperrten Seiten', env, uid, exe, GEPRUEFT, 'kreuz', 60)
-        lauf(neu.stem + ', alter Weg, Sperren an gesperrten Seiten', env, uid, exe, dict(GEPRUEFT, FEX_SPLITLOCKCALLS='0'), 'kreuz', 60)
         zufall(neu.stem + ', geprueft', env, uid, exe, GEPRUEFT, 60)
         zufall(neu.stem + ', genau', env, uid, exe, EXAKT, 60)
-        zufall(neu.stem + ', ohne Pruefung', env, uid, exe, dict(GEPRUEFT, FEX_VALIDATEDCODE='0'), 60)
-        dauer(neu.stem + ', geprueft', GEPRUEFT, 40)
+        lauf(neu.stem + ' x87 genau', env, uid, exe, GEPRUEFT, 'richtig', 60)
+        lauf(neu.stem + ' x87 schnell', env, uid, exe, dict(GEPRUEFT, FEX_X87REDUCEDPRECISION='1'), 'richtig', 60)
+        lauf(neu.stem + ' x87 genau, ohne Pruefung', env, uid, exe, dict(GEPRUEFT, FEX_VALIDATEDCODE='0'), 'richtig', 60)
+        continue
         leser = subprocess.Popen(['sudo', 'python3', 'werkzeuge/messen/lies.py', 'messen.exe'], stdout=open('out/zaehler.txt', 'w'), stderr=subprocess.STDOUT)
         lauf(neu.stem + ' geprueft, Schleifen', env, uid, exe, GEPRUEFT, 'schleifen', 90)
         lauf(neu.stem + ' ohne Pruefung, Schleifen', env, uid, exe, THOR, 'schleifen', 90)

@@ -168,3 +168,35 @@ KREUZ kreuz_wenn, lock cmpxchg [rcx], rdx
 KREUZ kreuz_oder, lock or [rcx], rdx
 KREUZ kreuz_tausch4, xchg [rcx], edx
 KREUZ kreuz_tausch2, xchg [rcx], dx
+
+# x87-Werte, die einen Schreibzugriff neben den Code überleben müssen. ecx = Wert, rdx = Ziel
+.macro X87 name
+.globl \name
+    .balign 64
+\name:
+    fld1
+    fldpi
+    mov [rip+7f], ecx
+    mov eax, [rip+7f]
+    faddp
+    add eax, 7
+    fstp qword ptr [rdx]
+    ret
+    .balign 16
+7:  .quad 0
+.endm
+.section .schutz,"wx"
+X87 x87still
+.section .normal,"wx"
+.text
+.globl x87normal
+    .balign 64
+x87normal:
+    fld1
+    fldpi
+    mov [rsp+8], ecx
+    mov eax, [rsp+8]
+    faddp
+    add eax, 7
+    fstp qword ptr [rdx]
+    ret
