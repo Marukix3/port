@@ -747,7 +747,7 @@ def halbtot(oben, unten):
     e = x[x.find('== Ende des Spiels'):].split('\n== ')[0]
     pruefe('Der Bericht hält fest, was beim Absturz noch da war', 'Von CodeVein-Win64-Shipping.exe sind noch' in e and 'ends with 3, called by the main thread' in e and '-- Android dazu' in e, e[:1800])
     v = x[x.find('== Verlauf des Starts'):].split('\n== ')[0]
-    pruefe('Er zeigt auch den Verlauf des Starts', 'CodeVein-Win64-Shipping.exe' in v and re.search(r'\n\d+:\d\d  \d+ \d+ %', v) and 'zuletzt' in v, v[:1500])
+    pruefe('Er zeigt auch den Verlauf des Starts', 'CodeVein-Win64-Shipping.exe' in v and re.search(r'\n\d+:\d\d  \d+ \(\d+\) \d+ %', v) and 'zuletzt' in v, v[:1500])
     unten.js('Native.quit()')
     warte(lambda: unten.js("S.phase==='leer'"), 60)
     root(ordner + '; rm -f "$d/CodeVein-Win64-Shipping.exe"')

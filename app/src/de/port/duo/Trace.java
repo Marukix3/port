@@ -88,7 +88,7 @@ final class Trace {
     private static void story(int pid, String name) {
         final int at;
         synchronized (stories) { if (stories.size() == 4) stories.remove(0); stories.add(name); at = stories.size() - 1; }
-        StringBuilder lines = new StringBuilder(name).append(", je zehn Sekunden: Prozessor des Hauptthreads und aller, Übersetzen, Ausnahmen, krumme Zugriffe, neue Stücke, Systemaufrufe, häufigste Stelle\n");
+        StringBuilder lines = new StringBuilder(name).append(", je zehn Sekunden: Prozessor des Hauptthreads, auf welchem Kern, und aller Threads, Übersetzen, Ausnahmen, krumme Zugriffe, neue Stücke, Systemaufrufe, häufigste Stelle\n");
         Map<Long, Integer> sizes = new HashMap<>();
         Map<Long, int[]> total = new HashMap<>(), part = new HashMap<>();
         Map<Long, String> modules = new HashMap<>(), texts = new HashMap<>();
@@ -125,7 +125,7 @@ final class Trace {
                     for (int i = 0; i < CALLS; i++) now[5] += head.getInt(0x1000 + i * 4) + head.getInt(0x2000 + i * 4);
                 }
                 if (slot >= 0) { now[2] = slots.getLong(slot + 24); now[3] = slots.getLong(slot + 32); now[4] = slots.getLong(slot + 40) | slots.getLong(slot + 88) << 32; }
-                lines.append(String.format(Locale.ROOT, "%d:%02d  %.0f %.0f %%, %.0f %%, %.0f %%, %d, %d, %d", (t - began) / 60000, (t - began) / 1000 % 60, (now[0] - old[0]) / s, (now[1] - old[1]) / s, (now[2] - old[2]) * 100.0 / f / s,
+                lines.append(String.format(Locale.ROOT, "%d:%02d  %.0f (%s) %.0f %%, %.0f %%, %.0f %%, %d, %d, %d", (t - began) / 60000, (t - began) / 1000 % 60, (now[0] - old[0]) / s, core(pid), (now[1] - old[1]) / s, (now[2] - old[2]) * 100.0 / f / s,
                     (now[3] - old[3]) * 100.0 / f / s, (now[4] & 0xffffffffL) - (old[4] & 0xffffffffL), (now[4] >>> 32) - (old[4] >>> 32), now[5] - old[5]));
                 old = now;
                 List<Map.Entry<Long, int[]>> most = most(part);
@@ -150,6 +150,12 @@ final class Trace {
             }
         } catch (ErrnoException e) { Log.w(Second.TAG, "Verlauf", e); }
         if (mem != null) try { Os.close(mem); } catch (ErrnoException e) { Log.w(Second.TAG, e); }
+    }
+    /** Der Kern, auf dem der Hauptthread zuletzt lief. */
+    private static String core(int pid) {
+        String s = first(new File("/proc/" + pid + "/task/" + pid + "/stat"));
+        String[] f = s.substring(Math.max(0, s.lastIndexOf(')') + 1)).trim().split(" ");
+        return f.length > 36 ? f[36] : "?";
     }
     /** Ist der Hauptthread eines Programms zu Ende? */
     private static boolean gone(int pid) {
