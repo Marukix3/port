@@ -23,6 +23,7 @@ import app.gamenative.utils.ContainerUtils;
 import app.gamenative.utils.CustomGameScanner;
 import app.gamenative.utils.SteamUtils;
 import com.winlator.container.Container;
+import com.winlator.core.KeyValueSet;
 import com.winlator.core.envvars.EnvVars;
 import com.winlator.inputcontrols.ExternalController;
 import com.winlator.widget.XServerRendererView;
@@ -34,6 +35,7 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -82,17 +84,19 @@ final class Engine {
     // ---- Zustand
 
     private static XEnvironment env() { return PluviaApp.Companion.getXEnvironment$app_legacyRelease(); }
-    private static XServer server() {
+    static XServer server() {
         XServerRendererView v = PluviaApp.Companion.getXServerView$app_legacyRelease();
         return v == null ? null : v.getxServer();
     }
-    static boolean booting() { return PluviaApp.Companion.isBootingSplashShowing() || server() != null || env() != null; }
+    static boolean running() { return server() != null || env() != null; }
+    static boolean booting() { return PluviaApp.Companion.isBootingSplashShowing() || running(); }
 
-    /** leer, start, boot, spiel, pause oder laufzeit (deren eigene Oberfläche ist offen) */
+    /** leer, start, boot, laden (das Spiel läuft, zeigt aber noch kein Bild), spiel, pause oder laufzeit (deren eigene Oberfläche ist offen) */
     static String phase() {
-        if (env() != null || server() != null) {
+        if (Start.again()) return "start";
+        if (running()) {
             if (PluviaApp.Companion.isBootingSplashShowing()) return "boot";
-            return PluviaApp.Companion.isOverlayPaused() ? "pause" : "spiel";
+            return PluviaApp.Companion.isOverlayPaused() ? "pause" : Start.waiting() ? "laden" : "spiel";
         }
         if (PluviaApp.Companion.isBootingSplashShowing()) return "boot";
         if (starting != null) return "start";
@@ -124,7 +128,9 @@ final class Engine {
         o.put("phase", p);
         JSONObject s = starting;
         if (s != null) o.put("startet", s.optString("id"));
-        if (!"spiel".equals(p)) return;
+        if (Start.waiting()) o.put("start", Start.info());
+        if (running() && Start.single()) o.put("einzeln", true);
+        if (!"spiel".equals(p) && !"laden".equals(p)) return;
         float[] f = frames(System.nanoTime() - 2000000000L);
         o.put("fps", Math.round(f[0] * 10) / 10.0);
         MetricsSnapshot m = PowerManager.INSTANCE.getLatestMetrics();
@@ -172,6 +178,7 @@ final class Engine {
     static void play(final JSONObject g) {
         if (starting != null || env() != null) return;
         starting = game = g;
+        Start.begin(g);
         Crash.step(app, "spiel");
         work.execute(new Runnable() { @Override public void run() {
             String id = null, why = null;
@@ -181,21 +188,34 @@ final class Engine {
             final String app = id, say = why;
             Second.ui.post(new Runnable() { @Override public void run() {
                 Activity a = Second.owner();
-                if (app == null || a == null) { starting = null; Crash.step(Engine.app, ""); if (say != null) Pane.js("toast(" + JSONObject.quote(say) + ")"); return; }
+                if (app == null || a == null || !Start.waiting()) {
+                    starting = null;
+                    Start.stop(say == null ? "abgebrochen" : say);
+                    Crash.step(Engine.app, "");
+                    if (say != null) Pane.js("toast(" + JSONObject.quote(say) + ")");
+                    return;
+                }
+                Start.say("Der Windows-Teil wird vorbereitet.");
                 launch(a, app);
             } });
         } });
     }
 
+    private static final int VEIN = 678960;
+    /** Die Anmeldung bei Steam ist offen. Sobald sie geklappt hat, geht es zurück zur Startseite. */
+    static boolean login;
+    static void login(Activity from) { login = true; library(from); }
+
     /** Das Spiel, das auch ohne erkanntes Steam-Konto starten soll. */
     private static String anyway = "";
     /**
      * Gehört der Spielordner zu einem Steam-Spiel des angemeldeten Kontos? Die Laufzeit erkennt das am Ordnernamen, aber nur, solange ihr Steam-Dienst
-     * läuft. Der startet sonst erst mit ihrer eigenen Oberfläche.
+     * läuft. Der startet sonst erst mit ihrer eigenen Oberfläche. Gleich nach dem Anmelden lädt Steam die Spieleliste noch, das kann dauern.
      */
-    private static boolean owned(String path) {
+    private static boolean owned(String path, int seconds) {
         if (SteamService.Companion.getInstance$app_legacyRelease() == null) app.startForegroundService(new Intent(app, SteamService.class));
-        for (int i = 0; i < 100; i++) {                             // Gleich nach dem Anmelden lädt Steam die Spieleliste noch
+        for (int i = 0; i < seconds * 4 && Start.waiting(); i++) {
+            if (i == 8) Start.say("Steam lädt deine Spieleliste.");
             List<SteamApp> l = SteamService.Companion.findSteamAppWithInstallDir(new File(path).getName());
             if (l != null && l.size() == 1 && SteamService.Companion.isAppLicensed(l.get(0).getPackageId())) return true;
             SystemClock.sleep(250);
@@ -208,7 +228,11 @@ final class Engine {
         if ("exe".equals(g.optString("t"))) {
             String path = g.getString("path");
             if (!new File(path).isDirectory()) throw new Say("Der Spielordner ist nicht mehr da. Wähle ihn neu aus.");
-            if (g.optInt("gid") > 0 && g.optInt("konto") > 0 && !me.equals(anyway) && !owned(path)) {
+            if (g.optInt("gid") == VEIN && g.optInt("drm") > 0) {   // Ohne Steam-Konto kann Code Vein nicht starten, dafür sorgt sein Kopierschutz
+                if (!account()) throw new Say("Melde dich zuerst bei Steam an.");
+                if (!owned(path, 180)) throw new Say(signedIn() ? "Steam zeigt Code Vein in deinem Konto nicht an. Öffne die Steam-Bibliothek und schau nach, ob es dort steht."
+                    : "Steam ist gerade nicht erreichbar. Prüfe die Internetverbindung und tippe noch einmal auf „Starten“.");
+            } else if (g.optInt("gid") > 0 && g.optInt("konto") > 0 && !me.equals(anyway) && !owned(path, 25)) {
                 anyway = me;
                 throw new Say("Steam kennt dieses Spiel noch nicht. Öffne kurz die Steam-Bibliothek, bis du es dort siehst. Oder tippe noch einmal auf „Starten“, um es ohne Steam zu versuchen.");
             }
@@ -223,7 +247,7 @@ final class Engine {
         if (id.startsWith("CUSTOM") && !exe.isEmpty() && new File(g.getString("path"), exe).isFile()) c.setExecutablePath(exe);
         int[] size = size(g);
         c.setScreenSize(size[0] + "x" + size[1]);
-        c.setDisplayServer("x11");           // nur dieser Weg liefert die zweite Bildausgabe für unten
+        graphics(c, Start.way(), vein(g));
         c.setDisplayRenderer("vulkan");
         if (g.has("cap")) {
             int cap = g.optInt("cap");
@@ -242,6 +266,29 @@ final class Engine {
         c.saveData();
         Unreal.tune(c, g);
         return id;
+    }
+
+    /**
+     * Stellt Treiber, Direct3D und Bildausgabe für diesen Startversuch ein. Beim ersten gilt, was die Laufzeit vorgesehen hat. Sie fragt dafür ihre Liste
+     * ab, womit das Spiel bei anderen lief.
+     */
+    private static void graphics(Container c, int way, boolean vein) {
+        KeyValueSet dx = new KeyValueSet(c.getDXWrapperConfig()), gpu = new KeyValueSet(c.getGraphicsDriverConfig());
+        if (c.getExtra("port_dxvk").isEmpty()) { c.putExtra("port_dxvk", dx.get("version")); c.putExtra("port_treiber", gpu.get("version")); c.putExtra("port_fex", c.getFEXCorePreset()); }
+        String dxvk = c.getExtra("port_dxvk"), driver = c.getExtra("port_treiber");
+        boolean old = way == Start.OLDER;
+        if (!dxvk.isEmpty()) dx.put("version", old ? "2.4.1-gplasync" : dxvk);
+        if (!driver.isEmpty()) gpu.put("version", old && driver.toLowerCase(Locale.ROOT).contains("turnip") ? "turnip26.0.0_R8" : driver);
+        c.setDXWrapperConfig(dx.toString());
+        c.setGraphicsDriverConfig(gpu.toString());
+        c.setDisplayServer(way == Start.SINGLE ? "gamescope" : "x11");   // nur x11 liefert die zweite Bildausgabe für unten
+        if (!vein) return;
+        // Andere Spieler schalten das Nachladen der Texturen ab. Dann liegen alle gleichzeitig im Speicher, und der reicht hier nicht für beides
+        c.setExecArgs(c.getExecArgs().replaceAll("(?i)\\s*-notexturestreaming\\b", "").trim());
+        // Denuvo ändert sein Programm beim Laufen. Dafür hat die Laufzeit eine eigene Voreinstellung der Prozessor-Übersetzung. Nur wenn das Spiel bei
+        // anderen mit einer bestimmten lief, gilt beim ersten Versuch die.
+        c.setDXWrapper("dxvk");
+        c.setFEXCorePreset(way == Start.PLAIN && "known".equals(c.getConfigSource()) && !c.getExtra("port_fex").isEmpty() ? c.getExtra("port_fex") : "DENUVO");
     }
 
     /**
@@ -275,7 +322,8 @@ final class Engine {
     }
 
     /** Läuft gerade Code Vein? Dort öffnet die View-Taste das Schnellmenü, und die Karte des Gebiets steckt im Menü. */
-    static boolean vein() { JSONObject g = game; return g != null && g.optInt("gid") == 678960; }
+    static boolean vein() { return vein(game); }
+    private static boolean vein(JSONObject g) { return g != null && g.optInt("gid") == VEIN; }
 
     /** Öffnet die Oberfläche der Laufzeit, zum Anmelden bei Steam oder Herunterladen. */
     static void library(Activity from) { from.startActivity(new Intent(from, MainActivity.class).setAction(Intent.ACTION_MAIN)); }

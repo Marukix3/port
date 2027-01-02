@@ -389,6 +389,12 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
     strcpy(strrchr(exe, '\\') + 1, "aussen.txt");
     innen = GetFileAttributesA(exe) == INVALID_FILE_ATTRIBUTES;
     SAG("anzeigen %s\n", innen ? "innen" : "aussen");
+    /* Für die Prüfung des Starts: einmal schwarz bleiben oder sich gleich wieder beenden */
+    strcpy(strrchr(exe, '\\') + 1, "ende.txt");
+    if (DeleteFileA(exe)) { SAG("endet sofort\n"); return 0; }
+    strcpy(strrchr(exe, '\\') + 1, "schwarz.txt");
+    int schwarz = DeleteFileA(exe);
+    if (schwarz) SAG("bleibt schwarz\n");
     einstellungen();
     unreal();
     WNDCLASSW k = { .lpfnWndProc = ereignis, .hInstance = ich, .lpszClassName = L"Probe", .hCursor = LoadCursor(NULL, IDC_ARROW) };
@@ -415,6 +421,7 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
         }
         controller();
         bild(bilder);
+        if (schwarz) felder = 0;
         if (!vk) {
             VkResult r = zeige();
             if (r < 0) {

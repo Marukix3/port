@@ -174,6 +174,30 @@ final class Split implements ImageReader.OnImageAvailableListener {
         }
         return best;
     }
+    /** Welchen Teil des Bildschirms füllt das größte Fenster des Spiels? Ohne Fenster 0. */
+    static float share() {
+        XServer x = Engine.server();
+        if (x == null) return 0;
+        try (XLock l = x.lock(XServer.Lockable.WINDOW_MANAGER)) {
+            Window g = largest(x.windowManager.rootWindow, null);
+            return g == null ? 0 : (float) g.getContent().width * g.getContent().height / (x.screenInfo.width * x.screenInfo.height);
+        }
+    }
+    /** Die offenen Fenster mit Programm und Größe, für den Bericht. */
+    static String windows() {
+        XServer x = Engine.server();
+        StringBuilder s = new StringBuilder();
+        if (x != null) try (XLock l = x.lock(XServer.Lockable.WINDOW_MANAGER)) { list(x.windowManager.rootWindow, s); }
+        return s.length() == 0 ? "keine" : s.toString();
+    }
+    private static void list(Window w, StringBuilder s) {
+        for (Object o : w.getChildren()) {
+            Window c = (Window) o;
+            Drawable d = c.getContent();
+            if (c.attributes.isMapped() && d != null && d.width > 60 && s.length() < 400) s.append(s.length() == 0 ? "" : ", ").append(c.getClassName()).append(" \"").append(c.getName()).append("\" ").append(d.width).append("x").append(d.height);
+            list(c, s);
+        }
+    }
     private static Window largest(Window w, Window best) {
         for (Object o : w.getChildren()) {
             Window c = (Window) o;

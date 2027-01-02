@@ -29,8 +29,8 @@ Inoffizielles Fanprojekt, nicht von Bandai Namco, Valve, AYN oder GameNative. Sp
 | nur in deinem Steam-Konto | Tippe auf „Über Steam laden“, melde dich an und lade Code Vein in der Bibliothek herunter. |
 
 4. Tippe auf „In die App kopieren“. Das dauert einige Minuten. Das Original bleibt liegen, du kannst es danach selbst löschen.
-5. Melde dich einmal bei Steam an, denn das Spiel hat einen Kopierschutz und startet sonst wahrscheinlich nicht.
-6. Tippe auf „Starten“. Beim ersten Mal lädt die App den Windows-Teil herunter, das dauert einige Minuten.
+5. Tippe auf „Bei Steam anmelden“. Das Spiel hat einen Kopierschutz und startet ohne dein Konto nicht. Danach kommst du von selbst zurück.
+6. Tippe auf „Starten“. Beim ersten Mal lädt die App den Windows-Teil herunter, das dauert einige Minuten. Unten steht die ganze Zeit, was gerade passiert.
 
 Eine neue Fassung installierst du einfach über die alte, Spiel und Spielstände bleiben erhalten.
 
@@ -46,6 +46,10 @@ Eine neue Fassung installierst du einfach über die alte, Spiel und Spielstände
 | Mehr | Bildrate, Anhalten, Beenden, Ausschnitte verschieben, Tastatur und Maus, Bericht. |
 
 Mit zwei Fingern kannst du Menü und Karte vergrößern und schieben. Code Vein läuft weiter, während sein Menü offen ist. Öffne es also nur an sicheren Stellen.
+
+## Wenn kein Bild kommt
+
+Code Vein braucht beim Start eine Weile, bis es etwas zeigt. So lange bleibt oben das Titelbild stehen. Ist nach fünf Minuten noch nichts zu sehen oder beendet sich das Spiel vorher, startet die App es von selbst mit der nächsten Grafikeinstellung, insgesamt gibt es drei. Die, mit der ein Bild kam, behält sie. Hilft keine, tippe auf „Bericht speichern“. Der Bericht liegt danach unter „Dokumente“.
 
 ## Wenn es ruckelt
 

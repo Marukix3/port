@@ -27,12 +27,15 @@ let tt; function toast(s) { const t = $(role === 'oben' ? 'otoast' : 'toast'); t
 const fertig = x => x.t === 'exe' || x.t === 'steam';
 const laeuft = () => S.phase === 'spiel' || S.phase === 'pause';
 const brauchtSteam = x => x.t === 'steam' ? !acc.konto : x.t === 'exe' && x.drm && !acc.konto;
+/** Code Vein kann ohne Steam-Konto nicht starten, dafür sorgt sein Kopierschutz. Andere Spiele mit Steam-Anschluss schaffen es manchmal */
+const ohneSteam = x => x.t === 'exe' && !(x.gid === CV.gid && x.drm);
+const startet = () => S.phase === 'start' || S.phase === 'boot' || S.phase === 'laden';
 const label = x => !fertig(x) ? 'Noch nicht eingerichtet' : x.t === 'steam' ? 'Steam' : x.exe.split('/').pop();
 const kurz = x => x.breit * 9 / 16 + 'p' + (x.proj ? ', Grafik ' + ['original', 'sparsam', 'minimal'][x.tune] + (x.scale < 100 ? ', 3D ' + x.scale + ' %' : '') : '');
 function play() {
   const x = g(); if (!fertig(x)) return draw();
-  if (x.t === 'steam' && !acc.konto) return toast('Melde dich zuerst bei Steam an.');
-  S.phase = 'start'; N.play(P({ ...x, konto: +!!acc.konto })); draw(); setTimeout(tick, 400);
+  if (brauchtSteam(x) && !ohneSteam(x)) return toast('Melde dich zuerst bei Steam an.');
+  absturz = null; S.phase = 'start'; S.start = null; N.play(P({ ...x, konto: +!!acc.konto })); draw(); setTimeout(tick, 400);
 }
 
 // ---------- Zustand
@@ -41,6 +44,7 @@ function tick() {
   if (role === 'oben') $('ostat').textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}   ${S.bat} %${S.laedt ? ', lädt' : ''}`;
   if (alt !== S.phase || zwei !== S.zwei) { if (alt === 'laufzeit' || S.phase === 'leer') { konto(); uebernimm() } if (S.phase === 'laufzeit') view = 'start'; if (laeuft() !== (alt === 'spiel' || alt === 'pause')) { view = laeuft() ? 'imspiel' : 'start' } draw() }
   else if (view === 'imspiel') werte();
+  else if (startet()) role === 'oben' ? obenauf() : stand();
   else if (S.phase === 'laufzeit' && role !== 'oben' && ++takte % 3 === 0) { const v = P(acc); konto(); if (P(acc) !== v) draw() }   // kommt ein Spiel dazu, steht es gleich da
   if (mess && S.phase !== 'spiel') mess = null;
   if (mess && Date.now() > mess.bis) { const r = J(N.measureEnd(), {}), x = g(); mess = null; if (r.fps > 0) { x.runs.unshift({ n: kurz(x), f: r.fps, l: r.low }); x.runs = x.runs.slice(0, 12); toast(`Im Schnitt ${zahl(r.fps)} FPS`); save() } else { toast('Keine Bilder gezählt. Versuch es im laufenden Spiel noch einmal.'); draw() } }
@@ -54,17 +58,18 @@ function uebernimm() { const x = g(), i = (acc.spiele || []).findIndex(s => x.gi
 const V = {
   start() {
     const x = g(), p = S.phase;
-    if (p === 'start' || p === 'boot') return `<div class="karte"><p><b>${esc(x.n)} wird gestartet</b></p><div class="balken lauf"><i></i></div><p>Beim ersten Mal lädt die App den Windows-Teil herunter und richtet ihn ein. Das dauert einige Minuten.</p></div><button data-a="quit">Abbrechen</button>`;
+    if (startet()) { const [a, b, c] = lage(); return `<div class="karte"><p><b>${esc(x.n)} wird gestartet</b></p><div class="balken lauf"><i></i></div><p id="lage">${a}</p><p><small id="lage2">${b}</small></p></div><div class="row" id="lage3">${c}</div>`; }
     if (p === 'laufzeit') {
       const da = x.gid && (acc.spiele || []).some(s => s.gid === x.gid), an = acc.konto ? '' : 'Melde dich oben bei Steam an. ';
+      if (fertig(x) && brauchtSteam(x)) return `<div class="karte"><p><b>Melde dich oben bei Steam an.</b></p><p>Danach geht es von selbst hierher zurück. Dein Passwort bekommt nur Steam.</p></div><button data-a="quit">Abbrechen</button>`;
       return `<div class="karte"><p>${da ? `<b>${esc(x.n)} ist heruntergeladen.</b> Tippe auf „Fertig“, dann kannst du es starten.` : fertig(x) ? (an || 'Oben ist deine Steam-Bibliothek offen. ') + 'Tippe danach hier auf „Fertig“.' : `${an}Such ${x.gid ? esc(x.n) : 'dein Spiel'} oben in der Bibliothek und lade es herunter. Sobald es da ist, steht es hier.`}</p></div><button class="go big" data-a="quit">Fertig, zurück zur Startseite</button>` + steamliste();
     }
-    const ab = absturz ? `<div class="karte"><p><b>${absturz.was === 'kopieren' ? 'Das Kopieren wurde unterbrochen.' : `${absturz.was === 'spiel' ? esc(x.n) : 'Die App'} wurde beim letzten Mal unerwartet beendet.`}</b></p><p>Grund laut Android: ${esc(absturz.t)}</p>
+    const ab = absturz ? `<div class="karte"><p><b>${absturz.was === 'start' ? esc(x.n) + ' ist nicht gestartet.' : absturz.was === 'kopieren' ? 'Das Kopieren wurde unterbrochen.' : `${absturz.was === 'spiel' ? esc(x.n) : 'Die App'} wurde beim letzten Mal unerwartet beendet.`}</b></p><p>${absturz.was === 'start' ? '' : 'Grund laut Android: '}${esc(absturz.t)}</p>
       <p>${absturz.was === 'kopieren' ? 'Hol das Spiel einfach noch einmal. Es geht dort weiter, wo es aufgehört hat.' : absturz.voll && absturz.was === 'spiel' ? 'Es startet ab jetzt sparsamer. Schließe vorher auch andere Apps.' : 'Ein Bericht hilft, den Fehler zu finden.'}</p><div class="row"><button data-a="bericht" ${schreibt ? 'disabled' : ''}>${schreibt ? 'Bericht wird geschrieben …' : 'Bericht speichern'}</button><button data-a="abweg">Ausblenden</button></div></div>` : '';
     if (!fertig(x)) return ab + haken(false, 'Das Spiel fehlt noch', `Wähle den Ordner, in dem ${x.gid === CV.gid ? 'CodeVein.exe' : 'die EXE'} liegt.`) + quellen();
-    const drm = brauchtSteam(x), start = `<button class="${drm ? '' : 'go '}big" data-a="play">Starten</button>`;
-    return ab + haken(true, 'Spiel geladen', esc(label(x))) + (x.t === 'steam' || x.drm || x.gid ? haken(acc.konto, acc.konto ? 'Bei Steam angemeldet' : 'Noch nicht bei Steam angemeldet', drm ? 'Ohne Anmeldung startet das Spiel wegen des Kopierschutzes wahrscheinlich nicht.' : '') : '') +
-      (drm ? `<button class="go big" data-a="lib">Bei Steam anmelden</button>${x.t === 'exe' ? start : ''}` : start) +
+    const drm = brauchtSteam(x), start = `<button class="${drm ? '' : 'go '}big" data-a="play">${drm ? 'Ohne Steam starten' : 'Starten'}</button>`;
+    return ab + haken(true, 'Spiel geladen', esc(label(x))) + (x.t === 'steam' || x.drm || x.gid ? haken(acc.konto, acc.konto ? 'Bei Steam angemeldet' : 'Noch nicht bei Steam angemeldet', drm ? 'Das Spiel hat einen Kopierschutz und braucht beim Start dein Steam-Konto.' : '') : '') +
+      (drm ? `<button class="go big" data-a="login">Bei Steam anmelden</button>${ohneSteam(x) ? start : ''}` : start) +
       `<h2>Leistung</h2><div class="seg">${Object.entries(ART).map(([k, v]) => `<button data-a="art1" data-i="${k}" aria-pressed="${Object.entries(art(k, x)).every(([a, b]) => x[a] === b)}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div>` +
       (mehr ? einzeln(x) : '<button data-a="mehr">Einzeln einstellen</button>') + messungen(x) + (x.proj ? staende(x) : '') +
       `<h2>Spiel</h2><div class="row"><button data-a="pick" data-i="">Anderen Ordner wählen</button><button data-a="lib">Steam-Bibliothek</button><button data-a="opt">Optionen</button></div>`;
@@ -73,8 +78,8 @@ const V = {
     const x = g(); if (S.phase === 'pause') return `<p>Das Spiel ist angehalten.</p><button class="go big" data-a="weiter">Weiterspielen</button><p></p><button data-a="ende">${sure === 'ende' ? 'Wirklich beenden?' : 'Spiel beenden'}</button>`;
     return `<div class="werte"><div><small>FPS</small><b id="fps"></b></div><div><small>Prozessor</small><b id="cpu"></b></div><div><small>Grafik</small><b id="gpu"></b></div><div><small>Chip</small><b id="chip"></b></div></div>
       <div class="row"><button data-a="pause" style="flex:1">Anhalten</button><button data-a="mess" style="flex:1" ${mess ? 'disabled' : ''}>${mess ? 'Misst noch <span id="mrest"></span>' : '30 s messen'}</button><button data-a="ende" style="flex:1">${sure === 'ende' ? 'Wirklich?' : 'Beenden'}</button></div>
-      <h2>Unterer Bildschirm</h2><div class="row"><button data-a="split" data-i="4">Ausschnitte anpassen</button><button data-a="still" aria-pressed="${!!S.still}">Oben einfrieren, wenn unten ein Menü offen ist</button></div>
-      <p><small>Menü und Karte lassen sich mit zwei Fingern vergrößern und schieben.</small></p>
+      ${S.einzeln ? `<div class="karte" style="margin-top:10px"><p>Mit dieser Grafikeinstellung ist unten kein Spielbild zu sehen. Die Knöpfe funktionieren trotzdem.</p></div><div class="row">${[['benutzen', 'Item benutzen'], ['weiter', 'Nächstes Item'], ['menü', 'Menü'], ['karte', 'Karte']].map(([k, n]) => `<button data-a="druck" data-i="${k}">${n}</button>`).join('')}</div>` : `<h2>Unterer Bildschirm</h2><div class="row"><button data-a="split" data-i="4">Ausschnitte anpassen</button><button data-a="still" aria-pressed="${!!S.still}">Oben einfrieren, wenn unten ein Menü offen ist</button></div>
+      <p><small>Menü und Karte lassen sich mit zwei Fingern vergrößern und schieben.</small></p>`}
       <h2>Bericht</h2><button data-a="bericht" ${schreibt ? 'disabled' : ''}>${schreibt ? 'Bericht wird geschrieben …' : 'Bericht speichern'}</button>
       <p><small>Der Bericht hilft, die App genauer auf dein Spiel einzustellen. Spiele kurz, tippe dann hier. Er enthält technische Angaben und ein Bild des Spiels, keine Konten und keine Spieldateien. Er liegt danach unter Dokumente/Port-Bericht.zip.</small></p>
       <h2>Tastatur und Maus</h2><div class="row"><button data-a="tasten">Tasten und Maus</button><button data-a="tippen">Text tippen</button><button data-a="waffe">Waffe wechseln</button></div>${messungen(x)}`;
@@ -117,9 +122,21 @@ function draw() {
   const x = g(), key = view + x.id + S.phase, y = $('m').scrollTop, wurzel = view === 'start' || view === 'imspiel';
   $('head').innerHTML = (wurzel || cp ? '' : '<button data-a="back" aria-label="Zurück">‹</button>') + `<h1>${esc(wurzel ? x.n : titel())}</h1>` + (view === 'start' && S.phase === 'leer' ? '<button data-a="spiele">Spiele</button>' : '');
   $('m').innerHTML = E ? `<div class="feld" id="feld"></div>` : V[view](); $('m').scrollTop = key === last ? y : 0; last = key; $('kb').hidden = !E;
-  $('nav').innerHTML = S.phase === 'spiel' && !E ? [['Items', 0], ['Menü', 1], ['Karte', 2], ['Mehr', 3], x.gid === CV.gid ? ['Alle Items', 5] : ['', 3]].map(([n, i]) => `<button data-a="split" data-i="${i}" ${n === 'Mehr' ? 'aria-current="page"' : ''}>${n}</button>`).join('') : '';
+  $('nav').innerHTML = S.phase === 'spiel' && !S.einzeln && !E ? [['Items', 0], ['Menü', 1], ['Karte', 2], ['Mehr', 3], x.gid === CV.gid ? ['Alle Items', 5] : ['', 3]].map(([n, i]) => `<button data-a="split" data-i="${i}" ${n === 'Mehr' ? 'aria-current="page"' : ''}>${n}</button>`).join('') : '';
   werte(); if (E) feld();
 }
+/** Wie weit der Start ist: was gerade passiert, was als Nächstes kommt, und was man tun kann */
+function lage() {
+  const i = S.start || {}, x = g();
+  return [esc(i.t || 'Das Spiel wird vorbereitet.') + (i.zeit ? ` Das läuft seit ${i.zeit}.` : ''),
+    i.spaet ? 'Es ist immer noch kein Bild da. Du kannst noch warten. Sonst speichere einen Bericht, damit sich der Fehler finden lässt, und tippe dann auf „Abbrechen“.'
+      : (i.vor ? esc(i.vor) + ` Jetzt läuft Grafikeinstellung ${i.weg} von ${i.wege}. ` : '') + (i.s > 45 && i.rest ? `Ist in ${i.rest} noch kein Bild da, probiert die App von selbst die nächste Grafikeinstellung.`
+        : i.vor ? '' : 'Beim ersten Mal lädt die App den Windows-Teil herunter und richtet ihn ein. Das dauert einige Minuten.'),
+    '<button data-a="quit">Abbrechen</button>' + (i.s > 90 && i.rest ? '<button data-a="next">Gleich die nächste probieren</button>' : '') + (i.spaet || i.s > 150 ? `<button data-a="bericht" ${schreibt ? 'disabled' : ''}>${schreibt ? 'Bericht wird geschrieben …' : 'Bericht speichern'}</button>` : '')];
+}
+function stand() { if (!$('lage')) return; const [a, b, c] = lage(); $('lage').innerHTML = a; $('lage2').innerHTML = b; if ($('lage3').dataset.t !== c) { $('lage3').dataset.t = c; $('lage3').innerHTML = c } }
+/** Alle Versuche sind durch, ohne dass ein Bild kam */
+function gescheitert(t) { absturz = { t, was: 'start' }; if (role !== 'oben') { view = 'start'; draw() } setTimeout(tick, 200) }
 /** Oben steht das Artwork, das auch der Steam-Shop zeigt. Die App lädt es auf dem Gerät, mitgeliefert wird es nicht. */
 function artwork(x) {
   const b = x.gid && bild[x.gid]; if (x.gid && b === undefined) { bild[x.gid] = 0; N.art(x.gid) }
@@ -129,8 +146,8 @@ function artwork(x) {
 function artReady(gid, n) { bild[gid] = n; if (role === 'oben') draw() }
 function obenauf() {
   const x = g(), b = []; artwork(x); $('oname').textContent = x.n;
-  $('otext').textContent = S.phase === 'start' ? 'Wird vorbereitet …' : !fertig(x) ? 'Richte das Spiel unten ein.' : brauchtSteam(x) ? 'Melde dich einmal bei Steam an, dann kann es losgehen.' : kurz(x) + (x.cap ? ', höchstens ' + x.cap + ' FPS' : '');
-  if (S.phase !== 'start') { if (brauchtSteam(x)) b.push(['lib', 'Bei Steam anmelden']); if (fertig(x)) b.push(['play', 'Starten']); if (st.games.length > 1) b.push(['naechst', 'Anderes Spiel']) }
+  $('otext').textContent = startet() ? S.start && S.start.t || 'Wird vorbereitet …' : !fertig(x) ? 'Richte das Spiel unten ein.' : brauchtSteam(x) ? 'Melde dich einmal bei Steam an, dann kann es losgehen.' : kurz(x) + (x.cap ? ', höchstens ' + x.cap + ' FPS' : '');
+  if (!startet()) { if (brauchtSteam(x)) b.push(['login', 'Bei Steam anmelden']); if (fertig(x) && (!brauchtSteam(x) || ohneSteam(x))) b.push(['play', brauchtSteam(x) ? 'Ohne Steam starten' : 'Starten']); if (st.games.length > 1) b.push(['naechst', 'Anderes Spiel']) }
   if (opad >= b.length) opad = 0;
   $('oknopf').innerHTML = b.map((k, i) => `<button data-a="${k[0]}" class="${i === opad ? 'wahl' : ''}">${k[1]}</button>`).join('');
 }
@@ -190,7 +207,7 @@ function back() {
   view = view === 'pruefen' && liste.length ? 'waehlen' : laeuft() ? 'imspiel' : 'start'; draw();
 }
 const A = {
-  play, back, lib: () => N.library(), quit: () => { N.quit(); setTimeout(tick, 600) }, spiele: () => { view = 'spiele'; draw() }, opt: () => { view = 'opt'; sure = ''; draw() }, tasten: () => { view = 'tasten'; draw() },
+  play, back, lib: () => N.library(), login: () => N.login(), next: () => { N.next(); setTimeout(tick, 400) }, druck: i => N.press(i), quit: () => { N.quit(); setTimeout(tick, 600) }, spiele: () => { view = 'spiele'; draw() }, opt: () => { view = 'opt'; sure = ''; draw() }, tasten: () => { view = 'tasten'; draw() },
   naechst: () => { st.sel = st.games[(st.games.indexOf(g()) + 1) % st.games.length].id; save() }, split: i => N.split(+i), waffe: () => N.press('waffe'), still: () => { N.still(!S.still); tick(); draw() },
   pause: () => { N.pause(true); setTimeout(tick, 250) }, weiter: () => { N.pause(false); setTimeout(tick, 250) },
   ende: () => { if (sure !== 'ende') { sure = 'ende'; return draw() } sure = ''; N.quit(); toast('Das Spiel wird beendet …'); draw() },
@@ -223,7 +240,7 @@ for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, e =
 
 // ---------- Leben der Seite
 let uhr = 0;
-function takt() { clearTimeout(uhr); tick(); uhr = setTimeout(takt, S.phase === 'spiel' && role !== 'oben' ? 1000 : 2000) }
+function takt() { clearTimeout(uhr); tick(); uhr = setTimeout(takt, (S.phase === 'spiel' || startet()) && role !== 'oben' ? 1000 : 2000) }
 function shown() { for (const k in bild) if (!bild[k]) delete bild[k]; laden(); konto(); apps = J(N.apps(), []); fremdes = ''; uebernimm(); draw(); takt(); abholen() }
 function gone() { clearTimeout(uhr); $('toast').hidden = true }
 function setRole(r) { role = r; draw(); takt() }

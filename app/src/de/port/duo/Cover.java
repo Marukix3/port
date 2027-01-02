@@ -13,13 +13,15 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Zeigt beim Starten oben das Startbild statt der Oberfläche der Laufzeit. Deren Ladefenster liegen als eigene Fenster darüber und bleiben
- * sichtbar. Sobald das Spiel bootet, verschwindet das Bild. Passiert länger nichts, auch: Dann wartet die Laufzeit auf eine Eingabe.
+ * Zeigt beim Starten oben das Titelbild und was gerade passiert, statt der Oberfläche der Laufzeit und danach einem schwarzen Bild. Ladefenster der
+ * Laufzeit liegen als eigene Fenster darüber und bleiben sichtbar. Das Bild verschwindet, sobald das Spiel etwas zeigt. Passiert vor dem Booten länger
+ * nichts, auch: Dann wartet die Laufzeit auf eine Eingabe.
  */
 final class Cover implements Runnable {
     private static final int TICK = 250, PATIENCE = 9000;
     private final Activity a;
     private final FrameLayout box;
+    private final TextView line;
     private long quiet = SystemClock.uptimeMillis();
     private boolean closed;
 
@@ -34,12 +36,12 @@ final class Cover implements Runnable {
         float d = a.getResources().getDisplayMetrics().density;
         LinearLayout text = new LinearLayout(a);
         text.setOrientation(LinearLayout.VERTICAL);
-        text.addView(line(Engine.starting.optString("n"), 34));
-        text.addView(line("Wird gestartet …", 18));
+        text.addView(line(Engine.game.optString("n"), 34));
+        text.addView(line = line("Wird gestartet …", 18));
         FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
         l.setMargins((int) (40 * d), 0, (int) (40 * d), (int) (36 * d));
         box.addView(text, l);
-        box.setClickable(true);
+        box.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (Engine.booting()) close(); } });
         ((ViewGroup) a.getWindow().getDecorView()).addView(box, new ViewGroup.LayoutParams(-1, -1));
         Second.ui.postDelayed(this, TICK);
     }
@@ -54,15 +56,19 @@ final class Cover implements Runnable {
     }
 
     /** Das Titelbild des Spiels, falls es schon geladen ist. */
-    private Bitmap picture() { return BitmapFactory.decodeFile(Art.file(a, Engine.starting.optInt("gid"), "hero").getPath()); }
+    private Bitmap picture() { return BitmapFactory.decodeFile(Art.file(a, Engine.game.optInt("gid"), "hero").getPath()); }
 
     boolean closed() { return closed; }
 
     @Override public void run() {
         if (closed) return;
         long now = SystemClock.uptimeMillis();
-        if (!a.hasWindowFocus()) quiet = now;                       // ein Ladefenster oder eine Frage liegt darüber
-        if (Engine.booting() || a.isFinishing() || now - quiet > PATIENCE) { close(); return; }
+        boolean boot = Engine.booting();
+        if (boot) Engine.starting = null;                           // ab hier sagt die Laufzeit selbst, wie weit sie ist
+        if (boot || !a.hasWindowFocus()) quiet = now;               // ein Ladefenster oder eine Frage liegt darüber
+        if (a.isFinishing() || now - quiet > PATIENCE || boot && Start.visible()) { close(); return; }
+        String s = Start.line();
+        if (!s.isEmpty() && !s.contentEquals(line.getText())) line.setText(s);
         box.bringToFront();
         Second.ui.postDelayed(this, TICK);
     }

@@ -158,7 +158,11 @@ final class Pane {
             ui(new Runnable() { @Override public void run() { try { Engine.play(new JSONObject(game)); } catch (Exception e) { say(e); } } });
         }
         @JavascriptInterface public void library() { ui(new Runnable() { @Override public void run() { Activity a = Second.owner(); if (a != null) Engine.library(a); } }); }
-        @JavascriptInterface public void quit() { ui(new Runnable() { @Override public void run() { try { Engine.quit(); } catch (Throwable e) { say(e); } } }); }
+        /** Öffnet die Anmeldung bei Steam und kommt danach von selbst zurück. */
+        @JavascriptInterface public void login() { ui(new Runnable() { @Override public void run() { Activity a = Second.owner(); if (a != null) Engine.login(a); } }); }
+        @JavascriptInterface public void quit() { ui(new Runnable() { @Override public void run() { try { Engine.login = false; Start.stop("abgebrochen"); Engine.quit(); } catch (Throwable e) { say(e); } } }); }
+        /** Nicht länger auf ein Bild warten, sondern die nächste Grafikeinstellung probieren. */
+        @JavascriptInterface public void next() { ui(new Runnable() { @Override public void run() { Start.next(); } }); }
         @JavascriptInterface public void pause(final boolean on) { ui(new Runnable() { @Override public void run() { try { Engine.pause(on); } catch (Throwable e) { say(e); } } }); }
         @JavascriptInterface public void swap() { ui(new Runnable() { @Override public void run() { Activity a = Second.owner(); if (a instanceof HomeActivity) ((HomeActivity) a).swap(); } }); }
 

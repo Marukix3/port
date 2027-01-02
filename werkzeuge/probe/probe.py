@@ -467,16 +467,16 @@ def einrichten(oben, unten):
     root(f'rm "{fertig}/CodeVein/Content/Paks/"*; pm uninstall {LITE}')
 
 
-def steam_zuordnung(oben, unten):
-    """Mit angemeldetem Konto muss aus dem Ordner das Steam-Spiel werden. Ein Konto gibt es hier nicht, deshalb stehen das Spiel und seine Lizenz als Beispiel
-    in der Spieleliste der Laufzeit. Geprüft wird nur die Zuordnung, nicht das Anmelden und Starten."""
+def steam_liste():
+    """Trägt Code Vein und eine Lizenz als Beispiel in die Spieleliste der Laufzeit ein, denn ein Konto gibt es hier nicht."""
     import sqlite3
     shell(f'am force-stop {APP}')
     d = f'/data/data/{APP}/databases'
     namen = root(f'ls {d}')
     db = next((n for n in namen.split() if n.startswith('pluvia') and n.endswith('.db')), None)
     if not db:
-        return pruefe('Spieleliste der Laufzeit gefunden', False, namen)
+        pruefe('Spieleliste der Laufzeit gefunden', False, namen)
+        return None
     for e in ('', '-wal', '-shm'):
         pathlib.Path('steam.db' + e).unlink(missing_ok=True)
         root(f'[ -f {d}/{db}{e} ] && cp {d}/{db}{e} /data/local/tmp/steam.db{e} && chmod 666 /data/local/tmp/steam.db{e}')
@@ -496,6 +496,14 @@ def steam_zuordnung(oben, unten):
     k.close()
     adb('push', 'steam.db', '/data/local/tmp/steam.db')
     root(f'cat /data/local/tmp/steam.db > {d}/{db} && rm -f {d}/{db}-wal {d}/{db}-shm /data/local/tmp/steam.db*')
+    return f'{d}/{db}'
+
+
+def steam_zuordnung(oben, unten):
+    """Mit angemeldetem Konto muss aus dem Ordner das Steam-Spiel werden. Geprüft wird hier nur die Zuordnung."""
+    db = steam_liste()
+    if not db:
+        return
     symbol()
     warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
     oben.js('bild[678960]=0;draw()')
@@ -506,11 +514,13 @@ def steam_zuordnung(oben, unten):
     foto('steam-zuordnung')
     pruefe('Mit Steam-Konto wird aus dem kopierten Ordner das Steam-Spiel Code Vein', ok, kennung() + ' ' + root(f'ls -a "/data/data/{APP}/CustomGames/CODE VEIN"').replace('\n', ' '))
     # Womit die Laufzeit Code Vein starten würde
-    (AUS / 'einstellungen.json').write_text(root(f'cat /data/data/{APP}/files/imagefs/home/xuser-STEAM_678960/.container'))
+    haus = f'/data/data/{APP}/files/imagefs/home/xuser-STEAM_678960'
+    (AUS / 'einstellungen.json').write_text(root(f'cat {haus}/.container'))
+    (AUS / 'einstellungen-vorher.json').write_text(root(f'cat {haus}/applied_config.json; echo; cat {haus}/applied_match_type'))
     shell(f'am force-stop {APP}')
     root(f'sed -i "/kennung_codevein/d" /data/data/{APP}/shared_prefs/duo.xml')
     for e in ('', '-wal', '-shm'):
-        root(f'rm -f {d}/{db}{e}')                                  # wieder ohne Konto weiter
+        root(f'rm -f {db}{e}')                                      # wieder ohne Konto weiter
     root(f'rm -rf /data/data/{APP}/files/imagefs/home/xuser-STEAM_678960')
     symbol()
     warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
@@ -563,11 +573,12 @@ def ablauf():
     steam_zuordnung(oben, unten)
     if os.environ.get('KURZ') == 'true':                            # nur das Einrichten prüfen
         return
+    pruefe('Ohne Steam-Konto bietet die App kein Starten an, nur die Anmeldung', unten.js("!document.querySelector('[data-a=play]')&&!!document.querySelector('[data-a=login]')"), unten.text()[:200].replace('\n', ' | '))
     unten.tipp('text=Bei Steam anmelden', 8)
     warte(lambda: unten.js("S.phase==='laufzeit'"), 20)
     foto('steam', (unten,))
-    pruefe('Steam-Anmeldung öffnet sich, unten bleibt die App', vorn() == 'Laufzeit' and unten.js('S.phase') == 'laufzeit', vorn() + ' ' + str(unten.js('S.phase')))
-    unten.tipp('text=Fertig', 3)
+    pruefe('Steam-Anmeldung öffnet sich, unten bleibt die App', vorn() == 'Laufzeit' and unten.js('S.phase') == 'laufzeit' and 'Melde dich oben' in unten.text(), vorn() + ' ' + str(unten.js('S.phase')))
+    unten.tipp('text=Abbrechen', 3)
     pruefe('Zurück zur Startseite', vorn() == 'Startseite' and warte(lambda: unten.js("S.phase==='leer'"), 10), vorn())
     oben.js('bild[678960]=0;draw()')
     root(f'rm -f /data/data/{APP}/files/duo_bild_*')
@@ -621,6 +632,10 @@ def ablauf():
     time.sleep(3)
     felder_unten(foto('fünfter-start-innen'), '720p')
     beenden(unten)
+    unten.js('Object.assign(g(),{breit:1920,hoch:0,scale:70});save()')
+    schwarz(oben, unten)
+    einzeln(oben, unten)
+    ueber_steam(oben, unten)
     absturz()
 
 
@@ -645,6 +660,116 @@ def absturz():
     x = x[x.find('== Frühere Beendigungen'):][:3000]
     # Den Weg durch den Code liefert Android nur, wenn sein Absturzsammler läuft. In diesem Container tut er das nicht
     pruefe('Der Bericht nennt den Absturz', re.search(r'app\.gamenative, Grund 5, Status 11', x), x[:900])
+
+
+def merkwerte(**w):
+    """Ändert gemerkte Zahlen der App, während sie nicht läuft."""
+    shell(f'am force-stop {APP}')
+    f = f'/data/data/{APP}/shared_prefs/duo.xml'
+    for n, v in w.items():
+        root(f"sed -i '/name=\"{n}\"/d' {f}")
+        if v is not None:
+            root(f"sed -i 's#</map>#    <int name=\"{n}\" value=\"{v}\" />\\n</map>#' {f}")
+    symbol()
+
+
+def gemerkt(muster):
+    return root(f'grep -E "{muster}" /data/data/{APP}/shared_prefs/duo.xml')
+
+
+def schwarz(oben, unten):
+    """Bleibt das Bild schwarz, sagt die App, was los ist, und startet von selbst mit der nächsten Grafikeinstellung neu."""
+    ordner = f'd=$(dirname "$(find /data/data/{APP} -name protokoll.txt 2>/dev/null | head -1)")'
+    merkwerte(frist=25, weg_codevein=None, lief_codevein=None)
+    warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
+    root(ordner + '; touch "$d/schwarz.txt"; chmod 666 "$d/schwarz.txt"')
+    laeufe = protokoll().count('start ')
+    unten.tipp('text=Starten')
+    ok = warte(lambda: unten.js("S.phase==='laden'") and 'noch schwarz' in unten.text(), 120, .3)
+    pruefe('Solange das Bild schwarz ist, steht unten, was gerade passiert', ok, unten.text()[:260].replace('\n', ' | '))
+    oben_text = warte(lambda: vom_bild('schwarz'), 15, 1)
+    foto('schwarz', (unten,))
+    pruefe('Oben steht solange das Titelbild mit dem Stand statt eines schwarzen Bilds', oben_text, oben_text)
+    ok = warte(lambda: unten.js("S.phase==='start'") and 'nächsten Grafikeinstellung' in unten.text(), 90, .3)
+    pruefe('Kommt kein Bild, geht die App von selbst zur nächsten Grafikeinstellung', ok, unten.text()[:260].replace('\n', ' | '))
+    ok = warte(lambda: unten.js("S.phase==='spiel'"), 180, 1)
+    time.sleep(4)
+    foto('nach-schwarz')
+    pruefe('Der nächste Versuch läuft von selbst an und zeigt das Spiel', ok and protokoll().count('start ') == laeufe + 2 and 'bleibt schwarz' not in letzter(), f"{unten.js('S.phase')} {protokoll().count('start ') - laeufe}")
+    g = gemerkt('weg_codevein|lief_codevein')
+    pruefe('Die Einstellung, mit der es ging, bleibt', 'lief_codevein" value="1"' in g and 'weg_codevein" value="1"' in g, g)
+    k = root(f'cat /data/data/{APP}/files/imagefs/home/xuser-CUSTOM*/.container | grep -o "dxwrapperConfig[^}}]*version=[^,]*" | head -2')
+    pruefe('Der zweite Versuch nimmt ältere Treiber', '2.4.1-gplasync' in k, k)
+    felder_unten(foto('nach-schwarz-items'), 'nach dem zweiten Versuch')
+    beenden(unten)
+
+    # Beendet sich das Spiel selbst, obwohl diese Einstellung schon einmal ging, nennt die App das und lässt die Einstellung in Ruhe
+    root(ordner + '; touch "$d/ende.txt"; chmod 666 "$d/ende.txt"')
+    unten.tipp('text=Starten')
+    ok = warte(lambda: 'nicht gestartet' in unten.text(), 150, 1)
+    foto('selbst-beendet', (unten,))
+    pruefe('Beendet sich das Spiel gleich wieder, sagt die App das', ok and 'selbst beendet' in unten.text() and vorn() == 'Startseite', unten.text()[:260].replace('\n', ' | '))
+    sag('Starts\n' + root(f"grep -A60 startversuche /data/data/{APP}/shared_prefs/duo.xml | tail -40"))
+
+
+def einzeln(oben, unten):
+    """Die dritte Einstellung: andere Bildausgabe ohne Aufteilung. Ob sie in diesem Container läuft, ist offen, deshalb nur zur Auskunft."""
+    merkwerte(frist=40, weg_codevein=2, lief_codevein=None)
+    warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
+    unten.tipp('text=Starten')
+    ok = warte(lambda: unten.js("S.phase==='spiel'") or 'nicht gestartet' in unten.text(), 150, 1)
+    time.sleep(5)
+    foto('einzeln', (unten,))
+    sag('ohne Aufteilung:', ok, unten.js('JSON.stringify(S)'), letzter()[:600], unten.text()[:300].replace('\n', ' | '))
+    if unten.js("S.phase==='spiel'"):
+        pruefe('Ohne geteiltes Bild zeigt unten die Seite mit den Knöpfen', 'Item benutzen' in unten.text(), unten.text()[:200].replace('\n', ' | '))
+    unten.js('Native.quit()')
+    warte(lambda: unten.js("S.phase==='leer'"), 60)
+
+
+def ueber_steam(oben, unten):
+    """Der Weg, den Code Vein mit angemeldetem Konto nimmt. Die Verbindung zu Steam ist hier gesperrt, die Laufzeit startet das Spiel dann offline."""
+    merkwerte(frist=120, weg_codevein=None, lief_codevein=None)
+    shell(f'am force-stop {APP}')
+    sag('Sperre', root('for h in api.steampowered.com cm0-ord1.cm.steampowered.com; do echo "127.0.0.1 $h" >> /system/etc/hosts; done; tail -3 /system/etc/hosts; ping -c1 -W1 api.steampowered.com | head -1'))
+    if not steam_liste():
+        return
+    # Ein gespeichertes Konto ohne echte Zugangsdaten. Die Datei ist ein Protobuf, angehängte Einträge gelten zusätzlich
+    def feld(nr, b):
+        n, l = len(b), b''
+        while n > 127:
+            l, n = l + bytes([n & 127 | 128]), n >> 7
+        return bytes([nr << 3 | 2]) + l + bytes([n]) + b
+    eintrag = lambda k, wert: feld(1, feld(1, k.encode()) + feld(2, wert))
+    pathlib.Path('konto.bin').write_bytes(eintrag('user_name', feld(5, b'pruefung')) + eintrag('refresh_token_enc', feld(8, bytes(48))))
+    adb('push', 'konto.bin', '/data/local/tmp/konto.bin')
+    sag('Konto', root(f'f=/data/data/{APP}/files/datastore/PluviaPreferences.preferences_pb; cat /data/local/tmp/konto.bin >> $f; rm /data/local/tmp/konto.bin; ls -la $f'))
+    symbol()
+    warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
+    unten.js('g().drm=1;save();konto();draw()')
+    pruefe('Mit gespeichertem Konto gibt es „Starten“', 'Bei Steam angemeldet' in unten.text() and unten.js("!!document.querySelector('[data-a=play]')&&!document.querySelector('[data-a=login]')"), unten.text()[:200].replace('\n', ' | '))
+    laeufe = protokoll().count('start ')
+    unten.tipp('text=Starten')
+    alt, t = None, time.time()
+    while time.time() - t < 420:
+        p = (unten.js('S.phase'), unten.js('S.start&&S.start.t'))
+        if p != alt:
+            sag(f'Steam-Start {p} nach {time.time() - t:.0f} s')
+            alt = p
+            foto('steam-start')
+        if p[0] in ('spiel', 'leer') and time.time() - t > 15:
+            break
+        time.sleep(1.5)
+    time.sleep(5)
+    foto('steam-spiel', (unten,))
+    sag('Prozesse', root('for p in /proc/[0-9]*; do tr "\\0" " " < $p/cmdline 2>/dev/null | grep -iE "exe|wine" | cut -c1-160; done | sort -u | head -20'))
+    pruefe('Code Vein startet auch als Steam-Spiel und zeigt ein Bild', unten.js("S.phase==='spiel'") and protokoll().count('start ') > laeufe, f"{unten.js('JSON.stringify(S)')} {gemerkt('kennung_codevein')}")
+    haus = f'/data/data/{APP}/files/imagefs/home/xuser-STEAM_678960'
+    (AUS / 'einstellungen.json').write_text(root(f'cat {haus}/.container'))
+    (AUS / 'einstellungen-vorher.json').write_text(root(f'cat {haus}/applied_config.json; echo; cat {haus}/applied_match_type'))
+    sag('Starts\n' + root(f"grep -A60 startversuche /data/data/{APP}/shared_prefs/duo.xml | tail -30"))
+    unten.js('Native.quit()')
+    warte(lambda: unten.js("S.phase==='leer'"), 60)
 
 
 def letzter():

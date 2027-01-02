@@ -176,21 +176,38 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
     private final Runnable beat = new Runnable() { @Override public void run() {
         ui.postDelayed(this, 500);
         String p = main == null ? "leer" : Engine.phase();
-        boolean on = p.equals("spiel") || p.equals("pause");
-        Split.check(on);
+        Start.tick(p);
+        signed(p);
+        boolean load = p.equals("laden"), on = load || p.equals("spiel") || p.equals("pause");
+        if (main != null && cover == null && Start.waiting() && !Start.visible() && (load || p.equals("boot"))) cover = new Cover(main);
+        Split.check(on && !Start.single());
         if (on != playing) {
             playing = on;
             Crash.step(main == null ? Engine.app : main, on ? "spiel" : "");
             if (below != null) { if (on) below.use(Engine.game); else below.go(Below.ITEMS, null); }
             arrange();
         }
-        if (on && below != null) { paused(p.equals("pause")); below.look(); }
+        if (load != loading) { loading = load; arrange(); }
+        if (on && below != null) { paused(p.equals("pause")); if (!load) below.look(); }
     } };
+    private boolean loading;                                        // das Spiel läuft, hat aber noch kein Bild gezeigt
+    /** Nach dem Anmelden bei Steam geht es von selbst zurück zur Startseite. */
+    private void signed(String phase) {
+        if (!Engine.login) return;
+        if (!phase.equals("laufzeit") || !Engine.signedIn()) { calm = 0; if (phase.equals("leer") && main == null && ++away0 > 10) Engine.login = false; return; }
+        away0 = 0;
+        if (++calm < 4) return;                                     // kurz stehen lassen, damit man sieht, dass es geklappt hat
+        calm = 0;
+        Engine.login = false;
+        Engine.quit();
+        Pane.js("toast('Du bist bei Steam angemeldet.')");
+    }
+    private int calm, away0;
     private boolean paused;
     private void paused(boolean now) { if (now != paused) { paused = now; arrange(); } }
     private void arrange() {
         if (below == null || pane == null) return;
-        boolean game = playing && !paused && below.mode != Below.MORE;
+        boolean game = playing && !paused && !loading && !Start.single() && below.mode != Below.MORE;
         below.setVisibility(game ? View.VISIBLE : View.GONE);
         pane.web.setVisibility(game ? View.GONE : View.VISIBLE);
         if (Split.now != null) Split.now.awake(game);
