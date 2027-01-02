@@ -270,6 +270,22 @@ static void sperren(void) {
     }
 }
 
+/* Verschleierte Schleifen wie im Kopierschutz, im gewöhnlichen und im beschreibbaren Abschnitt, mit geradem und schiefem Stapel */
+typedef uint64_t (*schleife_t)(uint64_t *, uint64_t, uint64_t);
+extern uint64_t schleife(uint64_t *, uint64_t, uint64_t), schleife_tausch(uint64_t *, uint64_t, uint64_t), schleife_fahnen(uint64_t *, uint64_t, uint64_t);
+extern uint64_t schleife_g(uint64_t *, uint64_t, uint64_t), schleife_tausch_g(uint64_t *, uint64_t, uint64_t), schleife_fahnen_g(uint64_t *, uint64_t, uint64_t);
+static void schleifen(void) {
+    static uint64_t zahlen[1024]; for (int i = 0; i < 1024; i++) zahlen[i] = i * 0x1234567890abcdefull;
+    static const struct { const char *n; schleife_t f, g; uint64_t runden[3]; } s[] = {{"Schleife", schleife, schleife_g, {3000000, 3000000, 3000000}}, {"Schleife mit Tausch", schleife_tausch, schleife_tausch_g, {3000000, 100000, 3000000}}, {"Schleife mit pushfq", schleife_fahnen, schleife_fahnen_g, {3000000, 3000000, 3000000}}};
+    static const int schief[] = {0, 4, 1};
+    for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) for (int wo = 0; wo < 2; wo++) {
+        uint64_t n = s[i].runden[k == 2 ? 1 : k]; schleife_t f = wo ? s[i].g : s[i].f;
+        uint64_t erg = f(zahlen, 1000, schief[k]); double t0 = jetzt(); uint64_t e = f(zahlen, n, schief[k]); double t = jetzt() - t0; char name[80];
+        snprintf(name, sizeof name, "%s, Stapel +%d, %s", s[i].n, schief[k], wo ? "geprueft" : "gewoehnlich");
+        SAG("zeit %-52s %9.1f ns je Runde  (%llx %llx)\n", name, t * 1e9 / n, (unsigned long long)erg, (unsigned long long)e);
+    }
+}
+
 int main(int argc, char **argv) {
     char ort[MAX_PATH]; GetModuleFileNameA(0, ort, MAX_PATH); strcpy(strrchr(ort, '\\') + 1, "messen.txt");
     aus = fopen(ort, "a");
@@ -279,6 +295,20 @@ int main(int argc, char **argv) {
     HMODULE nt = GetModuleHandleA("ntdll");
     const char *nur = argc > 2 ? argv[2] : "";
     if (!strcmp(nur, "waechter")) { waechter(); SAG("ende\n"); return 0; }
+    if (!strcmp(nur, "schleifen")) {
+        static _Alignas(4096) char platz[8192]; static uint32_t feld[1024]; static float ma[4096], mb[4096], mc[4096]; uint64_t s = 0;
+        MESSE("lock add gerade", .2, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 64))));
+        MESSE("lock add schief in 16 Bytes", .2, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 66))));
+        MESSE("lock add ueber 16 Bytes", .2, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 78))));
+        MESSE("lock add ueber 64 Bytes", .2, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 126))));
+        schleifen();
+        for (int i = 0; i < 1024; i++) feld[i] = i * 77; for (int i = 0; i < 4096; i++) mb[i] = i % 7, mc[i] = i % 5;
+        MESSE("rechnen, gewoehnlich", .3, s += rechnena(feld, 1000)); MESSE("rechnen, im geprueften Abschnitt", .3, s += rechnenb(feld, 1000));
+        MESSE("fib 15, gewoehnlich", .3, s += fiba(15)); MESSE("fib 15, im geprueften Abschnitt", .3, s += fibb(15));
+        MESSE("Matrix, gewoehnlich", .3, mala(ma, mb, mc)); MESSE("Matrix, im geprueften Abschnitt", .3, malb(ma, mb, mc)); s += (uint64_t)ma[77];
+        uebersetzen("uebersetzen, gerade", 0, PAGE_EXECUTE_READWRITE); uebersetzen("uebersetzen, verschleiert", 1, PAGE_EXECUTE_READWRITE);
+        SAG("ende %llx\n", (unsigned long long)s); return 0;
+    }
     richtig();
     weiter();
     selbst();
@@ -357,6 +387,7 @@ int main(int argc, char **argv) {
     MESSE("fib 15, gewoehnlich", .4, s += fiba(15)); MESSE("fib 15, im geprueften Abschnitt", .4, s += fibb(15));
     MESSE("Matrix, gewoehnlich", .4, mala(ma, mb, mc)); MESSE("Matrix, im geprueften Abschnitt", .4, malb(ma, mb, mc)); s += (uint64_t)ma[77];
 
+    schleifen();
     uebersetzen("uebersetzen, gerade, RX", 0, PAGE_EXECUTE_READWRITE);
     uebersetzen("uebersetzen, verschleiert, RWX", 1, PAGE_EXECUTE_READWRITE);
     SAG("ende %llx\n", (unsigned long long)s);
