@@ -22,8 +22,9 @@ static uint32_t nummer(const char *n) {
 #define MESSE(name, sek, was) do { double t0 = jetzt(), t; uint64_t n = 0, stufe = 1; do { for (uint64_t k = 0; k < stufe; k++) { was; } n += stufe; if (stufe < 1000000) stufe *= 2; t = jetzt() - t0; } while (t < (sek)); \
     SAG("zeit %-34s %12.1f ns  (%llu mal)\n", name, t * 1e9 / n, (unsigned long long)n); } while (0)
 
-static volatile LONG gefangen; static EXCEPTION_RECORD letzte; static void *freigeben;
+static int melden; static volatile LONG gefangen; static EXCEPTION_RECORD letzte; static void *freigeben;
 static LONG WINAPI fang(EXCEPTION_POINTERS *e) {
+    if (melden > 0) { melden--; EXCEPTION_RECORD *a = e->ExceptionRecord; SAG("ausnahme %lx bei %p, Art %llx an %llx, rip %llx rsp %llx\n", a->ExceptionCode, a->ExceptionAddress, (unsigned long long)a->ExceptionInformation[0], (unsigned long long)a->ExceptionInformation[1], (unsigned long long)e->ContextRecord->Rip, (unsigned long long)e->ContextRecord->Rsp); }
     if (freigeben && (e->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION || e->ExceptionRecord->ExceptionCode == EXCEPTION_GUARD_PAGE)) {
         DWORD alt; gefangen++; letzte = *e->ExceptionRecord; VirtualProtect(freigeben, 4096, PAGE_EXECUTE_READWRITE, &alt); return EXCEPTION_CONTINUE_EXECUTION;
     }
@@ -154,8 +155,16 @@ static void selbst(void) {
     VirtualProtect(geschuetzt, 4096, PAGE_EXECUTE_READ, &alt); gefangen = 0; ((int (*)(void))geschuetzt)(); geschuetzt[1] = 8;
     SAG("selbst schreibgeschuetzte Seite, Ausnahmen %ld (Windows: 1), danach %d\n", gefangen, ((int (*)(void))geschuetzt)());
     geschuetzt[1] = 9;
+    freigeben = 0;
+}
+/* Eine Seite, deren Betreten Windows einmal meldet. Alte Kopierschutze benutzen das */
+static void waechter(void) {
+    DWORD alt; int x; freigeben = geschuetzt; melden = 12;
+    GUT("eigene Seite", 9, ((int (*)(void))geschuetzt)());
     VirtualProtect(geschuetzt, 4096, PAGE_EXECUTE_READWRITE | PAGE_GUARD, &alt); gefangen = 0; x = ((int (*)(void))geschuetzt)();
     GUT("Waechterseite, Ausnahmen", 1, gefangen); GUT("  danach", 9, x);
+    VirtualProtect(platz7 - ((uintptr_t)platz7 & 4095), 4096, PAGE_READWRITE | PAGE_GUARD, &alt); freigeben = platz7 - ((uintptr_t)platz7 & 4095); gefangen = 0;
+    x = *(volatile int *)freigeben; GUT("lesen von einer Waechterseite, Ausnahmen", 1, gefangen);
     freigeben = 0;
 }
 
@@ -232,10 +241,11 @@ int main(int argc, char **argv) {
     SAG("lauf %s\n", argc > 1 ? argv[1] : "?");
     AddVectoredExceptionHandler(1, fang);
     HMODULE nt = GetModuleHandleA("ntdll");
+    const char *nur = argc > 2 ? argv[2] : "";
+    if (!strcmp(nur, "waechter")) { waechter(); SAG("ende\n"); return 0; }
     richtig();
     weiter();
     selbst();
-    const char *nur = argc > 2 ? argv[2] : "";
     if (!strcmp(nur, "richtig")) { SAG("ende\n"); return 0; }
 
     /* Was der Prozessor von sich erzählt */

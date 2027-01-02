@@ -119,6 +119,7 @@ if vorbereiten():
     fex = root(f"find {env.get('GN_OVERLAY_UPPER', D)} -name libarm64ecfex.dll | head -1")
     sag('FEX liegt in', fex, root(f'ls -la {fex}; md5sum {fex}; cat {D}/files/imagefs/home/xuser/.fex-emu/Config.json; find {D}/files/imagefs/home/xuser/ -maxdepth 4 -iname "*fex*"'))
     lauf('wie auf dem Thor', env, uid, exe, THOR)
+    lauf('Waechter wie auf dem Thor', env, uid, exe, THOR, 'waechter', 15)
     for neu in sorted(pathlib.Path('werkzeuge/messen').glob('fex-*.dll')):
         adb('push', str(neu), '/data/local/tmp/neu.dll')
         root(f'cp -p {fex} {fex}.alt; cp /data/local/tmp/neu.dll {fex}.neu; chown {uid}:{uid} {fex}.neu; chmod 700 {fex}.neu; mv {fex}.neu {fex}')
@@ -126,6 +127,7 @@ if vorbereiten():
         lauf(neu.stem, env, uid, exe, dict(THOR, FEX_PORTSTATS='1'))
         lauf(neu.stem + ' prueft sich selbst', env, uid, exe, dict(THOR, FEX_PORTSTATS='1', FEX_VALIDATEDCODE='1'))
         lauf(neu.stem + ' prueft allen Code', env, uid, exe, dict(THOR, FEX_PORTSTATS='1', FEX_VALIDATEDCODE='2'))
+        lauf('Waechter ' + neu.stem + ' prueft sich selbst', env, uid, exe, dict(THOR, FEX_PORTSTATS='1', FEX_VALIDATEDCODE='1'), 'waechter', 15)
         subprocess.run(['sudo', 'pkill', '-f', 'lies.py'])
         z = open('out/zaehler.txt').read().splitlines()
         sag('Zähler\n' + '\n'.join(x[:900] for x in z[:2] + z[-3:]))
