@@ -61,7 +61,7 @@ const V = {
     if (startet()) { const [a, b, c] = lage(); return `<div class="karte"><p><b>${esc(x.n)} wird gestartet</b></p><div class="balken lauf"><i></i></div><p id="lage">${a}</p><p><small id="lage2">${b}</small></p></div><div class="row" id="lage3">${c}</div>`; }
     if (p === 'laufzeit') {
       const da = x.gid && (acc.spiele || []).some(s => s.gid === x.gid), an = acc.konto ? '' : 'Melde dich oben bei Steam an. ';
-      if (fertig(x) && brauchtSteam(x)) return `<div class="karte"><p><b>Melde dich oben bei Steam an.</b></p><p>Danach geht es von selbst hierher zurück. Dein Passwort bekommt nur Steam.</p></div><button data-a="quit">Abbrechen</button>`;
+      if (S.login) return `<div class="karte"><p><b>${acc.konto ? 'Du bist bei Steam angemeldet.' : 'Melde dich oben bei Steam an.'}</b></p>${acc.konto ? '<div class="balken lauf"><i></i></div><p>Steam lädt noch deine Spieleliste. Das dauert meistens unter einer Minute, danach geht es von selbst hierher zurück.</p>' : '<p>Danach geht es von selbst hierher zurück. Dein Passwort bekommt nur Steam.</p>'}</div><button data-a="quit">${acc.konto ? 'Nicht warten' : 'Abbrechen'}</button>`;
       return `<div class="karte"><p>${da ? `<b>${esc(x.n)} ist heruntergeladen.</b> Tippe auf „Fertig“, dann kannst du es starten.` : fertig(x) ? (an || 'Oben ist deine Steam-Bibliothek offen. ') + 'Tippe danach hier auf „Fertig“.' : `${an}Such ${x.gid ? esc(x.n) : 'dein Spiel'} oben in der Bibliothek und lade es herunter. Sobald es da ist, steht es hier.`}</p></div><button class="go big" data-a="quit">Fertig, zurück zur Startseite</button>` + steamliste();
     }
     const ab = absturz ? `<div class="karte"><p><b>${absturz.was === 'start' ? esc(x.n) + ' ist nicht gestartet.' : absturz.was === 'kopieren' ? 'Das Kopieren wurde unterbrochen.' : `${absturz.was === 'spiel' ? esc(x.n) : 'Die App'} wurde beim letzten Mal unerwartet beendet.`}</b></p><p>${absturz.was === 'start' ? '' : 'Grund laut Android: '}${esc(absturz.t)}</p>
@@ -207,7 +207,7 @@ function back() {
   view = view === 'pruefen' && liste.length ? 'waehlen' : laeuft() ? 'imspiel' : 'start'; draw();
 }
 const A = {
-  play, back, lib: () => N.library(), login: () => N.login(), next: () => { N.next(); setTimeout(tick, 400) }, druck: i => N.press(i), quit: () => { N.quit(); setTimeout(tick, 600) }, spiele: () => { view = 'spiele'; draw() }, opt: () => { view = 'opt'; sure = ''; draw() }, tasten: () => { view = 'tasten'; draw() },
+  play, back, lib: () => N.library(), login: () => N.login(g().gid || 0), next: () => { N.next(); setTimeout(tick, 400) }, druck: i => N.press(i), quit: () => { N.quit(); setTimeout(tick, 600) }, spiele: () => { view = 'spiele'; draw() }, opt: () => { view = 'opt'; sure = ''; draw() }, tasten: () => { view = 'tasten'; draw() },
   naechst: () => { st.sel = st.games[(st.games.indexOf(g()) + 1) % st.games.length].id; save() }, split: i => N.split(+i), waffe: () => N.press('waffe'), still: () => { N.still(!S.still); tick(); draw() },
   pause: () => { N.pause(true); setTimeout(tick, 250) }, weiter: () => { N.pause(false); setTimeout(tick, 250) },
   ende: () => { if (sure !== 'ende') { sure = 'ende'; return draw() } sure = ''; N.quit(); toast('Das Spiel wird beendet …'); draw() },

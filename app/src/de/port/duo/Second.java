@@ -191,12 +191,16 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
         if (on && below != null) { paused(p.equals("pause")); if (!load) below.look(); }
     } };
     private boolean loading;                                        // das Spiel läuft, hat aber noch kein Bild gezeigt
-    /** Nach dem Anmelden bei Steam geht es von selbst zurück zur Startseite. */
+    /**
+     * Nach dem Anmelden bei Steam geht es von selbst zurück zur Startseite. Die Laufzeit trennt Steam, sobald ihre Oberfläche zugeht. Deshalb bleibt sie
+     * offen, bis das Spiel in der Liste des Kontos steht, höchstens aber anderthalb Minuten.
+     */
     private void signed(String phase) {
         if (!Engine.login) return;
         if (!phase.equals("laufzeit") || !Engine.signedIn()) { calm = 0; if (phase.equals("leer") && main == null && ++away0 > 10) Engine.login = false; return; }
         away0 = 0;
-        if (++calm < 4) return;                                     // kurz stehen lassen, damit man sieht, dass es geklappt hat
+        if (++calm % 4 == 1 && !Engine.known) Engine.know();
+        if (calm < 4 || !Engine.known && calm < 180) return;        // auch wenn es schnell geht, soll man sehen, dass es geklappt hat
         calm = 0;
         Engine.login = false;
         Engine.quit();

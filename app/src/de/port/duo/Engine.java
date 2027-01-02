@@ -131,6 +131,7 @@ final class Engine {
         JSONObject s = starting;
         if (s != null) o.put("startet", s.optString("id"));
         if (Start.waiting()) o.put("start", Start.info());
+        if (login) o.put("login", true);
         if (running() && Start.single()) o.put("einzeln", true);
         if (!"spiel".equals(p) && !"laden".equals(p)) return;
         float[] f = frames(System.nanoTime() - 2000000000L);
@@ -206,9 +207,16 @@ final class Engine {
     static final int VEIN = 678960;
     /** Die Prozessor-Übersetzung, die GameNative 1.4.3 neuen Spielen gibt. */
     private static final String FEX = "2611-gn-15";
-    /** Die Anmeldung bei Steam ist offen. Sobald sie geklappt hat, geht es zurück zur Startseite. */
-    static boolean login;
-    static void login(Activity from) { login = true; library(from); }
+    /** Die Anmeldung bei Steam ist offen. Sobald sie geklappt hat und Steam das Spiel kennt, geht es zurück zur Startseite. */
+    static volatile boolean login, known;
+    static void login(Activity from, int gid) { login = true; known = gid == 0; wanted = gid; library(from); }
+    private static volatile int wanted;
+    /** Schaut im Hintergrund nach, ob das Spiel schon in der Liste des Kontos steht. */
+    static void know() {
+        work.execute(new Runnable() { @Override public void run() {
+            try { if (SteamService.Companion.getPkgInfoOf(wanted) != null) known = true; } catch (Throwable e) { Log.w(Second.TAG, "Spieleliste", e); }
+        } });
+    }
 
     /** Das Spiel, das auch ohne erkanntes Steam-Konto starten soll. */
     private static String anyway = "";
