@@ -22,11 +22,17 @@ static uint32_t nummer(const char *n) {
 #define MESSE(name, sek, was) do { double t0 = jetzt(), t; uint64_t n = 0, stufe = 1; do { for (uint64_t k = 0; k < stufe; k++) { was; } n += stufe; if (stufe < 1000000) stufe *= 2; t = jetzt() - t0; } while (t < (sek)); \
     SAG("zeit %-34s %12.1f ns  (%llu mal)\n", name, t * 1e9 / n, (unsigned long long)n); } while (0)
 
+static volatile LONG gefangen; static EXCEPTION_RECORD letzte; static void *freigeben;
 static LONG WINAPI fang(EXCEPTION_POINTERS *e) {
+    if (freigeben && (e->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION || e->ExceptionRecord->ExceptionCode == EXCEPTION_GUARD_PAGE)) {
+        DWORD alt; gefangen++; letzte = *e->ExceptionRecord; VirtualProtect(freigeben, 4096, PAGE_EXECUTE_READWRITE, &alt); return EXCEPTION_CONTINUE_EXECUTION;
+    }
     if (e->ExceptionRecord->ExceptionCode == EXCEPTION_BREAKPOINT) { e->ContextRecord->Rip++; return EXCEPTION_CONTINUE_EXECUTION; }
     if (e->ExceptionRecord->ExceptionCode == EXCEPTION_ILLEGAL_INSTRUCTION) { e->ContextRecord->Rip += 2; return EXCEPTION_CONTINUE_EXECUTION; }
     return EXCEPTION_CONTINUE_SEARCH;
 }
+extern int gleich1(uint32_t), gleich2(uint32_t), gleich3(void *), gleich4(uint32_t, double *), gleich5(uint32_t, float *), gleich6(uint32_t), gleich7(uint32_t), gleich8(uint32_t), gleich9(uint32_t);
+extern unsigned char platz7[], geschuetzt[];
 static DWORD WINAPI faul(void *p) { volatile int x = ((int (*)(void))daneben)(); (void)x; WaitForSingleObject(p, INFINITE); return 0; }
 
 typedef NTSTATUS (NTAPI *pipe_t)(HANDLE *, ULONG, OBJECT_ATTRIBUTES *, IO_STATUS_BLOCK *, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, LARGE_INTEGER *);
@@ -83,6 +89,74 @@ static void weiter(void) {
     wert = 0x55000004; *(volatile uint32_t *)luecke = wert;
     SAG("richtig selbst in Code schreiben      nachher %x  %s\n", ((int (*)(void))platzhalter)(), ((int (*)(void))platzhalter)() == (int)wert ? "gut" : "FALSCH");
     SAG("richtig seitenschutz    nach dem Ändern im Programm %lx\n", schutz(platzhalter));
+}
+
+static volatile LONG stopp, ruecksprung, verkehrt; static volatile int zuletzt;
+static DWORD WINAPI zusehen(void *p) { int alt = 0; while (!stopp) { int x = ((int (*)(void))platzhalter)(); if (x < alt) ruecksprung++; alt = x; zuletzt = x; } return 0; }
+
+/* Code, der sich im Laufen selbst ändert, und Windows-Aufrufe, die ihr Ergebnis neben den Code schreiben */
+static void selbst(void) {
+#define GUT(name, soll, ist) do { uint32_t so = (uint32_t)(soll), is = (uint32_t)(ist); SAG("selbst %-36s soll %8x  ist %8x  %s\n", name, so, is, so == is ? "gut" : "FALSCH"); } while (0)
+    int f = 0;
+    for (uint32_t i = 1; i <= 300; i++) f += gleich1(i) != (int)i; GUT("naechster Befehl", 0, f); f = 0;
+    for (uint32_t i = 1; i <= 300; i++) f += gleich2(i) != (int)i + 1; GUT("naechster Befehl, mit Uebertrag", 0, f); f = 0;
+    for (uint32_t i = 1; i <= 300; i++) { unsigned char b[5] = {0xb8}; memcpy(b + 1, &i, 4); f += gleich3(b) != (int)i; } GUT("rep movsb in den naechsten Befehl", 0, f); f = 0;
+    for (uint32_t i = 1; i <= 300; i++) { double d = 0; f += gleich4(i, &d) != (int)i || d < 4.1415926 || d > 4.1415927; } GUT("mit Werten im x87", 0, f); f = 0;
+    for (uint32_t i = 1; i <= 300; i++) { float v[4] = {1, 2, 3, i}; f += gleich5(i, v) != (int)i || v[0] != 2 || v[3] != 2.f * i; } GUT("mit Werten in xmm", 0, f); f = 0;
+    for (uint32_t i = 1; i <= 100; i++) f += gleich6(i) != (int)(i * (i + 1) / 2); GUT("Schleife aendert sich selbst", 0, f); f = 0;
+    for (uint32_t i = 1; i <= 300; i++) f += gleich8(i) != (int)i; GUT("hinter einem Aufruf", 0, f); f = 0;
+    for (uint32_t i = 1; i <= 300; i++) f += gleich9(i) != (int)i; GUT("weiter hinten", 0, f); f = 0;
+    GUT("am Platzhalter vorbei", 5, gleich7(0));
+    if (rohr(8, 60)) {
+        unsigned char neu[4] = {0x31, 0xc0, 0xb0, 0x2a}; IO_STATUS_BLOCK io = {0};
+        struct auftrag w = {nummer("NtWriteFile"), 8, {(uint64_t)schreiben, 0, 0, 0, (uint64_t)&io, (uint64_t)neu, 4, 0, 0}}, r = {nummer("NtReadFile"), 8, {(uint64_t)lesen, 0, 0, 0, (uint64_t)&io, (uint64_t)platz7, 4, 0, 0}};
+        direkt(&w); direkt(&r); GUT("Platzhalter reparieren", 0, r.ret);
+        if (!r.ret) { GUT("durch den reparierten Platzhalter", 42, gleich7(1)); GUT("und wieder vorbei", 5, gleich7(0)); }
+        CloseHandle(lesen); CloseHandle(schreiben);
+    }
+
+    /* Ein Thread ändert, ein anderer führt aus */
+    *(volatile uint32_t *)luecke = 1; stopp = 0;
+    HANDLE t = CreateThread(0, 0, zusehen, 0, 0, 0);
+    for (int i = 2; i <= 20000; i++) { *(volatile uint32_t *)luecke = i; if (i % 100 == 0) Sleep(1); }
+    double t0 = jetzt(); while (zuletzt != 20000 && jetzt() - t0 < 3) Sleep(1);
+    stopp = 1; WaitForSingleObject(t, 3000);
+    GUT("anderer Thread sieht den letzten Stand", 20000, zuletzt); GUT("und nie einen aelteren", 0, ruecksprung);
+
+    /* Aufrufe, deren Ergebnis auf einer Codeseite landet */
+    HMODULE nt = GetModuleHandleA("ntdll");
+#define NEU (((int (*)(void))daneben)(), memset(daten, 0xcc, 64))
+    NTSTATUS (NTAPI *zeit)(void *, void *) = (void *)GetProcAddress(nt, "NtQueryPerformanceCounter"), (NTAPI *uhr)(void *) = (void *)GetProcAddress(nt, "NtQuerySystemTime");
+    NTSTATUS (NTAPI *prozess)(HANDLE, int, void *, ULONG, void *) = (void *)GetProcAddress(nt, "NtQueryInformationProcess"), (NTAPI *ereignis)(void *, ULONG, void *, int, int) = (void *)GetProcAddress(nt, "NtCreateEvent");
+    NTSTATUS (NTAPI *system)(int, void *, ULONG, void *) = (void *)GetProcAddress(nt, "NtQuerySystemInformation"), (NTAPI *nqvm)(HANDLE, void *, int, void *, SIZE_T, SIZE_T *) = (void *)GetProcAddress(nt, "NtQueryVirtualMemory");
+    memset(daten, 0, 64);
+    for (int durch = 0; durch < 2; durch++) {                       /* beim zweiten Mal selbst ausgelöst */
+        const char *wie = durch ? "selbst ausgeloest" : "ueber ntdll"; char n[64]; NTSTATUS st;
+#define RUF(name, ...) do { struct auftrag a = {nummer(name), 8, {__VA_ARGS__}}; direkt(&a); st = (NTSTATUS)a.ret; } while (0)
+#define PROBE(name) do { snprintf(n, sizeof n, "%s %s", name, durch ? "direkt" : "ntdll"); GUT(n, 0, st); } while (0)
+        (void)wie;
+        ((int (*)(void))daneben)(); if (durch) RUF("NtQueryPerformanceCounter", (uint64_t)daten, 0); else st = zeit(daten, 0); PROBE("Zaehler");
+        ((int (*)(void))daneben)(); if (durch) RUF("NtQuerySystemTime", (uint64_t)daten); else st = uhr(daten); PROBE("Uhrzeit");
+        ((int (*)(void))daneben)(); if (durch) RUF("NtQueryInformationProcess", (uint64_t)-1, 0, (uint64_t)daten, 48, 0); else st = prozess((HANDLE)-1, 0, daten, 48, 0); PROBE("Prozess");
+        ((int (*)(void))daneben)(); if (durch) RUF("NtQuerySystemInformation", 0, (uint64_t)daten, 64, 0); else st = system(0, daten, 64, 0); PROBE("System");
+        ((int (*)(void))daneben)(); if (durch) RUF("NtCreateEvent", (uint64_t)daten, 0x1f0003, 0, 0, 0); else st = ereignis(daten, 0x1f0003, 0, 0, 0); PROBE("Ereignis"); if (!st) CloseHandle(*(HANDLE *)daten);
+        ((int (*)(void))daneben)(); if (durch) RUF("NtQueryVirtualMemory", (uint64_t)-1, (uint64_t)daten, 0, (uint64_t)daten, 48, 0); else st = nqvm((HANDLE)-1, daten, 0, daten, 48, 0); PROBE("Speicher");
+    }
+
+    /* Seitenschutz */
+    DWORD alt; int x; freigeben = geschuetzt;
+    GUT("eigene Seite", 9, ((int (*)(void))geschuetzt)());
+    VirtualProtect(geschuetzt, 4096, PAGE_NOACCESS, &alt); gefangen = 0; x = ((int (*)(void))geschuetzt)();
+    GUT("gesperrte Seite, Ausnahmen", 1, gefangen); GUT("  danach", 9, x); GUT("  Art", EXCEPTION_ACCESS_VIOLATION, letzte.ExceptionCode); GUT("  Ort", 0, (char *)letzte.ExceptionInformation[1] - (char *)geschuetzt);
+    SAG("selbst   Zugriffsart %llx\n", (unsigned long long)letzte.ExceptionInformation[0]);
+    VirtualProtect(geschuetzt, 4096, PAGE_READWRITE, &alt); gefangen = 0; x = ((int (*)(void))geschuetzt)();
+    GUT("nicht ausfuehrbare Seite, Ausnahmen", 1, gefangen); GUT("  danach", 9, x);
+    VirtualProtect(geschuetzt, 4096, PAGE_EXECUTE_READ, &alt); gefangen = 0; ((int (*)(void))geschuetzt)(); geschuetzt[1] = 8;
+    SAG("selbst schreibgeschuetzte Seite, Ausnahmen %ld (Windows: 1), danach %d\n", gefangen, ((int (*)(void))geschuetzt)());
+    geschuetzt[1] = 9;
+    VirtualProtect(geschuetzt, 4096, PAGE_EXECUTE_READWRITE | PAGE_GUARD, &alt); gefangen = 0; x = ((int (*)(void))geschuetzt)();
+    GUT("Waechterseite, Ausnahmen", 1, gefangen); GUT("  danach", 9, x);
+    freigeben = 0;
 }
 
 static void richtig(void) {
@@ -160,6 +234,7 @@ int main(int argc, char **argv) {
     HMODULE nt = GetModuleHandleA("ntdll");
     richtig();
     weiter();
+    selbst();
     const char *nur = argc > 2 ? argv[2] : "";
     if (!strcmp(nur, "richtig")) { SAG("ende\n"); return 0; }
 
