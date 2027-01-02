@@ -286,6 +286,49 @@ static void schleifen(void) {
     }
 }
 
+/* Dauerlauf: Geht bei Millionen krummer Zugriffe je einer verloren? Art: 0 ungestört, 1 dauernd neuer Code, 2 Aufrufe ohne Rückkehr, 3 angehalten von außen, 4 Meldungen von Windows mitten hinein */
+struct dauer { void *feld; uint64_t runden, alt, neu, gelesen, steht, wo, geschafft; };
+extern uint64_t dauer(struct dauer *), dauer_g(struct dauer *), umweg(uint64_t), umweg_g(uint64_t);
+static volatile LONG schluss;
+static DWORD WINAPI anhalten(void *p) { while (!schluss) { SuspendThread(p); CONTEXT c = {0}; c.ContextFlags = CONTEXT_FULL; GetThreadContext(p, &c); ResumeThread(p); Sleep(1); } return 0; }
+static volatile LONG angekommen; static void WINAPI fertig(DWORD e, DWORD n, OVERLAPPED *o) { (void)e; (void)n; (void)o; angekommen++; }
+static DWORD WINAPI melde(void *p) { char x = 1; DWORD n; while (!schluss) { WriteFile(p, &x, 1, &n, NULL); Sleep(1); } return 0; }
+static void dauerlauf(int art, int geprueft, int sekunden, int nummer) {
+    unsigned char *m = VirtualAlloc(0, 65536, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE), *feld = m + 4096 + 16 * (nummer & 3) + 11;
+    struct dauer d = {feld, 2000, 0x1122334455667788ull, 0x99aabbccddeeff01ull};
+    int feld2[16] = {0}, falsch = 0, s = 0; uint64_t alle = 0, um = 0; enum { N = 20000 }; static unsigned char *stelle[N + 1]; unsigned char *code = 0;
+    HANDLE ich, hin = 0, her = 0; DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &ich, 0, 0, DUPLICATE_SAME_ACCESS);
+    if (art == 1) code = VirtualAlloc(0, 16 << 20, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (art == 3) CreateThread(0, 0, anhalten, ich, 0, 0);
+    static char puffer[64]; OVERLAPPED o = {0};
+    if (art == 4) {
+        char name[64]; sprintf(name, "\\\\.\\pipe\\dauer%lu", GetCurrentProcessId());
+        her = CreateNamedPipeA(name, PIPE_ACCESS_INBOUND | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE, 1, 65536, 65536, 0, NULL);
+        hin = CreateFileA(name, GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+        CreateThread(0, 0, melde, hin, 0, 0);
+        ReadFileEx(her, puffer, 1, &o, fertig);
+    }
+    double t0 = jetzt(); int stelle_nr = 0;
+    while (jetzt() - t0 < sekunden) {
+        *(uint64_t *)feld = d.alt; *(uint64_t *)(feld + 32) = d.alt; *(uint64_t *)(feld + 68) = d.alt; *(uint32_t *)(feld + 64) = 0xabcdabcd; *(uint32_t *)(feld + 76) = 0xefefefef;
+        uint64_t x = geprueft ? dauer_g(&d) : dauer(&d);
+        alle += d.geschafft * 8;
+        if (!x && (*(uint32_t *)(feld + 64) != 0xabcdabcd || *(uint32_t *)(feld + 76) != 0xefefefef)) { x = 1; d.wo = 99; }
+        if (x && falsch++ < 12) SAG("FALSCH %d Art %d geprueft %d: Schritt %llu, nach %llu Zugriffen, %.1f s: gelesen %llx, im Speicher %llx (alt %llx neu %llx)\n", nummer, art, geprueft, (unsigned long long)d.wo,
+            (unsigned long long)alle, jetzt() - t0, (unsigned long long)d.gelesen, (unsigned long long)d.steht, (unsigned long long)d.alt, (unsigned long long)d.neu);
+        if (art == 1) {                                             /* immer wieder andere Codestücke, wie beim Entschlüsseln */
+            if (stelle_nr == 0) { unsigned char *p = code; for (int i = 0; i < N; i++) { stelle[i] = p; p = stueck(p, 1); } }
+            for (int i = 0; i < 200; i++) s += ((int (*)(int *))stelle[stelle_nr++])(feld2);
+            if (stelle_nr >= N) stelle_nr = 0;
+        }
+        if (art == 2) um += geprueft ? umweg_g(3000) : umweg(3000);
+        if (art == 4 && angekommen) { }
+        if (art == 4) { LONG vorher = angekommen; SleepEx(0, TRUE); if (angekommen != vorher) ReadFileEx(her, puffer, 1, &o, fertig); }
+    }
+    InterlockedExchange(&schluss, 1);
+    SAG("dauer %d Art %d geprueft %d: %llu Zugriffe in %.0f s, %d falsch, %ld Meldungen (%x %llx)\n", nummer, art, geprueft, (unsigned long long)alle, jetzt() - t0, falsch, angekommen, s, (unsigned long long)um);
+}
+
 int main(int argc, char **argv) {
     char ort[MAX_PATH]; GetModuleFileNameA(0, ort, MAX_PATH); strcpy(strrchr(ort, '\\') + 1, "messen.txt");
     aus = fopen(ort, "a");
@@ -294,6 +337,16 @@ int main(int argc, char **argv) {
     AddVectoredExceptionHandler(1, fang);
     HMODULE nt = GetModuleHandleA("ntdll");
     const char *nur = argc > 2 ? argv[2] : "";
+    if (!strcmp(nur, "dauer")) {                                   /* dauer Sekunden: alle Arten nebeneinander, jede in ihrem eigenen Programm */
+        int sek = argc > 3 ? atoi(argv[3]) : 60, von = argc > 4 ? atoi(argv[4]) : 0, bis = argc > 5 ? atoi(argv[5]) : 4, n = 0; char ich[MAX_PATH], zeile[MAX_PATH + 80]; HANDLE h[16]; GetModuleFileNameA(0, ich, MAX_PATH);
+        for (int art = von; art <= bis; art++) for (int g = 0; g < 2; g++) {
+            STARTUPINFOA si = {.cb = sizeof si}; PROCESS_INFORMATION pi; sprintf(zeile, "\"%s\" %s dauer1 %d %d %d %d", ich, "teil", sek, art, g, n);
+            if (CreateProcessA(ich, zeile, 0, 0, 0, 0, 0, 0, &si, &pi)) h[n++] = pi.hProcess; else SAG("startet nicht %lu\n", GetLastError());
+        }
+        for (int i = 0; i < n; i++) { DWORD c = 0; if (WaitForSingleObject(h[i], (sek + 60) * 1000)) { SAG("Programm %d haengt\n", i); TerminateProcess(h[i], 7); } GetExitCodeProcess(h[i], &c); if (c) SAG("Programm %d endet mit %lx\n", i, c); }
+        SAG("ende\n"); return 0;
+    }
+    if (!strcmp(nur, "dauer1")) { dauerlauf(atoi(argv[4]), atoi(argv[5]), atoi(argv[3]), atoi(argv[6])); return 0; }
     if (!strcmp(nur, "waechter")) { waechter(); SAG("ende\n"); return 0; }
     if (!strcmp(nur, "schleifen")) {
         static _Alignas(4096) char platz[8192]; static uint32_t feld[1024]; static float ma[4096], mb[4096], mc[4096]; uint64_t s = 0;
