@@ -22,6 +22,11 @@ while time.time() < ende:
             if b[:8] != b'PORTFEX1':
                 continue
             f, *z = struct.unpack_from('<8Q', b, 8)
+            z.append(struct.unpack_from('<Q', b, 64)[0])
+            echt = []                                                  # Nummern der Threads, wie sie im Container heißen
+            for x in os.listdir(f'/proc/{p}/task'):
+                try: echt.append(open(f'/proc/{p}/task/{x}/status').read().split('NSpid:')[1].split('\n')[0].split()[-1])
+                except (OSError, IndexError): pass
             t = []
             for k in range(256):
                 frame, tid, da = struct.unpack_from('<QII', b, 0x3000 + k * 128)
@@ -41,5 +46,5 @@ while time.time() < ende:
                     if n:
                         m.seek(struct.unpack_from('<Q', b, 0xb000 + 8 * k)[0]); l.append((n, m.read(40).split(b'\0')[0].decode()))
                 return ', '.join(f'{x} {n}' for n, x in sorted(l, reverse=True)[:8])
-            print(f'{time.strftime("%X")} geändert {z[0]} gelesen {z[1]} misslungen {z[2]} offen {z[3]} kopiert {z[4]} Ausnahmen {z[5]} | {len(t)} Threads {t[:2]} | {namen(0x1000)} | selbst: {namen(0x2000)}', flush=True)
+            print(f'{time.strftime("%X")} geändert {z[0]} gelesen {z[1]} misslungen {z[2]} offen {z[3]} kopiert {z[4]} Ausnahmen {z[5]} geprüft geändert {z[7]} | Threads {sorted(echt)[:6]} | {len(t)} Threads {t[:2]} | {namen(0x1000)} | selbst: {namen(0x2000)}', flush=True)
         time.sleep(3)

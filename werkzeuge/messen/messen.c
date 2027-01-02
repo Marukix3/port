@@ -234,6 +234,27 @@ static void uebersetzen(const char *name, int gesprungen, int schutz) {
     VirtualFree(m, 0, MEM_RELEASE);
 }
 
+/* Dieselbe Rechnung einmal im gewöhnlichen und einmal im beschreibbaren Codeabschnitt: So viel kostet es, dass sich der Code dort selbst prüft */
+#define RECHNEN(n, wo) wo __attribute__((noinline)) static uint32_t rechnen##n(uint32_t *f, int k) { uint32_t h = 1; for (int i = 0; i < k; i++) { uint32_t x = f[i & 1023] * 0x9E3779B1u ^ h; \
+    if (x & 1) h += x >> 3; else if (x & 2) h ^= x << 5; else h -= x; if (x & 16) f[(x >> 7) & 1023] ^= h; } return h; } \
+    wo __attribute__((noinline, noclone, optimize("no-optimize-sibling-calls", "no-inline"))) static uint32_t fib##n(uint32_t k) { return k < 2 ? k : fib##n(k - 1) + fib##n(k - 2); } \
+    wo __attribute__((noinline)) static void mal##n(float *a, const float *b, const float *c) { for (int i = 0; i < 64; i++) for (int j = 0; j < 64; j++) { float s = 0; for (int k = 0; k < 64; k++) s += b[i * 64 + k] * c[k * 64 + j]; a[i * 64 + j] = s; } }
+RECHNEN(a, )
+RECHNEN(b, __attribute__((section(".schutz"))))
+
+/* Sperren, die über eine Grenze von 16 oder 64 Bytes reichen. Auf dem PC gehen sie nie verloren */
+static _Alignas(64) char sperrplatz[256];
+static DWORD WINAPI zaehlen(void *p) { volatile LONG *z = p; for (int i = 0; i < 50000; i++) InterlockedIncrement(z); return 0; }
+static void sperren(void) {
+    static const int ort[] = {64, 65, 78, 126}; static const char *name[] = {"gerade", "ungerade", "ueber 16 Bytes", "ueber 64 Bytes"};
+    for (int i = 0; i < 4; i++) {
+        *(volatile LONG *)(sperrplatz + ort[i]) = 0; double t0 = jetzt(); HANDLE t[4];
+        for (int k = 0; k < 4; k++) t[k] = CreateThread(0, 0, zaehlen, sperrplatz + ort[i], 0, 0);
+        WaitForMultipleObjects(4, t, 1, 60000); LONG e = *(volatile LONG *)(sperrplatz + ort[i]);
+        SAG("sperre %-16s vier Threads zaehlen bis 200000: %ld  %s  (%.2f s)\n", name[i], e, e == 200000 ? "gut" : "FALSCH", jetzt() - t0);
+    }
+}
+
 int main(int argc, char **argv) {
     char ort[MAX_PATH]; GetModuleFileNameA(0, ort, MAX_PATH); strcpy(strrchr(ort, '\\') + 1, "messen.txt");
     aus = fopen(ort, "a");
@@ -246,6 +267,7 @@ int main(int argc, char **argv) {
     richtig();
     weiter();
     selbst();
+    sperren();
     if (!strcmp(nur, "richtig")) { SAG("ende\n"); return 0; }
 
     /* Was der Prozessor von sich erzählt */
@@ -313,6 +335,12 @@ int main(int argc, char **argv) {
     MESSE("lock add ungerade", .3, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 61))));
     MESSE("lock add ueber 16 Bytes", .3, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 4094))));
     MESSE("lesen ungerade", .3, __asm__ volatile("movl %0, %%eax" : : "m"(*(int *)(platz + 61)) : "eax"));
+
+    static uint32_t feld[1024]; static float ma[4096], mb[4096], mc[4096];
+    for (int i = 0; i < 1024; i++) feld[i] = i * 77; for (int i = 0; i < 4096; i++) mb[i] = i % 7, mc[i] = i % 5;
+    MESSE("rechnen, gewoehnlich", .4, s += rechnena(feld, 1000)); MESSE("rechnen, im geprueften Abschnitt", .4, s += rechnenb(feld, 1000));
+    MESSE("fib 15, gewoehnlich", .4, s += fiba(15)); MESSE("fib 15, im geprueften Abschnitt", .4, s += fibb(15));
+    MESSE("Matrix, gewoehnlich", .4, mala(ma, mb, mc)); MESSE("Matrix, im geprueften Abschnitt", .4, malb(ma, mb, mc)); s += (uint64_t)ma[77];
 
     uebersetzen("uebersetzen, gerade, RX", 0, PAGE_EXECUTE_READWRITE);
     uebersetzen("uebersetzen, verschleiert, RWX", 1, PAGE_EXECUTE_READWRITE);
