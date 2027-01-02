@@ -1,0 +1,54 @@
+evshim: P0 mmap'd inode=6817234 dev=51 addr=0xf3651cacd000
+evshim: P1 mmap'd inode=6817235 dev=51 addr=0xf3651ca12000
+evshim: P2 mmap'd inode=6817236 dev=51 addr=0xf3651ca01000
+evshim: P3 mmap'd inode=6817237 dev=51 addr=0xf3651ca00000
+evshim: Wine process init (4 player(s))
+evshim: SDL 2.32.6 bound
+evshim: vjoy_updater P1 running (PID 3978)
+evshim: vjoy_updater P0 running (PID 3978)
+evshim: P0 virtual joystick id=0 inst=0 connected
+evshim: vjoy_updater P3 running (PID 3978)
+evshim: vjoy_updater P2 running (PID 3978)
+_r_debug not found in ld.so
+evshim: P0 mmap'd inode=6817234 dev=51 addr=0xfdcfe3fd0000
+evshim: P1 mmap'd inode=6817235 dev=51 addr=0xfdcfe3e4b000
+evshim: P2 mmap'd inode=6817236 dev=51 addr=0xfdcfe3e46000
+evshim: P3 mmap'd inode=6817237 dev=51 addr=0xfdcfe3e45000
+evshim: Wine process init (4 player(s))
+evshim: SDL 2.32.6 bound
+evshim: vjoy_updater P0 running (PID 3978)
+evshim: P0 virtual joystick id=0 inst=0 connected
+evshim: vjoy_updater P1 running (PID 3978)
+evshim: vjoy_updater P2 running (PID 3978)
+evshim: vjoy_updater P3 running (PID 3978)
+533.104:01e8:01ec:err:module:use_lsteamclient lsteamclient disabled.
+533.104:01e8:01ec:trace:loaddll:build_module Loaded L"A:\\zufall.exe" at 0000000140000000: native
+533.104:01e8:01ec:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFADA0000: builtin
+533.107:01e8:01ec:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\libarm64ecfex.dll" at 0000005FFA940000: builtin
+533.120:01e8:01ec:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+533.120:01e8:01ec:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+533.126:01e8:01ec:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+583.923:01e8:01ec:err:seh:note_end process 0000000000000000 ends with 0, called by the main thread
+583.923:01e8:01ec:err:seh:note_end  from L"ntdll.dll"+94af0
+583.923:01e8:01ec:err:seh:note_end  from L"ntdll.dll"+c98f8
+583.923:01e8:01ec:err:seh:note_end  from L"ntdll.dll"+a1ccc
+583.923:01e8:01ec:err:seh:note_end  from L"kernel32.dll"+47d90
+583.923:01e8:01ec:err:seh:note_end  from L"msvcrt.dll"+96288
+583.923:01e8:01ec:err:seh:note_end  from L"msvcrt.dll"+f29d4
+583.923:01e8:01ec:err:seh:note_end  from L"zufall.exe"+13df
+583.923:01e8:01ec:err:seh:note_end  from L"zufall.exe"+142a
+583.923:01e8:01ec:err:seh:note_end  from L"kernel32.dll"+5ed4c
+583.923:01e8:01ec:err:seh:note_end  from L"kernel32.dll"+53c7c
+583.923:01e8:01ec:err:seh:note_end  from L"ntdll.dll"+cc158
+583.937:01e8:01ec:err:seh:note_end process FFFFFFFFFFFFFFFF ends with 0, called by the main thread
+583.937:01e8:01ec:err:seh:note_end  from L"ntdll.dll"+94af0
+583.937:01e8:01ec:err:seh:note_end  from L"ntdll.dll"+c98f8
+583.937:01e8:01ec:err:seh:note_end  from L"ntdll.dll"+a1cdc
+583.937:01e8:01ec:err:seh:note_end  from L"kernel32.dll"+47d90
+583.937:01e8:01ec:err:seh:note_end  from L"msvcrt.dll"+96288
+583.937:01e8:01ec:err:seh:note_end  from L"msvcrt.dll"+f29d4
+583.937:01e8:01ec:err:seh:note_end  from L"zufall.exe"+13df
+583.937:01e8:01ec:err:seh:note_end  from L"zufall.exe"+142a
+583.937:01e8:01ec:err:seh:note_end  from L"kernel32.dll"+5ed4c
+583.937:01e8:01ec:err:seh:note_end  from L"kernel32.dll"+53c7c
+583.937:01e8:01ec:err:seh:note_end  from L"ntdll.dll"+cc158

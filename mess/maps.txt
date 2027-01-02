@@ -1,0 +1,1039 @@
+00010000-00012000 r--p 00000000 00:33 6558380                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/share/wine/nls/l_intl.nls
+00020000-00022000 ---p 00000000 00:00 0 
+00022000-00220000 rw-p 00000000 00:00 0 
+00220000-00250000 r--p 00000000 00:33 6557064                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-windows/apisetschema.dll
+00250000-0026b000 rw-p 00000000 00:00 0 
+00270000-0063e000 rw-p 00000000 00:00 0 
+00640000-00703000 r--p 00000000 00:33 6558363                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/share/wine/nls/locale.nls
+00710000-00721000 r--p 00000000 00:33 6558387                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/share/wine/nls/c_1252.nls
+00730000-00741000 r--p 00000000 00:33 6558374                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/share/wine/nls/c_437.nls
+00750000-00850000 rw-p 00000000 00:00 0 
+00850000-00b8a000 r--p 00000000 00:33 6558366                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/share/wine/nls/sortdefault.nls
+00b90000-00b9f000 r--p 00000000 00:33 6558419                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/share/wine/nls/normnfc.nls
+00ba0000-00bbb000 rw-p 00000000 00:00 0 
+00bc0000-00bd1000 r--p 00000000 00:33 6558357                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/share/wine/nls/c_20127.nls
+00be0000-00c60000 rw-p 00000000 00:00 0 
+00c60000-00ce0000 ---p 00000000 00:00 0 
+00ce0000-00e24000 r--p 00000000 00:33 7081327                            /data/user/0/app.gamenative/files/imagefs_shared/home/xuser-CUSTOM_GAME_2045436028/.wine/.wineserver/server-33-64085d/tmpmap-9077f51c (deleted)
+00e30000-00fb0000 rw-p 00000000 00:00 0 
+00fb0000-00fc1000 r--p 00000000 00:33 6558392                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/share/wine/nls/c_10000.nls
+00fd0000-00fe1000 rw-p 00000000 00:00 0 
+00ff0000-00ff1000 rw-p 00000000 00:00 0 
+01000000-0173a000 r--p 00000000 00:33 6817530                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/base_prefix/.wine/drive_c/windows/resources/themes/light/light.msstyles
+01740000-01830000 rw-p 00000000 00:00 0 
+01830000-01840000 ---p 00000000 00:00 0 
+01840000-01841000 rw-p 00000000 00:00 0 
+01850000-01851000 rw-p 00000000 00:00 0 
+01870000-01871000 rw-p 00000000 00:00 0 
+01880000-01882000 ---p 00000000 00:00 0 
+01882000-01a80000 rw-p 00000000 00:00 0 
+01a80000-01a82000 ---p 00000000 00:00 0 
+01a82000-01c80000 rw-p 00000000 00:00 0 
+7d400000-7d402000 r-xp 00001000 00:33 6557291                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine-preloader
+7d402000-7d404000 r--p 00002000 00:33 6557291                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine-preloader
+7d404000-7d405000 rw-p 00003000 00:33 6557291                            /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine-preloader
+7fde0000-7ffa0000 ---p 00000000 00:00 0 
+7ffa0000-7ffe0000 rw-p 00000000 00:00 0 
+7ffe0000-7ffe1000 r--s 00000000 00:33 7081326                            /data/user/0/app.gamenative/files/imagefs_shared/home/xuser-CUSTOM_GAME_2045436028/.wine/.wineserver/server-33-64085d/tmpmap-604fee9d (deleted)
+7ffe1000-7fff0000 ---p 00000000 00:00 0 
+100000000-100001000 r--p 00000000 00:00 0 
+100001000-100100000 rw-p 00000000 00:00 0 
+100100000-100101000 r--p 00000000 00:00 0 
+100101000-100200000 rw-p 00000000 00:00 0 
+100200000-100201000 r--p 00000000 00:00 0 
+100201000-100300000 rw-p 00000000 00:00 0 
+100300000-100301000 r--p 00000000 00:00 0 
+100301000-100400000 rw-p 00000000 00:00 0 
+100400000-100401000 r--p 00000000 00:00 0 
+100401000-100500000 rw-p 00000000 00:00 0 
+100500000-100501000 r--p 00000000 00:00 0 
+100501000-100600000 rw-p 00000000 00:00 0 
+140000000-140001000 r--p 00000000 00:00 0 
+140001000-14000d000 r-xp 00000000 00:00 0 
+14000d000-14000e000 rw-p 00000000 00:00 0 
+14000e000-140012000 r--p 00000000 00:00 0 
+140012000-140034000 rw-p 00000000 00:00 0 
+140034000-140064000 r--p 00000000 00:00 0 
+450000000-450010000 rw-p 00000000 00:00 0 
+5ffaf70000-5ffaf80000 r--p 00000000 00:00 0 
+5ffaf80000-5ffafa0000 r-xp 00000000 00:00 0 
+5ffafa0000-5ffafb0000 r--p 00000000 00:00 0 
+5ffafb0000-5ffafc0000 rw-p 00000000 00:00 0 
+5ffafc0000-5ffb010000 r--p 00000000 00:00 0 
+5ffb020000-5ffb030000 r--p 00000000 00:00 0 
+5ffb030000-5ffb050000 r-xp 00000000 00:00 0 
+5ffb050000-5ffb060000 r--p 00000000 00:00 0 
+5ffb060000-5ffb070000 rw-p 00000000 00:00 0 
+5ffb070000-5ffb0c0000 r--p 00000000 00:00 0 
+5ffb0d0000-5ffb0e0000 r--p 00000000 00:00 0 
+5ffb0e0000-5ffb130000 r-xp 00000000 00:00 0 
+5ffb130000-5ffb160000 r--p 00000000 00:00 0 
+5ffb160000-5ffb170000 rw-p 00000000 00:00 0 
+5ffb170000-5ffb1c0000 r--p 00000000 00:00 0 
+5ffb1d0000-5ffb1e0000 r--p 00000000 00:00 0 
+5ffb1e0000-5ffb200000 r-xp 00000000 00:00 0 
+5ffb200000-5ffb210000 r--p 00000000 00:00 0 
+5ffb210000-5ffb220000 rw-p 00000000 00:00 0 
+5ffb220000-5ffb270000 r--p 00000000 00:00 0 
+5ffb280000-5ffb290000 r--p 00000000 00:00 0 
+5ffb290000-5ffb2b0000 r-xp 00000000 00:00 0 
+5ffb2b0000-5ffb2c0000 r--p 00000000 00:00 0 
+5ffb2c0000-5ffb2d0000 rw-p 00000000 00:00 0 
+5ffb2d0000-5ffb310000 r--p 00000000 00:00 0 
+5ffb320000-5ffb321000 r--p 00000000 00:00 0 
+5ffb321000-5ffb973000 r-xp 00000000 00:00 0 
+5ffb973000-5ffbac6000 r--p 00000000 00:00 0 
+5ffbac6000-5ffbad5000 rw-p 00000000 00:00 0 
+5ffbad5000-5ffbaf7000 r--p 00000000 00:00 0 
+5ffbaf7000-5ffbaf8000 rw-p 00000000 00:00 0 
+5ffbaf8000-5ffbaff000 r--p 00000000 00:00 0 
+5ffbb10000-5ffbb11000 r--p 00000000 00:00 0 
+5ffbb11000-5ffc3ab000 r-xp 00000000 00:00 0 
+5ffc3ab000-5ffc5e6000 r--p 00000000 00:00 0 
+5ffc5e6000-5ffc5f9000 rw-p 00000000 00:00 0 
+5ffc5f9000-5ffc62c000 r--p 00000000 00:00 0 
+5ffc62c000-5ffc62d000 rw-p 00000000 00:00 0 
+5ffc62d000-5ffc639000 r--p 00000000 00:00 0 
+5ffcb50000-5ffcb51000 r--p 00000000 00:00 0 
+5ffcb51000-5ffcda9000 r-xp 00000000 00:00 0 
+5ffcda9000-5ffcf47000 r--p 00000000 00:00 0 
+5ffcf47000-5ffcf48000 rw-p 00000000 00:00 0 
+5ffcf48000-5ffcf76000 r--p 00000000 00:00 0 
+5ffcf76000-5ffcf81000 rw-p 00000000 00:00 0 
+5ffcf81000-5ffcf90000 r--p 00000000 00:00 0 
+5ffcf90000-5ffcf91000 rw-p 00000000 00:00 0 
+5ffcf91000-5ffcf9b000 r--p 00000000 00:00 0 
+5ffcfb0000-5ffcfc0000 r--p 00000000 00:00 0 
+5ffcfc0000-5ffcfe0000 r-xp 00000000 00:00 0 
+5ffcfe0000-5ffcff0000 r--p 00000000 00:00 0 
+5ffcff0000-5ffd000000 rw-p 00000000 00:00 0 
+5ffd000000-5ffd040000 r--p 00000000 00:00 0 
+5ffd0f0000-5ffd100000 r--p 00000000 00:00 0 
+5ffd100000-5ffd140000 r-xp 00000000 00:00 0 
+5ffd140000-5ffd180000 r--p 00000000 00:00 0 
+5ffd180000-5ffd190000 rw-p 00000000 00:00 0 
+5ffd190000-5ffd1e0000 r--p 00000000 00:00 0 
+5ffd2a0000-5ffd2b0000 r--p 00000000 00:00 0 
+5ffd2b0000-5ffd2d0000 r-xp 00000000 00:00 0 
+5ffd2d0000-5ffd2f0000 r--p 00000000 00:00 0 
+5ffd2f0000-5ffd300000 rw-p 00000000 00:00 0 
+5ffd300000-5ffd340000 r--p 00000000 00:00 0 
+5ffd460000-5ffd470000 r--p 00000000 00:00 0 
+5ffd470000-5ffd4d0000 r-xp 00000000 00:00 0 
+5ffd4d0000-5ffd510000 r--p 00000000 00:00 0 
+5ffd510000-5ffd520000 rw-p 00000000 00:00 0 
+5ffd520000-5ffd560000 r--p 00000000 00:00 0 
+5ffdf50000-5ffdf60000 r--p 00000000 00:00 0 
+5ffdf60000-5ffe020000 r-xp 00000000 00:00 0 
+5ffe020000-5ffe080000 r--p 00000000 00:00 0 
+5ffe080000-5ffe090000 rw-p 00000000 00:00 0 
+5ffe090000-5ffe100000 r--p 00000000 00:00 0 
+5ffe840000-5ffe850000 r--p 00000000 00:00 0 
+5ffe850000-5ffe880000 r-xp 00000000 00:00 0 
+5ffe880000-5ffe890000 r--p 00000000 00:00 0 
+5ffe890000-5ffe8a0000 rw-p 00000000 00:00 0 
+5ffe8a0000-5ffe8f0000 r--p 00000000 00:00 0 
+5ffe900000-5ffe910000 r--p 00000000 00:00 0 
+5ffe910000-5ffe960000 r-xp 00000000 00:00 0 
+5ffe960000-5ffe990000 r--p 00000000 00:00 0 
+5ffe990000-5ffe9a0000 rw-p 00000000 00:00 0 
+5ffe9a0000-5ffe9d0000 r--p 00000000 00:00 0 
+5ffe9e0000-5ffe9f0000 r--p 00000000 00:00 0 
+5ffe9f0000-5ffeaa0000 r-xp 00000000 00:00 0 
+5ffeaa0000-5ffeaf0000 r--p 00000000 00:00 0 
+5ffeaf0000-5ffeb00000 rw-p 00000000 00:00 0 
+5ffeb00000-5ffeb50000 r--p 00000000 00:00 0 
+5ffeb60000-5ffeb70000 r--p 00000000 00:00 0 
+5ffeb70000-5ffeca0000 r-xp 00000000 00:00 0 
+5ffeca0000-5ffed10000 r--p 00000000 00:00 0 
+5ffed10000-5ffed20000 rw-p 00000000 00:00 0 
+5ffed20000-5ffee40000 r--p 00000000 00:00 0 
+5fff070000-5fff080000 r--p 00000000 00:00 0 
+5fff080000-5fff100000 r-xp 00000000 00:00 0 
+5fff100000-5fff150000 r--p 00000000 00:00 0 
+5fff150000-5fff160000 rw-p 00000000 00:00 0 
+5fff160000-5fff1b0000 r--p 00000000 00:00 0 
+5fff330000-5fff340000 r--p 00000000 00:00 0 
+5fff340000-5fff440000 r-xp 00000000 00:00 0 
+5fff440000-5fff470000 r--p 00000000 00:00 0 
+5fff470000-5fff480000 rw-p 00000000 00:00 0 
+5fff480000-5fff4d0000 r--p 00000000 00:00 0 
+5fff4e0000-5fff4f0000 r--p 00000000 00:00 0 
+5fff4f0000-5fff620000 r-xp 00000000 00:00 0 
+5fff620000-5fff670000 r--p 00000000 00:00 0 
+5fff670000-5fff680000 rw-p 00000000 00:00 0 
+5fff680000-5fff6d0000 r--p 00000000 00:00 0 
+5fff6e0000-5fff6f0000 r--p 00000000 00:00 0 
+5fff6f0000-5fff710000 r-xp 00000000 00:00 0 
+5fff710000-5fff720000 r--p 00000000 00:00 0 
+5fff720000-5fff730000 rw-p 00000000 00:00 0 
+5fff730000-5fff770000 r--p 00000000 00:00 0 
+5fff780000-5fff790000 r--p 00000000 00:00 0 
+5fff790000-5fff840000 r-xp 00000000 00:00 0 
+5fff840000-5fff890000 r--p 00000000 00:00 0 
+5fff890000-5fff8a0000 rw-p 00000000 00:00 0 
+5fff8a0000-5fff8f0000 r--p 00000000 00:00 0 
+5fff900000-5fff910000 r--p 00000000 00:00 0 
+5fff910000-5fff940000 r-xp 00000000 00:00 0 
+5fff940000-5fff960000 r--p 00000000 00:00 0 
+5fff960000-5fff970000 rw-p 00000000 00:00 0 
+5fff970000-5fff9b0000 r--p 00000000 00:00 0 
+5fff9c0000-5fff9d0000 r--p 00000000 00:00 0 
+5fff9d0000-5fffa30000 r-xp 00000000 00:00 0 
+5fffa30000-5fffa50000 r--p 00000000 00:00 0 
+5fffa50000-5fffa60000 rw-p 00000000 00:00 0 
+5fffa60000-5fffab0000 r--p 00000000 00:00 0 
+5fffac0000-5fffad0000 r--p 00000000 00:00 0 
+5fffad0000-5fffbd0000 r-xp 00000000 00:00 0 
+5fffbd0000-5fffc40000 r--p 00000000 00:00 0 
+5fffc40000-5fffc50000 rw-p 00000000 00:00 0 
+5fffc50000-5fffd00000 r--p 00000000 00:00 0 
+5fffd10000-5fffd20000 r--p 00000000 00:00 0 
+5fffd20000-5fffd90000 r-xp 00000000 00:00 0 
+5fffd90000-5fffdc0000 r--p 00000000 00:00 0 
+5fffdc0000-5fffdd0000 rw-p 00000000 00:00 0 
+5fffdd0000-5fffe20000 r--p 00000000 00:00 0 
+5fffe30000-5fffe40000 r--p 00000000 00:00 0 
+5fffe40000-5ffff30000 r-xp 00000000 00:00 0 
+5ffff30000-5ffff80000 r--p 00000000 00:00 0 
+5ffff80000-5ffff90000 rw-p 00000000 00:00 0 
+5ffff90000-5ffffc0000 r--p 00000000 00:00 0 
+5ffffc0000-5ffffd0000 rw-p 00000000 00:00 0 
+5ffffd0000-5fffff0000 r--p 00000000 00:00 0 
+7ffe09270000-7ffe09271000 ---p 00000000 00:00 0 
+7ffe09271000-7ffe09671000 rw-p 00000000 00:00 0 
+7ffe09671000-7ffe09672000 ---p 00000000 00:00 0 
+7ffe09680000-7ffe1a680000 rw-p 00000000 00:00 0 
+7ffe1a680000-7ffe20000000 ---p 00000000 00:00 0 
+7ffe20000000-7ffe200c0000 rw-p 00000000 00:00 0 
+7ffe200c0000-7ffe40000000 ---p 00000000 00:00 0 
+7ffe40000000-7ffe40800000 rw-p 00000000 00:00 0 
+7ffe40800000-7ffe5a680000 ---p 00000000 00:00 0 
+7ffe5a680000-7ffe6b680000 rw-p 00000000 00:00 0 
+7ffe6b680000-7ffe70000000 ---p 00000000 00:00 0 
+7ffe70000000-7ffe700b0000 rw-p 00000000 00:00 0 
+7ffe700b0000-7ffe90000000 ---p 00000000 00:00 0 
+7ffe90000000-7ffe90800000 rw-p 00000000 00:00 0 
+7ffe90800000-7ffeab680000 ---p 00000000 00:00 0 
+7ffeab680000-7ffebe000000 rw-p 00000000 00:00 0 
+7ffebe000000-7ffec0000000 ---p 00000000 00:00 0 
+7ffec0000000-7ffec2001000 rw-p 00000000 00:00 0 
+7ffec2001000-7ffee0000000 ---p 00000000 00:00 0 
+7ffee0000000-7ffee0310000 rw-p 00000000 00:00 0 
+7ffee0310000-7ffefe000000 ---p 00000000 00:00 0 
+7ffefe000000-7ffefebff000 r--p 00000000 00:00 0 
+7ffefebff000-7ffefec00000 rw-p 00000000 00:00 0 
+7ffefec00000-7ffffdfff000 r--p 00000000 00:00 0 
+7ffffdfff000-7ffffe000000 rw-p 00000000 00:00 0 
+7ffffe000000-7ffffe180000 ---p 00000000 00:00 0 
+7ffffe180000-7ffffe1c1000 rw-p 00000000 00:00 0 
+7ffffe1c1000-7ffffe1d0000 ---p 00000000 00:00 0 
+7ffffe1d0000-7ffffe1d1000 ---p 00000000 00:00 0 
+7ffffe1d1000-7ffffe5d1000 rw-p 00000000 00:00 0 
+7ffffe5d1000-7ffffe5d2000 ---p 00000000 00:00 0 
+7ffffe5d2000-7ffffe5e0000 ---p 00000000 00:00 0 
+7ffffe5e0000-7ffffe621000 rw-p 00000000 00:00 0 
+7ffffe621000-7ffffe630000 ---p 00000000 00:00 0 
+7ffffe630000-7ffffe632000 rw-p 00000000 00:00 0 
+7ffffe632000-7ffffe640000 ---p 00000000 00:00 0 
+7ffffe640000-7ffffe699000 rw-p 00000000 00:00 0 
+7ffffe699000-7ffffe69a000 ---p 00000000 00:00 0 
+7ffffe69a000-7ffffe6b0000 ---p 00000000 00:00 0 
+7ffffe6b0000-7ffffe6b3000 rw-p 00000000 00:00 0 
+7ffffe6b3000-7ffffe6c0000 ---p 00000000 00:00 0 
+7ffffe6c0000-7ffffe6c3000 rw-p 00000000 00:00 0 
+7ffffe6c3000-7ffffe6c4000 ---p 00000000 00:00 0 
+7ffffe6c4000-7ffffe6d0000 ---p 00000000 00:00 0 
+7ffffe6d0000-7ffffe6d1000 ---p 00000000 00:00 0 
+7ffffe6d1000-7ffffead1000 rw-p 00000000 00:00 0 
+7ffffead1000-7ffffead2000 ---p 00000000 00:00 0 
+7ffffead2000-7ffffeae0000 ---p 00000000 00:00 0 
+7ffffeae0000-7ffffeae1000 rw-p 00000000 00:00 0 
+7ffffeae1000-7ffffeaf0000 ---p 00000000 00:00 0 
+7ffffeaf0000-7fffffaef000 rwxp 00000000 00:00 0 
+7fffffaef000-7fffffaf0000 ---p 00000000 00:00 0 
+7fffffaf0000-7fffffb30000 rw-p 00000000 00:00 0 
+7fffffb30000-7fffffb34000 rw-s 00000000 00:33 7081335                    /data/user/0/app.gamenative/files/imagefs_shared/home/xuser-CUSTOM_GAME_2045436028/.wine/.wineserver/server-33-64085d/tmpmap-8734c05f (deleted)
+7fffffb34000-7fffffb40000 ---p 00000000 00:00 0 
+7fffffb40000-7fffffb41000 rwxp 00000000 00:00 0 
+7fffffb41000-7fffffb50000 ---p 00000000 00:00 0 
+7fffffb50000-7fffffb54000 rwxp 00000000 00:00 0 
+7fffffb54000-7fffffb60000 ---p 00000000 00:00 0 
+7fffffb60000-7fffffb61000 rw-p 00000000 00:00 0 
+7fffffb61000-7fffffb70000 ---p 00000000 00:00 0 
+7fffffb70000-7fffffff0000 rw-p 00000000 00:00 0 
+e787b4dcf000-e787b4dd0000 ---p 00000000 00:00 0 
+e787b4dd0000-e787b9fff000 rw-p 00000000 00:00 0                          [anon:scudo:secondary]
+e787b9fff000-e787ba000000 ---p 00000000 00:00 0 
+e787ba000000-e787ba498000 ---p 00000000 00:00 0 
+e787ba498000-e787ba49a000 rw-p 00000000 00:00 0 
+e787ba49a000-e787bb52a000 ---p 00000000 00:00 0 
+e787bb52a000-e787bb52c000 rw-p 00000000 00:00 0 
+e787bb52c000-e787bc000000 ---p 00000000 00:00 0 
+e787bc0fc000-e787bc0fd000 ---p 00000000 00:00 0 
+e787bc0fd000-e787bc1f8000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3062]
+e787bc1f8000-e787bc1fa000 ---p 00000000 00:00 0 
+e787bc1fa000-e787bc2f5000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3061]
+e787bc2f5000-e787bc2f6000 ---p 00000000 00:00 0 
+e787bc2f6000-e787bc67b000 rw-s 00000000 00:01 361                        /memfd:gralloc-buffer (deleted)
+e787bc67b000-e787bca00000 rw-s 00000000 00:01 360                        /memfd:gralloc-buffer (deleted)
+e787bca00000-e787bce86000 ---p 00000000 00:00 0 
+e787bce86000-e787bce88000 rw-p 00000000 00:00 0 
+e787bce88000-e787be728000 ---p 00000000 00:00 0 
+e787be728000-e787be72a000 rw-p 00000000 00:00 0 
+e787be72a000-e787bea00000 ---p 00000000 00:00 0 
+e787c1702000-e787c1800000 r--p 00000000 00:3c 4                          /dev/binderfs/binder
+e787c1800000-e787c193a000 ---p 00000000 00:00 0 
+e787c193a000-e787c193c000 rw-p 00000000 00:00 0 
+e787c193c000-e787c31a8000 ---p 00000000 00:00 0 
+e787c31a8000-e787c31aa000 rw-p 00000000 00:00 0 
+e787c31aa000-e787c3800000 ---p 00000000 00:00 0 
+e787c38ab000-e787c38ad000 r--p 00000000 00:33 6313707                    /vendor/lib64/hw/gralloc.redroid.so
+e787c38ad000-e787c38af000 r-xp 00002000 00:33 6313707                    /vendor/lib64/hw/gralloc.redroid.so
+e787c38af000-e787c38b0000 r--p 00004000 00:33 6313707                    /vendor/lib64/hw/gralloc.redroid.so
+e787c38b0000-e787c38b1000 rw-p 00004000 00:33 6313707                    /vendor/lib64/hw/gralloc.redroid.so
+e787c38c2000-e787c38c5000 r--p 00000000 00:33 6313701                    /vendor/lib64/hw/android.hardware.graphics.mapper@2.0-impl-2.1.so
+e787c38c5000-e787c38c9000 r-xp 00003000 00:33 6313701                    /vendor/lib64/hw/android.hardware.graphics.mapper@2.0-impl-2.1.so
+e787c38c9000-e787c38ca000 r--p 00007000 00:33 6313701                    /vendor/lib64/hw/android.hardware.graphics.mapper@2.0-impl-2.1.so
+e787c38ca000-e787c38cb000 rw-p 00007000 00:33 6313701                    /vendor/lib64/hw/android.hardware.graphics.mapper@2.0-impl-2.1.so
+e787c3903000-e787c3904000 ---p 00000000 00:00 0 
+e787c3904000-e787c39ff000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3054]
+e787c39ff000-e787c3a00000 ---p 00000000 00:00 0 
+e787c3a00000-e787c3aca000 ---p 00000000 00:00 0 
+e787c3aca000-e787c3acc000 rw-p 00000000 00:00 0 
+e787c3acc000-e787c4b36000 ---p 00000000 00:00 0 
+e787c4b36000-e787c4b38000 rw-p 00000000 00:00 0 
+e787c4b38000-e787c5a00000 ---p 00000000 00:00 0 
+e787c5a06000-e787c5a07000 ---p 00000000 00:00 0 
+e787c5a07000-e787c5b02000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3053]
+e787c5b02000-e787c5b04000 ---p 00000000 00:00 0 
+e787c5b04000-e787c5bff000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3052]
+e787c5bff000-e787c5c00000 ---p 00000000 00:00 0 
+e787c5c00000-e787c6902000 ---p 00000000 00:00 0 
+e787c6902000-e787c6904000 rw-p 00000000 00:00 0 
+e787c6904000-e787c6c00000 ---p 00000000 00:00 0 
+e787c6c5a000-e787c6c66000 r--p 00000000 00:33 6310303                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.1.so
+e787c6c66000-e787c6c71000 r-xp 0000c000 00:33 6310303                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.1.so
+e787c6c71000-e787c6c73000 r--p 00017000 00:33 6310303                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.1.so
+e787c6c73000-e787c6c74000 rw-p 00018000 00:33 6310303                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.1.so
+e787c6c91000-e787c6c9c000 r--p 00000000 00:33 6310302                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.0.so
+e787c6c9c000-e787c6ca7000 r-xp 0000b000 00:33 6310302                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.0.so
+e787c6ca7000-e787c6ca9000 r--p 00016000 00:33 6310302                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.0.so
+e787c6ca9000-e787c6caa000 rw-p 00017000 00:33 6310302                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.0.so
+e787c6cc8000-e787c6cc9000 ---p 00000000 00:00 0 
+e787c6cc9000-e787c6dc4000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3051]
+e787c6dc4000-e787c6dc6000 ---p 00000000 00:00 0 
+e787c6dc6000-e787c6ec1000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3050]
+e787c6ec1000-e787c6ec2000 ---p 00000000 00:00 0 
+e787c6ec2000-e787c6fc0000 r--p 00000000 00:3c 5                          /dev/binderfs/hwbinder
+e787c6fc0000-e787c6fc1000 r-xp 00000000 00:33 6555447                    /vendor/lib64/libnativewinbgr.so
+e787c6fc1000-e787c6fdf000 ---p 00000000 00:00 0 
+e787c6fdf000-e787c6fe0000 r--p 0000f000 00:33 6555447                    /vendor/lib64/libnativewinbgr.so
+e787c6fe0000-e787c6fe1000 rw-p 00010000 00:33 6555447                    /vendor/lib64/libnativewinbgr.so
+e787c7012000-e787c701b000 r--p 00000000 00:33 6310378                    /apex/com.android.vndk.v33/lib64/libcutils.so
+e787c701b000-e787c7025000 r-xp 00009000 00:33 6310378                    /apex/com.android.vndk.v33/lib64/libcutils.so
+e787c7025000-e787c7027000 r--p 00013000 00:33 6310378                    /apex/com.android.vndk.v33/lib64/libcutils.so
+e787c7027000-e787c7028000 rw-p 00014000 00:33 6310378                    /apex/com.android.vndk.v33/lib64/libcutils.so
+e787c7042000-e787c7043000 r--p 00000000 00:33 6310300                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.2.so
+e787c7043000-e787c7044000 r-xp 00001000 00:33 6310300                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.2.so
+e787c7044000-e787c7045000 r--p 00002000 00:33 6310300                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.2.so
+e787c70bc000-e787c70bd000 r--p 00000000 00:33 6310298                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.0.so
+e787c70bd000-e787c70be000 r-xp 00001000 00:33 6310298                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.0.so
+e787c70be000-e787c70bf000 r--p 00002000 00:33 6310298                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.0.so
+e787c70c6000-e787c7529000 r--p 00000000 00:33 6555450                    /vendor/lib64/hw/vulkan.pastel.so
+e787c7529000-e787c8226000 r-xp 00463000 00:33 6555450                    /vendor/lib64/hw/vulkan.pastel.so
+e787c8226000-e787c8313000 r--p 01160000 00:33 6555450                    /vendor/lib64/hw/vulkan.pastel.so
+e787c8313000-e787c8315000 rw-p 0124c000 00:33 6555450                    /vendor/lib64/hw/vulkan.pastel.so
+e787c8315000-e787c834f000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787c8380000-e787c838e000 r--p 00000000 00:33 6310430                    /apex/com.android.vndk.v33/lib64/libutils.so
+e787c838e000-e787c839b000 r-xp 0000e000 00:33 6310430                    /apex/com.android.vndk.v33/lib64/libutils.so
+e787c839b000-e787c839c000 r--p 0001b000 00:33 6310430                    /apex/com.android.vndk.v33/lib64/libutils.so
+e787c839c000-e787c839d000 rw-p 0001b000 00:33 6310430                    /apex/com.android.vndk.v33/lib64/libutils.so
+e787c83d5000-e787c83d6000 r--p 00000000 00:33 6310389                    /apex/com.android.vndk.v33/lib64/libhardware.so
+e787c83d6000-e787c83d7000 r-xp 00001000 00:33 6310389                    /apex/com.android.vndk.v33/lib64/libhardware.so
+e787c83d7000-e787c83d8000 r--p 00002000 00:33 6310389                    /apex/com.android.vndk.v33/lib64/libhardware.so
+e787c8400000-e787ca200000 ---p 00000000 00:00 0 
+e787ca202000-e787ca214000 r--p 00000000 00:33 6310363                    /apex/com.android.vndk.v33/lib64/libbase.so
+e787ca214000-e787ca23d000 r-xp 00012000 00:33 6310363                    /apex/com.android.vndk.v33/lib64/libbase.so
+e787ca23d000-e787ca23e000 r--p 0003b000 00:33 6310363                    /apex/com.android.vndk.v33/lib64/libbase.so
+e787ca23e000-e787ca23f000 rw-p 0003b000 00:33 6310363                    /apex/com.android.vndk.v33/lib64/libbase.so
+e787ca263000-e787ca26f000 r--p 00000000 00:33 6310304                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@3.0.so
+e787ca26f000-e787ca27c000 r-xp 0000c000 00:33 6310304                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@3.0.so
+e787ca27c000-e787ca27e000 r--p 00019000 00:33 6310304                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@3.0.so
+e787ca27e000-e787ca27f000 rw-p 0001a000 00:33 6310304                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@3.0.so
+e787ca2b8000-e787ca2fb000 r--p 00000000 00:33 6310392                    /apex/com.android.vndk.v33/lib64/libhidlbase.so
+e787ca2fb000-e787ca35b000 r-xp 00043000 00:33 6310392                    /apex/com.android.vndk.v33/lib64/libhidlbase.so
+e787ca35b000-e787ca366000 r--p 000a3000 00:33 6310392                    /apex/com.android.vndk.v33/lib64/libhidlbase.so
+e787ca366000-e787ca367000 rw-p 000ad000 00:33 6310392                    /apex/com.android.vndk.v33/lib64/libhidlbase.so
+e787ca367000-e787ca368000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787ca3db000-e787ca3ea000 r--p 00000000 00:33 6310305                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@4.0.so
+e787ca3ea000-e787ca3fc000 r-xp 0000f000 00:33 6310305                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@4.0.so
+e787ca3fc000-e787ca3ff000 r--p 00021000 00:33 6310305                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@4.0.so
+e787ca3ff000-e787ca400000 rw-p 00023000 00:33 6310305                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@4.0.so
+e787ca400000-e787cae00000 ---p 00000000 00:00 0 
+e787cae48000-e787cae49000 r--p 00000000 00:33 6310299                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.1.so
+e787cae49000-e787cae4a000 r-xp 00001000 00:33 6310299                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.1.so
+e787cae4a000-e787cae4b000 r--p 00002000 00:33 6310299                    /apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.1.so
+e787cae8d000-e787caed6000 r--p 00000000 00:33 6310368                    /apex/com.android.vndk.v33/lib64/libc++.so
+e787caed6000-e787caf31000 r-xp 00049000 00:33 6310368                    /apex/com.android.vndk.v33/lib64/libc++.so
+e787caf31000-e787caf38000 r--p 000a4000 00:33 6310368                    /apex/com.android.vndk.v33/lib64/libc++.so
+e787caf38000-e787caf39000 rw-p 000aa000 00:33 6310368                    /apex/com.android.vndk.v33/lib64/libc++.so
+e787caf39000-e787caf3c000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787caf4c000-e787caf4d000 r--p 00000000 00:33 6312216                    /system/lib64/libnativeloader_lazy.so
+e787caf4d000-e787caf4e000 r-xp 00001000 00:33 6312216                    /system/lib64/libnativeloader_lazy.so
+e787caf4e000-e787caf4f000 r--p 00002000 00:33 6312216                    /system/lib64/libnativeloader_lazy.so
+e787caf4f000-e787caf50000 rw-p 00002000 00:33 6312216                    /system/lib64/libnativeloader_lazy.so
+e787caf80000-e787caf8d000 r--p 00000000 00:33 6311769                    /system/lib64/android.hardware.configstore@1.1.so
+e787caf8d000-e787caf99000 r-xp 0000d000 00:33 6311769                    /system/lib64/android.hardware.configstore@1.1.so
+e787caf99000-e787caf9c000 r--p 00019000 00:33 6311769                    /system/lib64/android.hardware.configstore@1.1.so
+e787caf9c000-e787caf9d000 rw-p 0001b000 00:33 6311769                    /system/lib64/android.hardware.configstore@1.1.so
+e787cafc0000-e787cafc6000 r--p 00000000 00:33 6312115                    /system/lib64/libgraphicsenv.so
+e787cafc6000-e787cafca000 r-xp 00006000 00:33 6312115                    /system/lib64/libgraphicsenv.so
+e787cafca000-e787cafcc000 r--p 0000a000 00:33 6312115                    /system/lib64/libgraphicsenv.so
+e787cafcc000-e787cafcd000 rw-p 0000b000 00:33 6312115                    /system/lib64/libgraphicsenv.so
+e787cb018000-e787cb020000 r--p 00000000 00:33 6312347                    /system/lib64/libziparchive.so
+e787cb020000-e787cb02a000 r-xp 00008000 00:33 6312347                    /system/lib64/libziparchive.so
+e787cb02a000-e787cb02b000 r--p 00012000 00:33 6312347                    /system/lib64/libziparchive.so
+e787cb04e000-e787cb05c000 r--p 00000000 00:33 6311768                    /system/lib64/android.hardware.configstore@1.0.so
+e787cb05c000-e787cb06e000 r-xp 0000e000 00:33 6311768                    /system/lib64/android.hardware.configstore@1.0.so
+e787cb06e000-e787cb071000 r--p 00020000 00:33 6311768                    /system/lib64/android.hardware.configstore@1.0.so
+e787cb071000-e787cb072000 rw-p 00022000 00:33 6311768                    /system/lib64/android.hardware.configstore@1.0.so
+e787cb081000-e787cb08b000 r--p 00000000 00:33 6311929                    /system/lib64/libSurfaceFlingerProp.so
+e787cb08b000-e787cb094000 r-xp 0000a000 00:33 6311929                    /system/lib64/libSurfaceFlingerProp.so
+e787cb094000-e787cb095000 r--p 00013000 00:33 6311929                    /system/lib64/libSurfaceFlingerProp.so
+e787cb095000-e787cb096000 rw-p 00013000 00:33 6311929                    /system/lib64/libSurfaceFlingerProp.so
+e787cb0cd000-e787cb0ce000 r--p 00000000 00:33 6312118                    /system/lib64/libhardware.so
+e787cb0ce000-e787cb0cf000 r-xp 00001000 00:33 6312118                    /system/lib64/libhardware.so
+e787cb0cf000-e787cb0d0000 r--p 00002000 00:33 6312118                    /system/lib64/libhardware.so
+e787cb12d000-e787cb12e000 r--p 00000000 00:33 6312214                    /system/lib64/libnativebridge_lazy.so
+e787cb12e000-e787cb12f000 r-xp 00001000 00:33 6312214                    /system/lib64/libnativebridge_lazy.so
+e787cb12f000-e787cb130000 r--p 00002000 00:33 6312214                    /system/lib64/libnativebridge_lazy.so
+e787cb130000-e787cb131000 rw-p 00002000 00:33 6312214                    /system/lib64/libnativebridge_lazy.so
+e787cb151000-e787cb163000 r--p 00000000 00:33 6312337                    /system/lib64/libvulkan.so
+e787cb163000-e787cb17a000 r-xp 00012000 00:33 6312337                    /system/lib64/libvulkan.so
+e787cb17a000-e787cb17c000 r--p 00029000 00:33 6312337                    /system/lib64/libvulkan.so
+e787cb17c000-e787cb17d000 rw-p 0002a000 00:33 6312337                    /system/lib64/libvulkan.so
+e787cb182000-e787cb183000 r--p 00000000 00:33 6311767                    /system/lib64/android.hardware.configstore-utils.so
+e787cb183000-e787cb184000 r-xp 00001000 00:33 6311767                    /system/lib64/android.hardware.configstore-utils.so
+e787cb184000-e787cb185000 r--p 00002000 00:33 6311767                    /system/lib64/android.hardware.configstore-utils.so
+e787cb1ca000-e787cb1d4000 r--p 00000000 00:33 6311791                    /system/lib64/android.hardware.graphics.allocator@2.0.so
+e787cb1d4000-e787cb1dd000 r-xp 0000a000 00:33 6311791                    /system/lib64/android.hardware.graphics.allocator@2.0.so
+e787cb1dd000-e787cb1df000 r--p 00013000 00:33 6311791                    /system/lib64/android.hardware.graphics.allocator@2.0.so
+e787cb1df000-e787cb1e0000 rw-p 00014000 00:33 6311791                    /system/lib64/android.hardware.graphics.allocator@2.0.so
+e787cb21f000-e787cb22d000 r--p 00000000 00:33 6312328                    /system/lib64/libutils.so
+e787cb22d000-e787cb23a000 r-xp 0000e000 00:33 6312328                    /system/lib64/libutils.so
+e787cb23a000-e787cb23b000 r--p 0001b000 00:33 6312328                    /system/lib64/libutils.so
+e787cb23b000-e787cb23c000 rw-p 0001b000 00:33 6312328                    /system/lib64/libutils.so
+e787cb248000-e787cb252000 r--p 00000000 00:33 6311980                    /system/lib64/libbinder_ndk.so
+e787cb252000-e787cb25c000 r-xp 0000a000 00:33 6311980                    /system/lib64/libbinder_ndk.so
+e787cb25c000-e787cb25e000 r--p 00014000 00:33 6311980                    /system/lib64/libbinder_ndk.so
+e787cb25e000-e787cb25f000 rw-p 00015000 00:33 6311980                    /system/lib64/libbinder_ndk.so
+e787cb297000-e787cb29b000 r-xp 00000000 00:33 6567607                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-dri3.so.0.1.0
+e787cb29b000-e787cb29e000 ---p 00000000 00:00 0 
+e787cb29e000-e787cb2a0000 r--p 00003000 00:33 6567607                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-dri3.so.0.1.0
+e787cb2a0000-e787cb2a3000 ---p 00000000 00:00 0 
+e787cb2a3000-e787cb2a4000 rw-p 00004000 00:33 6567607                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-dri3.so.0.1.0
+e787cb2e9000-e787cb2eb000 r--p 00000000 00:33 6311765                    /system/lib64/android.hardware.common-V2-ndk.so
+e787cb2eb000-e787cb2ec000 r-xp 00002000 00:33 6311765                    /system/lib64/android.hardware.common-V2-ndk.so
+e787cb2ec000-e787cb2ed000 r--p 00003000 00:33 6311765                    /system/lib64/android.hardware.common-V2-ndk.so
+e787cb2ed000-e787cb2ee000 rw-p 00003000 00:33 6311765                    /system/lib64/android.hardware.common-V2-ndk.so
+e787cb321000-e787cb372000 r--p 00000000 00:33 6311979                    /system/lib64/libbinder.so
+e787cb372000-e787cb3cd000 r-xp 00051000 00:33 6311979                    /system/lib64/libbinder.so
+e787cb3cd000-e787cb3db000 r--p 000ac000 00:33 6311979                    /system/lib64/libbinder.so
+e787cb3db000-e787cb3dc000 rw-p 000b9000 00:33 6311979                    /system/lib64/libbinder.so
+e787cb400000-e787ccc00000 ---p 00000000 00:00 0 
+e787ccc42000-e787cccab000 r-xp 00000000 00:33 6555946                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libadrenotools.so
+e787cccab000-e787cccae000 ---p 00000000 00:00 0 
+e787cccae000-e787cccb4000 r--p 00068000 00:33 6555946                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libadrenotools.so
+e787cccb4000-e787cccb7000 ---p 00000000 00:00 0 
+e787cccb7000-e787cccb8000 rw-p 0006d000 00:33 6555946                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libadrenotools.so
+e787cccb8000-e787cccba000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787ccd2d000-e787ccd2e000 r--p 00000000 00:33 6567685                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libX11-xcb.so.1.0.0
+e787ccd2e000-e787ccd31000 ---p 00000000 00:00 0 
+e787ccd31000-e787ccd32000 r-xp 00000000 00:33 6567685                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libX11-xcb.so.1.0.0
+e787ccd32000-e787ccd35000 ---p 00000000 00:00 0 
+e787ccd35000-e787ccd36000 r--p 00000000 00:33 6567685                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libX11-xcb.so.1.0.0
+e787ccd4a000-e787ccd8d000 r--p 00000000 00:33 6312128                    /system/lib64/libhidlbase.so
+e787ccd8d000-e787ccded000 r-xp 00043000 00:33 6312128                    /system/lib64/libhidlbase.so
+e787ccded000-e787ccdf8000 r--p 000a3000 00:33 6312128                    /system/lib64/libhidlbase.so
+e787ccdf8000-e787ccdf9000 rw-p 000ad000 00:33 6312128                    /system/lib64/libhidlbase.so
+e787ccdf9000-e787ccdfa000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787cce00000-e787cd400000 ---p 00000000 00:00 0 
+e787cd459000-e787cd47f000 r--p 00000000 00:33 6312323                    /system/lib64/libui.so
+e787cd47f000-e787cd4a5000 r-xp 00026000 00:33 6312323                    /system/lib64/libui.so
+e787cd4a5000-e787cd4a8000 r--p 0004c000 00:33 6312323                    /system/lib64/libui.so
+e787cd4a8000-e787cd4a9000 rw-p 0004e000 00:33 6312323                    /system/lib64/libui.so
+e787cd4a9000-e787cd4aa000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787cd506000-e787cd50e000 r--p 00000000 00:33 6312114                    /system/lib64/libgralloctypes.so
+e787cd50e000-e787cd518000 r-xp 00008000 00:33 6312114                    /system/lib64/libgralloctypes.so
+e787cd518000-e787cd519000 r--p 00012000 00:33 6312114                    /system/lib64/libgralloctypes.so
+e787cd519000-e787cd51a000 rw-p 00012000 00:33 6312114                    /system/lib64/libgralloctypes.so
+e787cd541000-e787cd54c000 r--p 00000000 00:33 6311805                    /system/lib64/android.hardware.graphics.mapper@2.0.so
+e787cd54c000-e787cd557000 r-xp 0000b000 00:33 6311805                    /system/lib64/android.hardware.graphics.mapper@2.0.so
+e787cd557000-e787cd559000 r--p 00016000 00:33 6311805                    /system/lib64/android.hardware.graphics.mapper@2.0.so
+e787cd559000-e787cd55a000 rw-p 00017000 00:33 6311805                    /system/lib64/android.hardware.graphics.mapper@2.0.so
+e787cd581000-e787cd58a000 r--p 00000000 00:33 6312062                    /system/lib64/libcutils.so
+e787cd58a000-e787cd595000 r-xp 00009000 00:33 6312062                    /system/lib64/libcutils.so
+e787cd595000-e787cd597000 r--p 00014000 00:33 6312062                    /system/lib64/libcutils.so
+e787cd597000-e787cd598000 rw-p 00015000 00:33 6312062                    /system/lib64/libcutils.so
+e787cd5c7000-e787cd5c8000 r--p 00000000 00:33 6311799                    /system/lib64/android.hardware.graphics.common@1.2.so
+e787cd5c8000-e787cd5c9000 r-xp 00001000 00:33 6311799                    /system/lib64/android.hardware.graphics.common@1.2.so
+e787cd5c9000-e787cd5ca000 r--p 00002000 00:33 6311799                    /system/lib64/android.hardware.graphics.common@1.2.so
+e787cd600000-e787d0e00000 ---p 00000000 00:00 0 
+e787d0e52000-e787d0e5c000 r--p 00000000 00:33 6311793                    /system/lib64/android.hardware.graphics.allocator@4.0.so
+e787d0e5c000-e787d0e64000 r-xp 0000a000 00:33 6311793                    /system/lib64/android.hardware.graphics.allocator@4.0.so
+e787d0e64000-e787d0e66000 r--p 00012000 00:33 6311793                    /system/lib64/android.hardware.graphics.allocator@4.0.so
+e787d0e66000-e787d0e67000 rw-p 00013000 00:33 6311793                    /system/lib64/android.hardware.graphics.allocator@4.0.so
+e787d0e9e000-e787d0eaa000 r--p 00000000 00:33 6311806                    /system/lib64/android.hardware.graphics.mapper@2.1.so
+e787d0eaa000-e787d0eb5000 r-xp 0000c000 00:33 6311806                    /system/lib64/android.hardware.graphics.mapper@2.1.so
+e787d0eb5000-e787d0eb7000 r--p 00017000 00:33 6311806                    /system/lib64/android.hardware.graphics.mapper@2.1.so
+e787d0eb7000-e787d0eb8000 rw-p 00018000 00:33 6311806                    /system/lib64/android.hardware.graphics.mapper@2.1.so
+e787d0ef9000-e787d0efa000 r--p 00000000 00:33 6311797                    /system/lib64/android.hardware.graphics.common@1.0.so
+e787d0efa000-e787d0efb000 r-xp 00001000 00:33 6311797                    /system/lib64/android.hardware.graphics.common@1.0.so
+e787d0efb000-e787d0efc000 r--p 00002000 00:33 6311797                    /system/lib64/android.hardware.graphics.common@1.0.so
+e787d0f03000-e787d0f15000 r--p 00000000 00:33 6311974                    /system/lib64/libbase.so
+e787d0f15000-e787d0f3e000 r-xp 00012000 00:33 6311974                    /system/lib64/libbase.so
+e787d0f3e000-e787d0f3f000 r--p 0003b000 00:33 6311974                    /system/lib64/libbase.so
+e787d0f3f000-e787d0f40000 rw-p 0003b000 00:33 6311974                    /system/lib64/libbase.so
+e787d0f5f000-e787d0f63000 r--p 00000000 00:33 6312217                    /system/lib64/libnativewindow.so
+e787d0f63000-e787d0f66000 r-xp 00004000 00:33 6312217                    /system/lib64/libnativewindow.so
+e787d0f66000-e787d0f67000 r--p 00007000 00:33 6312217                    /system/lib64/libnativewindow.so
+e787d0f8f000-e787d0f9b000 r--p 00000000 00:33 6311807                    /system/lib64/android.hardware.graphics.mapper@3.0.so
+e787d0f9b000-e787d0fa8000 r-xp 0000c000 00:33 6311807                    /system/lib64/android.hardware.graphics.mapper@3.0.so
+e787d0fa8000-e787d0faa000 r--p 00019000 00:33 6311807                    /system/lib64/android.hardware.graphics.mapper@3.0.so
+e787d0faa000-e787d0fab000 rw-p 0001a000 00:33 6311807                    /system/lib64/android.hardware.graphics.mapper@3.0.so
+e787d0fe1000-e787d0fe4000 r--p 00000000 00:33 6311796                    /system/lib64/android.hardware.graphics.common-V3-ndk.so
+e787d0fe4000-e787d0fe6000 r-xp 00003000 00:33 6311796                    /system/lib64/android.hardware.graphics.common-V3-ndk.so
+e787d0fe6000-e787d0fe7000 r--p 00005000 00:33 6311796                    /system/lib64/android.hardware.graphics.common-V3-ndk.so
+e787d0fe7000-e787d0fe8000 rw-p 00005000 00:33 6311796                    /system/lib64/android.hardware.graphics.common-V3-ndk.so
+e787d1019000-e787d101a000 r--p 00000000 00:33 6310149                    /apex/com.android.runtime/lib64/bionic/libdl_android.so
+e787d101a000-e787d101b000 r-xp 00001000 00:33 6310149                    /apex/com.android.runtime/lib64/bionic/libdl_android.so
+e787d101b000-e787d101c000 r--p 00002000 00:33 6310149                    /apex/com.android.runtime/lib64/bionic/libdl_android.so
+e787d1051000-e787d1059000 r--p 00000000 00:33 6567642                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libdrm.so
+e787d1059000-e787d105c000 ---p 00000000 00:00 0 
+e787d105c000-e787d1069000 r-xp 00007000 00:33 6567642                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libdrm.so
+e787d1069000-e787d106c000 ---p 00000000 00:00 0 
+e787d106c000-e787d106e000 r--p 00013000 00:33 6567642                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libdrm.so
+e787d106e000-e787d1071000 ---p 00000000 00:00 0 
+e787d1071000-e787d1072000 rw-p 00014000 00:33 6567642                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libdrm.so
+e787d1085000-e787d1086000 r--p 00000000 00:33 6311798                    /system/lib64/android.hardware.graphics.common@1.1.so
+e787d1086000-e787d1087000 r-xp 00001000 00:33 6311798                    /system/lib64/android.hardware.graphics.common@1.1.so
+e787d1087000-e787d1088000 r--p 00002000 00:33 6311798                    /system/lib64/android.hardware.graphics.common@1.1.so
+e787d10d2000-e787d10dc000 r--p 00000000 00:33 6311792                    /system/lib64/android.hardware.graphics.allocator@3.0.so
+e787d10dc000-e787d10e5000 r-xp 0000a000 00:33 6311792                    /system/lib64/android.hardware.graphics.allocator@3.0.so
+e787d10e5000-e787d10e7000 r--p 00013000 00:33 6311792                    /system/lib64/android.hardware.graphics.allocator@3.0.so
+e787d10e7000-e787d10e8000 rw-p 00014000 00:33 6311792                    /system/lib64/android.hardware.graphics.allocator@3.0.so
+e787d1115000-e787d1116000 r--p 00000000 00:33 6312335                    /system/lib64/libvndksupport.so
+e787d1116000-e787d1117000 r-xp 00001000 00:33 6312335                    /system/lib64/libvndksupport.so
+e787d1117000-e787d1118000 r--p 00002000 00:33 6312335                    /system/lib64/libvndksupport.so
+e787d1118000-e787d1119000 rw-p 00002000 00:33 6312335                    /system/lib64/libvndksupport.so
+e787d1154000-e787d1163000 r--p 00000000 00:33 6311808                    /system/lib64/android.hardware.graphics.mapper@4.0.so
+e787d1163000-e787d1175000 r-xp 0000f000 00:33 6311808                    /system/lib64/android.hardware.graphics.mapper@4.0.so
+e787d1175000-e787d1178000 r--p 00021000 00:33 6311808                    /system/lib64/android.hardware.graphics.mapper@4.0.so
+e787d1178000-e787d1179000 rw-p 00023000 00:33 6311808                    /system/lib64/android.hardware.graphics.mapper@4.0.so
+e787d1197000-e787d1199000 r-xp 00000000 00:33 6567249                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-shm.so.0.0.0
+e787d1199000-e787d119c000 ---p 00000000 00:00 0 
+e787d119c000-e787d119e000 r--p 00001000 00:33 6567249                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-shm.so.0.0.0
+e787d119e000-e787d11a1000 ---p 00000000 00:00 0 
+e787d11a1000-e787d11a2000 rw-p 00002000 00:33 6567249                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-shm.so.0.0.0
+e787d11e1000-e787d11e4000 r-xp 00000000 00:33 6567781                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-present.so.0.0.0
+e787d11e4000-e787d11e7000 ---p 00000000 00:00 0 
+e787d11e7000-e787d11e8000 r--p 00002000 00:33 6567781                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-present.so.0.0.0
+e787d11e8000-e787d11eb000 ---p 00000000 00:00 0 
+e787d11eb000-e787d11ec000 rw-p 00002000 00:33 6567781                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-present.so.0.0.0
+e787d1219000-e787d1566000 r-xp 00000000 00:33 6555947                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libvulkan_wrapper.so
+e787d1566000-e787d1569000 ---p 00000000 00:00 0 
+e787d1569000-e787d1591000 r--p 0034c000 00:33 6555947                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libvulkan_wrapper.so
+e787d1591000-e787d1594000 ---p 00000000 00:00 0 
+e787d1594000-e787d1599000 rw-p 00373000 00:33 6555947                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libvulkan_wrapper.so
+e787d1599000-e787d15af000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787d1600000-e787d3600000 ---p 00000000 00:00 0 
+e787d365c000-e787d36f7000 r--p 00000000 00:33 6567660                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libc++_shared.so
+e787d36f7000-e787d36fa000 ---p 00000000 00:00 0 
+e787d36fa000-e787d3792000 r-xp 0009a000 00:33 6567660                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libc++_shared.so
+e787d3792000-e787d3795000 ---p 00000000 00:00 0 
+e787d3795000-e787d379f000 r--p 00131000 00:33 6567660                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libc++_shared.so
+e787d379f000-e787d37a2000 ---p 00000000 00:00 0 
+e787d37a2000-e787d37a4000 rw-p 0013a000 00:33 6567660                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libc++_shared.so
+e787d37a4000-e787d37ab000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787d37c6000-e787d37c8000 r--p 00000000 00:33 6567296                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libandroid-shmem.so
+e787d37c8000-e787d37ca000 r-xp 00001000 00:33 6567296                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libandroid-shmem.so
+e787d37ca000-e787d37cb000 r--p 00002000 00:33 6567296                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libandroid-shmem.so
+e787d37cb000-e787d37cc000 rw-p 00002000 00:33 6567296                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libandroid-shmem.so
+e787d37cc000-e787d37d6000 ---p 00000000 00:00 0 
+e787d37d6000-e787d37d7000 rw-p 00010000 00:33 6567296                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libandroid-shmem.so
+e787d381f000-e787d3833000 r-xp 00000000 00:33 6567576                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-randr.so.0.1.0
+e787d3833000-e787d3836000 ---p 00000000 00:00 0 
+e787d3836000-e787d3837000 r--p 00013000 00:33 6567576                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-randr.so.0.1.0
+e787d3837000-e787d383a000 ---p 00000000 00:00 0 
+e787d383a000-e787d383b000 rw-p 00013000 00:33 6567576                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-randr.so.0.1.0
+e787d3874000-e787d3879000 r--p 00000000 00:33 6311790                    /system/lib64/android.hardware.graphics.allocator-V1-ndk.so
+e787d3879000-e787d387c000 r-xp 00005000 00:33 6311790                    /system/lib64/android.hardware.graphics.allocator-V1-ndk.so
+e787d387c000-e787d387d000 r--p 00008000 00:33 6311790                    /system/lib64/android.hardware.graphics.allocator-V1-ndk.so
+e787d387d000-e787d387e000 rw-p 00008000 00:33 6311790                    /system/lib64/android.hardware.graphics.allocator-V1-ndk.so
+e787d38b6000-e787d38b7000 r--p 00000000 00:33 6311945                    /system/lib64/libandroid_runtime_lazy.so
+e787d38b7000-e787d38b8000 r-xp 00001000 00:33 6311945                    /system/lib64/libandroid_runtime_lazy.so
+e787d38b8000-e787d38b9000 r--p 00002000 00:33 6311945                    /system/lib64/libandroid_runtime_lazy.so
+e787d38b9000-e787d38ba000 rw-p 00002000 00:33 6311945                    /system/lib64/libandroid_runtime_lazy.so
+e787d38e3000-e787d38ea000 r-xp 00000000 00:33 6567437                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-sync.so.1.0.0
+e787d38ea000-e787d38ed000 ---p 00000000 00:00 0 
+e787d38ed000-e787d38ee000 r--p 00006000 00:33 6567437                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-sync.so.1.0.0
+e787d38ee000-e787d38f1000 ---p 00000000 00:00 0 
+e787d38f1000-e787d38f2000 rw-p 00006000 00:33 6567437                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb-sync.so.1.0.0
+e787d3923000-e787d3924000 r--p 00000000 00:33 6312310                    /system/lib64/libsync.so
+e787d3924000-e787d3925000 r-xp 00001000 00:33 6312310                    /system/lib64/libsync.so
+e787d3925000-e787d3926000 r--p 00002000 00:33 6312310                    /system/lib64/libsync.so
+e787d3926000-e787d3927000 rw-p 00002000 00:33 6312310                    /system/lib64/libsync.so
+e787d3966000-e787d399d000 r--p 00000000 00:33 6567805                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libvulkan.so.1.4.315
+e787d399d000-e787d39a0000 ---p 00000000 00:00 0 
+e787d39a0000-e787d39e0000 r-xp 00036000 00:33 6567805                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libvulkan.so.1.4.315
+e787d39e0000-e787d39e3000 ---p 00000000 00:00 0 
+e787d39e3000-e787d39e6000 r--p 00075000 00:33 6567805                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libvulkan.so.1.4.315
+e787d39e6000-e787d39e9000 ---p 00000000 00:00 0 
+e787d39e9000-e787d39ea000 rw-p 00077000 00:33 6567805                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libvulkan.so.1.4.315
+e787d3a03000-e787d3a2f000 r--p 00000000 00:33 6557310                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/winevulkan.so
+e787d3a2f000-e787d3a32000 ---p 00000000 00:00 0 
+e787d3a32000-e787d3aa8000 r-xp 0002b000 00:33 6557310                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/winevulkan.so
+e787d3aa8000-e787d3aab000 ---p 00000000 00:00 0 
+e787d3aab000-e787d3aaf000 r--p 000a0000 00:33 6557310                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/winevulkan.so
+e787d3aaf000-e787d3ab2000 ---p 00000000 00:00 0 
+e787d3ab2000-e787d3ab3000 rw-p 000a3000 00:33 6557310                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/winevulkan.so
+e787d3ac8000-e787d3ac9000 ---p 00000000 00:00 0 
+e787d3ac9000-e787d3b36000 rw-p 00000000 00:00 0                          [anon:scudo:secondary]
+e787d3b36000-e787d3b37000 ---p 00000000 00:00 0 
+e787d3b37000-e787d3ebc000 rw-s 00000000 00:01 359                        /memfd:gralloc-buffer (deleted)
+e787d3ebc000-e787d3ebd000 ---p 00000000 00:00 0 
+e787d3ebd000-e787d4242000 rw-p 00000000 00:00 0                          [anon:scudo:secondary]
+e787d4242000-e787d4243000 ---p 00000000 00:00 0 
+e787d4243000-e787d4266000 r--p 00000000 00:33 6557283                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/winex11.so
+e787d4266000-e787d4269000 ---p 00000000 00:00 0 
+e787d4269000-e787d42ab000 r-xp 00022000 00:33 6557283                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/winex11.so
+e787d42ab000-e787d42ae000 ---p 00000000 00:00 0 
+e787d42ae000-e787d42b2000 r--p 00063000 00:33 6557283                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/winex11.so
+e787d42b2000-e787d42b5000 ---p 00000000 00:00 0 
+e787d42b5000-e787d42b7000 rw-p 00066000 00:33 6557283                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/winex11.so
+e787d42b7000-e787d42bc000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787d42df000-e787d42ff000 r--p 00000000 00:33 6567417                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libfontconfig.so.1.15.0
+e787d42ff000-e787d4302000 ---p 00000000 00:00 0 
+e787d4302000-e787d433e000 r-xp 0001f000 00:33 6567417                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libfontconfig.so.1.15.0
+e787d433e000-e787d4341000 ---p 00000000 00:00 0 
+e787d4341000-e787d4344000 r--p 0005a000 00:33 6567417                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libfontconfig.so.1.15.0
+e787d4344000-e787d4347000 ---p 00000000 00:00 0 
+e787d4347000-e787d4348000 rw-p 0005c000 00:33 6567417                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libfontconfig.so.1.15.0
+e787d4387000-e787d438c000 r--p 00000000 00:33 6567372                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXcursor.so.1.0.2
+e787d438c000-e787d438f000 ---p 00000000 00:00 0 
+e787d438f000-e787d4398000 r-xp 00004000 00:33 6567372                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXcursor.so.1.0.2
+e787d4398000-e787d439b000 ---p 00000000 00:00 0 
+e787d439b000-e787d439d000 r--p 0000c000 00:33 6567372                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXcursor.so.1.0.2
+e787d439d000-e787d43a0000 ---p 00000000 00:00 0 
+e787d43a0000-e787d43a1000 rw-p 0000d000 00:33 6567372                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXcursor.so.1.0.2
+e787d43cd000-e787d43d4000 r--p 00000000 00:33 6567477                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libexpat.so.1.10.2
+e787d43d4000-e787d43d7000 ---p 00000000 00:00 0 
+e787d43d7000-e787d43f4000 r-xp 00006000 00:33 6567477                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libexpat.so.1.10.2
+e787d43f4000-e787d43f7000 ---p 00000000 00:00 0 
+e787d43f7000-e787d43fa000 r--p 00022000 00:33 6567477                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libexpat.so.1.10.2
+e787d4400000-e787d6200000 ---p 00000000 00:00 0 
+e787d6264000-e787d62f6000 r--p 00000000 00:33 6557288                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/win32u.so
+e787d62f6000-e787d62f9000 ---p 00000000 00:00 0 
+e787d62f9000-e787d6440000 r-xp 00091000 00:33 6557288                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/win32u.so
+e787d6440000-e787d6443000 ---p 00000000 00:00 0 
+e787d6443000-e787d644d000 r--p 001d7000 00:33 6557288                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/win32u.so
+e787d644d000-e787d6450000 ---p 00000000 00:00 0 
+e787d6450000-e787d645f000 rw-p 001e0000 00:33 6557288                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/win32u.so
+e787d645f000-e787d64ce000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787d64d9000-e787d64da000 ---p 00000000 00:00 0 
+e787d64da000-e787d6547000 rw-p 00000000 00:00 0                          [anon:scudo:secondary]
+e787d6547000-e787d6548000 ---p 00000000 00:00 0 
+e787d6548000-e787d654e000 r--p 00000000 00:33 6567919                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libz.so.1
+e787d654e000-e787d6551000 ---p 00000000 00:00 0 
+e787d6551000-e787d656a000 r-xp 00005000 00:33 6567919                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libz.so.1
+e787d656a000-e787d656d000 ---p 00000000 00:00 0 
+e787d656d000-e787d656e000 r--p 0001d000 00:33 6567919                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libz.so.1
+e787d6591000-e787d65a0000 r--p 00000000 00:33 6567414                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libpng16.so
+e787d65a0000-e787d65a3000 ---p 00000000 00:00 0 
+e787d65a3000-e787d65dd000 r-xp 0000e000 00:33 6567414                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libpng16.so
+e787d65dd000-e787d65e0000 ---p 00000000 00:00 0 
+e787d65e0000-e787d65e1000 r--p 00047000 00:33 6567414                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libpng16.so
+e787d6600000-e787d6800000 ---p 00000000 00:00 0 
+e787d684b000-e787d686b000 r--p 00000000 00:33 6567350                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libbrotlicommon.so.1.1.0
+e787d686b000-e787d686e000 ---p 00000000 00:00 0 
+e787d686e000-e787d686f000 r-xp 0001f000 00:33 6567350                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libbrotlicommon.so.1.1.0
+e787d686f000-e787d6872000 ---p 00000000 00:00 0 
+e787d6872000-e787d6874000 r--p 0001f000 00:33 6567350                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libbrotlicommon.so.1.1.0
+e787d688b000-e787d688e000 r--p 00000000 00:33 6567861                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libbz2.so.1.0.7
+e787d688e000-e787d6891000 ---p 00000000 00:00 0 
+e787d6891000-e787d689f000 r-xp 00002000 00:33 6567861                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libbz2.so.1.0.7
+e787d689f000-e787d68a2000 ---p 00000000 00:00 0 
+e787d68a2000-e787d68a3000 r--p 0000f000 00:33 6567861                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libbz2.so.1.0.7
+e787d68a3000-e787d68a6000 ---p 00000000 00:00 0 
+e787d68a6000-e787d68a8000 rw-p 0000f000 00:33 6567861                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libbz2.so.1.0.7
+e787d68c3000-e787d68ef000 r--p 00000000 00:33 6567635                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libfreetype.so.6.20.2
+e787d68ef000-e787d68f2000 ---p 00000000 00:00 0 
+e787d68f2000-e787d696c000 r-xp 0002b000 00:33 6567635                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libfreetype.so.6.20.2
+e787d696c000-e787d696f000 ---p 00000000 00:00 0 
+e787d696f000-e787d6977000 r--p 000a4000 00:33 6567635                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libfreetype.so.6.20.2
+e787d698f000-e787d6e8f000 rw-p 00000000 00:00 0 
+e787d6e8f000-e787d7000000 rw-s 00000000 00:33 6555716                    /data/user/0/app.gamenative/files/imagefs/usr/tmp/ntsync_userspace.v10.shm
+e787d7000000-e787d78f0000 ---p 00000000 00:00 0 
+e787d78f0000-e787d78f2000 rw-p 00000000 00:00 0 
+e787d78f2000-e787d81ce000 ---p 00000000 00:00 0 
+e787d81ce000-e787d81d0000 rw-p 00000000 00:00 0 
+e787d81d0000-e787d9258000 ---p 00000000 00:00 0 
+e787d9258000-e787d925a000 rw-p 00000000 00:00 0 
+e787d925a000-e787da804000 ---p 00000000 00:00 0 
+e787da804000-e787da806000 rw-p 00000000 00:00 0 
+e787da806000-e787db000000 ---p 00000000 00:00 0 
+e787db044000-e787db048000 r--p 00000000 00:33 6567602                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libbrotlidec.so.1.1.0
+e787db048000-e787db04b000 ---p 00000000 00:00 0 
+e787db04b000-e787db052000 r-xp 00003000 00:33 6567602                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libbrotlidec.so.1.1.0
+e787db052000-e787db055000 ---p 00000000 00:00 0 
+e787db055000-e787db057000 r--p 00009000 00:33 6567602                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libbrotlidec.so.1.1.0
+e787db08d000-e787db18d000 rw-p 00000000 00:00 0 
+e787db18d000-e787db23c000 r--p 00000000 00:33 6557315                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/ntdll.so
+e787db23c000-e787db23f000 ---p 00000000 00:00 0 
+e787db23f000-e787db351000 r-xp 000ae000 00:33 6557315                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/ntdll.so
+e787db351000-e787db354000 ---p 00000000 00:00 0 
+e787db354000-e787db35d000 r--p 001bf000 00:33 6557315                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/ntdll.so
+e787db35d000-e787db360000 ---p 00000000 00:00 0 
+e787db360000-e787db363000 rw-p 001c7000 00:33 6557315                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/ntdll.so
+e787db363000-e787db3a9000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787db400000-e787dc200000 ---p 00000000 00:00 0 
+e787dc209000-e787dc20a000 ---p 00000000 00:00 0 
+e787dc20a000-e787dc25b000 rw-p 00000000 00:00 0                          [anon:scudo:secondary]
+e787dc25b000-e787dc25d000 ---p 00000000 00:00 0 
+e787dc25d000-e787dc320000 rw-p 00000000 00:00 0                          [anon:scudo:secondary]
+e787dc320000-e787dc322000 ---p 00000000 00:00 0 
+e787dc322000-e787dc41d000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3032]
+e787dc41d000-e787dc41f000 ---p 00000000 00:00 0 
+e787dc41f000-e787dc51a000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3031]
+e787dc51a000-e787dc51c000 ---p 00000000 00:00 0 
+e787dc51c000-e787dc617000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3030]
+e787dc617000-e787dc618000 ---p 00000000 00:00 0 
+e787dc618000-e787dc696000 r--p 00000000 00:33 6567646                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libSDL2-2.0.so.0
+e787dc696000-e787dc699000 ---p 00000000 00:00 0 
+e787dc699000-e787dc831000 r-xp 0007d000 00:33 6567646                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libSDL2-2.0.so.0
+e787dc831000-e787dc834000 ---p 00000000 00:00 0 
+e787dc834000-e787dc83b000 r--p 00214000 00:33 6567646                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libSDL2-2.0.so.0
+e787dc83b000-e787dc83e000 ---p 00000000 00:00 0 
+e787dc83e000-e787dc849000 rw-p 0021a000 00:33 6567646                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libSDL2-2.0.so.0
+e787dc849000-e787dc84c000 rw-p 00000000 00:00 0                          [anon:.bss]
+e787dc84c000-e787dc858000 ---p 00000000 00:00 0 
+e787dc858000-e787dc85e000 rw-p 00280000 00:33 6567646                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libSDL2-2.0.so.0
+e787dc874000-e787dc875000 ---p 00000000 00:00 0 
+e787dc875000-e787dc8c6000 rw-p 00000000 00:00 0                          [anon:scudo:secondary]
+e787dc8c6000-e787dc8c7000 ---p 00000000 00:00 0 
+e787dc8c7000-e787dc9b5000 r--p 00000000 00:33 6567710                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libiconv.so
+e787dc9b5000-e787dc9b8000 ---p 00000000 00:00 0 
+e787dc9b8000-e787dc9f5000 r-xp 000ed000 00:33 6567710                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libiconv.so
+e787dc9f5000-e787dc9f8000 ---p 00000000 00:00 0 
+e787dc9f8000-e787dc9fb000 r--p 00129000 00:33 6567710                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libiconv.so
+e787dc9fb000-e787dc9fe000 ---p 00000000 00:00 0 
+e787dc9fe000-e787dc9ff000 rw-p 0012b000 00:33 6567710                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libiconv.so
+e787dca00000-e787dce00000 ---p 00000000 00:00 0 
+e787dce0c000-e787dce0d000 ---p 00000000 00:00 0 
+e787dce0d000-e787dcf08000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3029]
+e787dcf08000-e787dcf09000 ---p 00000000 00:00 0 
+e787dcf09000-e787dcf0c000 r--p 00000000 00:33 6567923                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXrandr.so.2.2.0
+e787dcf0c000-e787dcf0f000 ---p 00000000 00:00 0 
+e787dcf0f000-e787dcf1a000 r-xp 00002000 00:33 6567923                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXrandr.so.2.2.0
+e787dcf1a000-e787dcf1d000 ---p 00000000 00:00 0 
+e787dcf1d000-e787dcf1f000 r--p 0000c000 00:33 6567923                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXrandr.so.2.2.0
+e787dcf1f000-e787dcf22000 ---p 00000000 00:00 0 
+e787dcf22000-e787dcf23000 rw-p 0000d000 00:33 6567923                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXrandr.so.2.2.0
+e787dcf44000-e787dcf77000 r-xp 00000000 00:33 6567924                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb.so.1.1.0
+e787dcf77000-e787dcf7a000 ---p 00000000 00:00 0 
+e787dcf7a000-e787dcf7c000 r--p 00032000 00:33 6567924                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb.so.1.1.0
+e787dcf7c000-e787dcf7f000 ---p 00000000 00:00 0 
+e787dcf7f000-e787dcf80000 rw-p 00033000 00:33 6567924                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libxcb.so.1.1.0
+e787dcf8c000-e787dcf8f000 r-xp 00000000 00:33 6567514                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXau.so.6.0.0
+e787dcf8f000-e787dcf92000 ---p 00000000 00:00 0 
+e787dcf92000-e787dcf93000 r--p 00002000 00:33 6567514                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXau.so.6.0.0
+e787dcf93000-e787dcf96000 ---p 00000000 00:00 0 
+e787dcf96000-e787dcf97000 rw-p 00002000 00:33 6567514                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXau.so.6.0.0
+e787dcfdc000-e787dcfe0000 r--p 00000000 00:33 6567866                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXi.so.6.1.0
+e787dcfe0000-e787dcfe3000 ---p 00000000 00:00 0 
+e787dcfe3000-e787dcff8000 r-xp 00003000 00:33 6567866                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXi.so.6.1.0
+e787dcff8000-e787dcffb000 ---p 00000000 00:00 0 
+e787dcffb000-e787dcffc000 r--p 00017000 00:33 6567866                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXi.so.6.1.0
+e787dcffc000-e787dcfff000 ---p 00000000 00:00 0 
+e787dcfff000-e787dd000000 rw-p 00017000 00:33 6567866                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXi.so.6.1.0
+e787dd00a000-e787dd0b1000 r--p 00000000 00:33 6567248                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libX11.so.6.4.0
+e787dd0b1000-e787dd0b4000 ---p 00000000 00:00 0 
+e787dd0b4000-e787dd196000 r-xp 000a6000 00:33 6567248                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libX11.so.6.4.0
+e787dd196000-e787dd199000 ---p 00000000 00:00 0 
+e787dd199000-e787dd19d000 r--p 00187000 00:33 6567248                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libX11.so.6.4.0
+e787dd19d000-e787dd1a0000 ---p 00000000 00:00 0 
+e787dd1a0000-e787dd1a4000 rw-p 0018a000 00:33 6567248                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libX11.so.6.4.0
+e787dd1a4000-e787dd1aa000 ---p 00000000 00:00 0 
+e787dd1aa000-e787dd1b0000 rw-p 001c0000 00:33 6567248                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libX11.so.6.4.0
+e787dd1b0000-e787dd1ba000 ---p 00000000 00:00 0 
+e787dd1ba000-e787dd200000 rw-p 001d0000 00:33 6567248                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libX11.so.6.4.0
+e787dd200000-e78850e3e000 ---p 00000000 00:00 0                          [anon:cfi shadow]
+e78850e3e000-e78850e3f000 r--p 00000000 00:00 0                          [anon:cfi shadow]
+e78850e3f000-e78850e53000 ---p 00000000 00:00 0                          [anon:cfi shadow]
+e78850e53000-e78850e54000 r--p 00000000 00:00 0                          [anon:cfi shadow]
+e78850e54000-e7885d200000 ---p 00000000 00:00 0                          [anon:cfi shadow]
+e7885d200000-e7885d20c000 ---p 00000000 00:00 0 
+e7885d20c000-e7885d24c000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7885d24c000-e7886d20b000 ---p 00000000 00:00 0 
+e7886d20b000-e7886d24b000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7886d24b000-e7887d20e000 ---p 00000000 00:00 0 
+e7887d20e000-e7887d24e000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7887d24e000-e7888d20f000 ---p 00000000 00:00 0 
+e7888d20f000-e7888d24f000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7888d24f000-e7889d208000 ---p 00000000 00:00 0 
+e7889d208000-e7889d248000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7889d248000-e788ad20a000 ---p 00000000 00:00 0 
+e788ad20a000-e788ad24a000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e788ad24a000-e788bd20c000 ---p 00000000 00:00 0 
+e788bd20c000-e788bd24c000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e788bd24c000-e788cd204000 ---p 00000000 00:00 0 
+e788cd204000-e788cd244000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e788cd244000-e788dd204000 ---p 00000000 00:00 0 
+e788dd204000-e788dd244000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e788dd244000-e788ed20f000 ---p 00000000 00:00 0 
+e788ed20f000-e788ed24f000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e788ed24f000-e788fd208000 ---p 00000000 00:00 0 
+e788fd208000-e788fd248000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e788fd248000-e7890d20c000 ---p 00000000 00:00 0 
+e7890d20c000-e7890d24c000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7890d24c000-e7891d208000 ---p 00000000 00:00 0 
+e7891d208000-e7891d248000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7891d248000-e7892d204000 ---p 00000000 00:00 0 
+e7892d204000-e7892d244000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7892d244000-e7893d20c000 ---p 00000000 00:00 0 
+e7893d20c000-e7893d24c000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7893d24c000-e7894d209000 ---p 00000000 00:00 0 
+e7894d209000-e7894d249000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7894d249000-e7895d207000 ---p 00000000 00:00 0 
+e7895d207000-e7895d247000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7895d247000-e7896d20e000 ---p 00000000 00:00 0 
+e7896d20e000-e7896d24e000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7896d24e000-e7897d20e000 ---p 00000000 00:00 0 
+e7897d20e000-e7897d24e000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7897d24e000-e7898d207000 ---p 00000000 00:00 0 
+e7898d207000-e7898d247000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7898d247000-e7899d202000 ---p 00000000 00:00 0 
+e7899d202000-e7899d242000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e7899d242000-e789ad20c000 ---p 00000000 00:00 0 
+e789ad20c000-e789ad24c000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e789ad24c000-e789bd203000 ---p 00000000 00:00 0 
+e789bd203000-e789bd243000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e789bd243000-e789cd208000 ---p 00000000 00:00 0 
+e789cd208000-e789cd248000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e789cd248000-e789dd204000 ---p 00000000 00:00 0 
+e789dd204000-e789dd244000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e789dd244000-e789ed20f000 ---p 00000000 00:00 0 
+e789ed20f000-e789ed24f000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e789ed24f000-e789fd20c000 ---p 00000000 00:00 0 
+e789fd20c000-e789fd24c000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e789fd24c000-e78a0d204000 ---p 00000000 00:00 0 
+e78a0d204000-e78a0d244000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e78a0d244000-e78a1d206000 ---p 00000000 00:00 0 
+e78a1d206000-e78a1d246000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e78a1d246000-e78a2d20b000 ---p 00000000 00:00 0 
+e78a2d20b000-e78a2d24b000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e78a2d24b000-e78a3d206000 ---p 00000000 00:00 0 
+e78a3d206000-e78a3d246000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e78a3d246000-e78a4d207000 ---p 00000000 00:00 0 
+e78a4d207000-e78a4d247000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e78a4d247000-e78a5d202000 ---p 00000000 00:00 0 
+e78a5d202000-e78a5d242000 rw-p 00000000 00:00 0                          [anon:scudo:primary]
+e78a5d242000-e78a6d200000 ---p 00000000 00:00 0 
+e78a6d202000-e78a6d203000 ---p 00000000 00:00 0 
+e78a6d203000-e78a6d254000 rw-p 00000000 00:00 0                          [anon:scudo:secondary]
+e78a6d254000-e78a6d255000 ---p 00000000 00:00 0 
+e78a6d255000-e78a6d25b000 r--p 00000000 00:33 6567285                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXext.so.6.4.0
+e78a6d25b000-e78a6d25e000 ---p 00000000 00:00 0 
+e78a6d25e000-e78a6d26f000 r-xp 00005000 00:33 6567285                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXext.so.6.4.0
+e78a6d26f000-e78a6d272000 ---p 00000000 00:00 0 
+e78a6d272000-e78a6d273000 r--p 00015000 00:33 6567285                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXext.so.6.4.0
+e78a6d273000-e78a6d276000 ---p 00000000 00:00 0 
+e78a6d276000-e78a6d278000 rw-p 00015000 00:33 6567285                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXext.so.6.4.0
+e78a6d298000-e78a6d29a000 r--p 00000000 00:33 6567441                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXfixes.so.3.1.0
+e78a6d29a000-e78a6d29d000 ---p 00000000 00:00 0 
+e78a6d29d000-e78a6d2a2000 r-xp 00001000 00:33 6567441                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXfixes.so.3.1.0
+e78a6d2a2000-e78a6d2a5000 ---p 00000000 00:00 0 
+e78a6d2a5000-e78a6d2a7000 r--p 00005000 00:33 6567441                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXfixes.so.3.1.0
+e78a6d2a7000-e78a6d2aa000 ---p 00000000 00:00 0 
+e78a6d2aa000-e78a6d2ab000 rw-p 00006000 00:33 6567441                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXfixes.so.3.1.0
+e78a6d2b6000-e78a6d2b7000 ---p 00000000 00:00 0 
+e78a6d2b7000-e78a6d2bf000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6d2bf000-e78a6d2c0000 ---p 00000000 00:00 0 
+e78a6d2c0000-e78a6d2c8000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6d2c8000-e78a6d2cb000 r--p 00000000 00:33 6567597                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXrender.so.1.3.0
+e78a6d2cb000-e78a6d2ce000 ---p 00000000 00:00 0 
+e78a6d2ce000-e78a6d2d9000 r-xp 00002000 00:33 6567597                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXrender.so.1.3.0
+e78a6d2d9000-e78a6d2dc000 ---p 00000000 00:00 0 
+e78a6d2dc000-e78a6d2dd000 r--p 0000c000 00:33 6567597                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXrender.so.1.3.0
+e78a6d2dd000-e78a6d2e0000 ---p 00000000 00:00 0 
+e78a6d2e0000-e78a6d2e1000 rw-p 0000c000 00:33 6567597                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libXrender.so.1.3.0
+e78a6d2e8000-e78a6d2e9000 ---p 00000000 00:00 0 
+e78a6d2e9000-e78a6d2f1000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6d2f1000-e78a6d2f2000 ---p 00000000 00:00 0 
+e78a6d2f2000-e78a6d2fa000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6d2fa000-e78a6d31a000 r--s 00000000 00:3e 466                        /dev/__properties__/u:object_r:vndk_prop:s0
+e78a6d31a000-e78a6d31b000 ---p 00000000 00:00 0 
+e78a6d31b000-e78a6d362000 rw-p 00000000 00:00 0                          [anon:scudo:secondary]
+e78a6d362000-e78a6d363000 ---p 00000000 00:00 0 
+e78a6d363000-e78a6d383000 r--s 00000000 00:3e 435                        /dev/__properties__/u:object_r:system_prop:s0
+e78a6d383000-e78a6d386000 r--p 00000000 00:33 6312220                    /system/lib64/libnetd_client.so
+e78a6d386000-e78a6d38a000 r-xp 00003000 00:33 6312220                    /system/lib64/libnetd_client.so
+e78a6d38a000-e78a6d38b000 r--p 00007000 00:33 6312220                    /system/lib64/libnetd_client.so
+e78a6d38b000-e78a6d38c000 rw-p 00007000 00:33 6312220                    /system/lib64/libnetd_client.so
+e78a6d399000-e78a6d3b9000 r--s 00000000 00:3e 350                        /dev/__properties__/u:object_r:hwservicemanager_prop:s0
+e78a6d3b9000-e78a6d3d9000 r--s 00000000 00:3e 429                        /dev/__properties__/u:object_r:surfaceflinger_prop:s0
+e78a6d3d9000-e78a6d3df000 r--p 00000000 00:33 6555546                    /data/app/~~9zvAqSJqyyPQBTx_VKKokw==/app.gamenative-RYZgpbbsYlcFQ3ytk-KNmw==/lib/arm64/libgnoverlay.so
+e78a6d3df000-e78a6d3e2000 ---p 00000000 00:00 0 
+e78a6d3e2000-e78a6d3ed000 r-xp 00005000 00:33 6555546                    /data/app/~~9zvAqSJqyyPQBTx_VKKokw==/app.gamenative-RYZgpbbsYlcFQ3ytk-KNmw==/lib/arm64/libgnoverlay.so
+e78a6d3ed000-e78a6d3f0000 ---p 00000000 00:00 0 
+e78a6d3f0000-e78a6d3f2000 r--p 0000f000 00:33 6555546                    /data/app/~~9zvAqSJqyyPQBTx_VKKokw==/app.gamenative-RYZgpbbsYlcFQ3ytk-KNmw==/lib/arm64/libgnoverlay.so
+e78a6d3f2000-e78a6d3f5000 r--p 00000000 00:00 0                          [anon:.bss]
+e78a6d3f5000-e78a6d3f6000 rw-p 00010000 00:33 6555546                    /data/app/~~9zvAqSJqyyPQBTx_VKKokw==/app.gamenative-RYZgpbbsYlcFQ3ytk-KNmw==/lib/arm64/libgnoverlay.so
+e78a6d3f6000-e78a6d3fa000 rw-p 00000000 00:00 0                          [anon:.bss]
+e78a6d402000-e78a6d422000 r--s 00000000 00:3e 328                        /dev/__properties__/u:object_r:exported_default_prop:s0
+e78a6d422000-e78a6d427000 r--p 00000000 00:33 6312172                    /system/lib64/liblog.so
+e78a6d427000-e78a6d430000 r-xp 00005000 00:33 6312172                    /system/lib64/liblog.so
+e78a6d430000-e78a6d431000 r--p 0000e000 00:33 6312172                    /system/lib64/liblog.so
+e78a6d431000-e78a6d432000 rw-p 0000e000 00:33 6312172                    /system/lib64/liblog.so
+e78a6d442000-e78a6d443000 ---p 00000000 00:00 0 
+e78a6d443000-e78a6d44b000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6d44b000-e78a6d44d000 r--p 00000000 00:33 6555529                    /data/app/~~9zvAqSJqyyPQBTx_VKKokw==/app.gamenative-RYZgpbbsYlcFQ3ytk-KNmw==/lib/arm64/libgamenative_dns_v4mapped.so
+e78a6d44d000-e78a6d450000 ---p 00000000 00:00 0 
+e78a6d450000-e78a6d451000 r-xp 00001000 00:33 6555529                    /data/app/~~9zvAqSJqyyPQBTx_VKKokw==/app.gamenative-RYZgpbbsYlcFQ3ytk-KNmw==/lib/arm64/libgamenative_dns_v4mapped.so
+e78a6d451000-e78a6d454000 ---p 00000000 00:00 0 
+e78a6d454000-e78a6d456000 r--p 00001000 00:33 6555529                    /data/app/~~9zvAqSJqyyPQBTx_VKKokw==/app.gamenative-RYZgpbbsYlcFQ3ytk-KNmw==/lib/arm64/libgamenative_dns_v4mapped.so
+e78a6d456000-e78a6d459000 ---p 00000000 00:00 0 
+e78a6d459000-e78a6d45a000 rw-p 00002000 00:33 6555529                    /data/app/~~9zvAqSJqyyPQBTx_VKKokw==/app.gamenative-RYZgpbbsYlcFQ3ytk-KNmw==/lib/arm64/libgamenative_dns_v4mapped.so
+e78a6d460000-e78a6d461000 rw-p 00000000 00:00 0                          [anon:bionic_alloc_small_objects]
+e78a6d466000-e78a6d467000 ---p 00000000 00:00 0 
+e78a6d467000-e78a6d46f000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6d46f000-e78a6d491000 r--p 00000000 00:33 6558460                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/share/wine/fonts/tahomabd.ttf
+e78a6d491000-e78a6d4b5000 r--p 00000000 00:33 6558458                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/share/wine/fonts/tahoma.ttf
+e78a6d4b5000-e78a6d4f2000 r--p 00000000 00:33 6310147                    /apex/com.android.runtime/lib64/bionic/libc.so
+e78a6d4f2000-e78a6d577000 r-xp 0003d000 00:33 6310147                    /apex/com.android.runtime/lib64/bionic/libc.so
+e78a6d577000-e78a6d57b000 r--p 000c2000 00:33 6310147                    /apex/com.android.runtime/lib64/bionic/libc.so
+e78a6d57b000-e78a6d57d000 rw-p 000c5000 00:33 6310147                    /apex/com.android.runtime/lib64/bionic/libc.so
+e78a6d57d000-e78a6dacf000 rw-p 00000000 00:00 0                          [anon:.bss]
+e78a6dacf000-e78a6dad0000 r--p 00000000 00:00 0                          [anon:.bss]
+e78a6dad0000-e78a6dad8000 rw-p 00000000 00:00 0                          [anon:.bss]
+e78a6dadf000-e78a6db43000 rw-p 00000000 00:00 0                          [anon:linker_alloc]
+e78a6db43000-e78a6db8c000 r--p 00000000 00:33 6311997                    /system/lib64/libc++.so
+e78a6db8c000-e78a6dbe7000 r-xp 00049000 00:33 6311997                    /system/lib64/libc++.so
+e78a6dbe7000-e78a6dbee000 r--p 000a4000 00:33 6311997                    /system/lib64/libc++.so
+e78a6dbee000-e78a6dbef000 rw-p 000aa000 00:33 6311997                    /system/lib64/libc++.so
+e78a6dbef000-e78a6dbf2000 rw-p 00000000 00:00 0                          [anon:.bss]
+e78a6dbf2000-e78a6dbf3000 ---p 00000000 00:00 0 
+e78a6dbf3000-e78a6dbf6000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3059]
+e78a6dbf6000-e78a6dbf7000 ---p 00000000 00:00 0 
+e78a6dbf7000-e78a6dbf8000 ---p 00000000 00:00 0 
+e78a6dbf8000-e78a6dc00000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6dc00000-e78a6f801000 ---p 00000000 00:00 0 
+e78a6f801000-e78a6f809000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6f809000-e78a6f80a000 ---p 00000000 00:00 0 
+e78a6f80a000-e78a6f812000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6f812000-e78a6f824000 r--s 00000000 00:33 7081333                    /data/user/0/app.gamenative/files/imagefs_shared/home/xuser-CUSTOM_GAME_2045436028/.cache/fontconfig/0a69e92cd30d1b530636efd16563f860-le64.cache-9
+e78a6f824000-e78a6f844000 r--s 00000000 00:3e 332                        /dev/__properties__/u:object_r:exported_system_prop:s0
+e78a6f844000-e78a6f845000 ---p 00000000 00:00 0 
+e78a6f845000-e78a6f85a000 rw-p 00000000 00:00 0                          [anon:scudo:secondary]
+e78a6f85a000-e78a6f85b000 ---p 00000000 00:00 0 
+e78a6f85b000-e78a6f85c000 r--p 00000000 00:33 6310148                    /apex/com.android.runtime/lib64/bionic/libdl.so
+e78a6f85c000-e78a6f85d000 r-xp 00001000 00:33 6310148                    /apex/com.android.runtime/lib64/bionic/libdl.so
+e78a6f85d000-e78a6f85e000 r--p 00002000 00:33 6310148                    /apex/com.android.runtime/lib64/bionic/libdl.so
+e78a6f85e000-e78a6f85f000 ---p 00000000 00:00 0 
+e78a6f85f000-e78a6f860000 r--p 00000000 00:00 0                          [anon:.bss]
+e78a6f861000-e78a6f862000 ---p 00000000 00:00 0 
+e78a6f862000-e78a6f877000 rw-p 00000000 00:00 0                          [anon:scudo:secondary]
+e78a6f877000-e78a6f878000 ---p 00000000 00:00 0 
+e78a6f878000-e78a6f898000 r--s 00000000 00:3e 251                        /dev/__properties__/u:object_r:build_prop:s0
+e78a6f898000-e78a6f89d000 r-xp 00000000 00:33 6555520                    /data/app/~~9zvAqSJqyyPQBTx_VKKokw==/app.gamenative-RYZgpbbsYlcFQ3ytk-KNmw==/lib/arm64/libevshim.so
+e78a6f89d000-e78a6f8a0000 ---p 00000000 00:00 0 
+e78a6f8a0000-e78a6f8a1000 r--p 00004000 00:33 6555520                    /data/app/~~9zvAqSJqyyPQBTx_VKKokw==/app.gamenative-RYZgpbbsYlcFQ3ytk-KNmw==/lib/arm64/libevshim.so
+e78a6f8a1000-e78a6f8a4000 r--p 00000000 00:00 0                          [anon:.bss]
+e78a6f8a4000-e78a6f8a5000 rw-p 00004000 00:33 6555520                    /data/app/~~9zvAqSJqyyPQBTx_VKKokw==/app.gamenative-RYZgpbbsYlcFQ3ytk-KNmw==/lib/arm64/libevshim.so
+e78a6f8a8000-e78a6f8c8000 r--s 00000000 00:3e 348                        /dev/__properties__/u:object_r:heapprofd_prop:s0
+e78a6f8c8000-e78a6f8da000 r--p 00000000 00:33 6310150                    /apex/com.android.runtime/lib64/bionic/libm.so
+e78a6f8da000-e78a6f8fe000 r-xp 00012000 00:33 6310150                    /apex/com.android.runtime/lib64/bionic/libm.so
+e78a6f8fe000-e78a6f8ff000 r--p 00036000 00:33 6310150                    /apex/com.android.runtime/lib64/bionic/libm.so
+e78a6f8ff000-e78a6f900000 rw-p 00036000 00:33 6310150                    /apex/com.android.runtime/lib64/bionic/libm.so
+e78a6f904000-e78a6f924000 r--s 00000000 00:3e 361                        /dev/__properties__/u:object_r:libc_debug_prop:s0
+e78a6f924000-e78a6f926000 r-xp 00000000 00:33 6567570                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libandroid-sysvshm.so
+e78a6f926000-e78a6f929000 ---p 00000000 00:00 0 
+e78a6f929000-e78a6f92a000 r--p 00001000 00:33 6567570                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libandroid-sysvshm.so
+e78a6f92a000-e78a6f92d000 ---p 00000000 00:00 0 
+e78a6f92d000-e78a6f92e000 rw-p 00001000 00:33 6567570                    /data/user/0/app.gamenative/files/imagefs/usr/lib/libandroid-sysvshm.so
+e78a6f92f000-e78a6f937000 r--p 00000000 00:00 0                          [anon:atexit handlers]
+e78a6f93b000-e78a6f95b000 r--s 00000000 00:3e 343                        /dev/__properties__/u:object_r:gwp_asan_prop:s0
+e78a6f95b000-e78a6f97b000 r--s 00000000 00:3e 290                        /dev/__properties__/u:object_r:debug_prop:s0
+e78a6f97b000-e78a6f99b000 r--s 00000000 00:3e 481                        /dev/__properties__/properties_serial
+e78a6f99b000-e78a6f9ad000 r--s 00000000 00:3e 217                        /dev/__properties__/property_info
+e78a6f9ad000-e78a6f9ae000 ---p 00000000 00:00 0 
+e78a6f9ae000-e78a6f9b1000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:3057]
+e78a6f9b1000-e78a6f9b2000 ---p 00000000 00:00 0 
+e78a6f9b2000-e78a6f9b7000 r--s 00000000 00:33 7081332                    /data/user/0/app.gamenative/files/imagefs_shared/home/xuser-CUSTOM_GAME_2045436028/.cache/fontconfig/c5fdfa1137bdb1761be18f5c8e43d1c6-le64.cache-9
+e78a6f9b7000-e78a6f9b8000 rw-p 00000000 00:00 0                          [anon:bionic_alloc_small_objects]
+e78a6f9b8000-e78a6f9ba000 r--p 00000000 00:33 6558452                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/share/wine/fonts/vgasys.fon
+e78a6f9ba000-e78a6f9bd000 rw-p 00000000 00:00 0                          [anon:System property context nodes]
+e78a6f9bd000-e78a6f9be000 ---p 00000000 00:00 0 
+e78a6f9be000-e78a6f9c1000 rw-p 00000000 00:00 0                          [anon:stack_and_tls:main]
+e78a6f9c1000-e78a6f9c2000 ---p 00000000 00:00 0 
+e78a6f9c2000-e78a6f9c3000 ---p 00000000 00:00 0 
+e78a6f9c3000-e78a6f9cb000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6f9cb000-e78a6f9cc000 ---p 00000000 00:00 0 
+e78a6f9cc000-e78a6f9d4000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6f9d4000-e78a6f9d5000 ---p 00000000 00:00 0 
+e78a6f9d5000-e78a6f9dd000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6f9dd000-e78a6f9de000 ---p 00000000 00:00 0 
+e78a6f9de000-e78a6f9e6000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a6f9e6000-e78a6fa06000 r--s 00000000 00:3e 367                        /dev/__properties__/u:object_r:log_tag_prop:s0
+e78a6fa06000-e78a6fa26000 r--s 00000000 00:3e 462                        /dev/__properties__/u:object_r:vendor_socket_hook_prop:s0
+e78a6fa26000-e78a6faee000 r--p 00000000 00:00 0                          [anon:linker_alloc]
+e78a6faee000-e78a6faf3000 rw-p 00000000 00:00 0                          [anon:bionic_alloc_small_objects]
+e78a6faf4000-e78a6faf5000 rw-p 00000000 00:00 0                          [anon:bionic_alloc_small_objects]
+e78a6faf5000-e78a6faf6000 rw-s 00000000 00:33 6817237                    /data/data/app.gamenative/files/gamepad_shm/gamepad3.mem
+e78a6faf6000-e78a6faf7000 rw-s 00000000 00:33 6817236                    /data/data/app.gamenative/files/gamepad_shm/gamepad2.mem
+e78a6faf7000-e78a6fafb000 rw-p 00000000 00:00 0                          [anon:bionic_alloc_small_objects]
+e78a6fafb000-e78a6fafc000 rw-s 00000000 00:33 6817235                    /data/data/app.gamenative/files/gamepad_shm/gamepad1.mem
+e78a6fafc000-e78a6fb06000 rw-p 00000000 00:00 0                          [anon:bionic_alloc_small_objects]
+e78a6fb06000-e78a6fb26000 r--s 00000000 00:3e 466                        /dev/__properties__/u:object_r:vndk_prop:s0
+e78a6fb26000-e78a6fb2a000 rw-p 00000000 00:00 0                          [anon:bionic_alloc_small_objects]
+e78a6fb2a000-e78a6fb4a000 r--s 00000000 00:3e 229                        /dev/__properties__/u:object_r:arm64_memtag_prop:s0
+e78a6fb4a000-e78a6fbae000 r--p 00000000 00:00 0                          [anon:linker_alloc]
+e78a6fbae000-e78a6fbce000 r--s 00000000 00:3e 290                        /dev/__properties__/u:object_r:debug_prop:s0
+e78a6fbce000-e78a6fbee000 r--s 00000000 00:3e 481                        /dev/__properties__/properties_serial
+e78a6fbee000-e78a6fc00000 r--s 00000000 00:3e 217                        /dev/__properties__/property_info
+e78a6fc00000-e78a704fa000 ---p 00000000 00:00 0 
+e78a704fa000-e78a704fc000 rw-p 00000000 00:00 0 
+e78a704fc000-e78a70c00000 ---p 00000000 00:00 0 
+e78a70c00000-e78a70c02000 rw-p 00000000 00:00 0                          [anon:bionic_alloc_small_objects]
+e78a70c02000-e78a70c03000 ---p 00000000 00:00 0 
+e78a70c03000-e78a70c0b000 rw-p 00000000 00:00 0 
+e78a70c0b000-e78a70c0c000 ---p 00000000 00:00 0 
+e78a70c0c000-e78a70c0f000 rw-p 00000000 00:00 0                          [anon:System property context nodes]
+e78a70c0f000-e78a70c73000 r--p 00000000 00:00 0                          [anon:linker_alloc]
+e78a70c73000-e78a70c75000 rw-p 00000000 00:00 0                          [anon:bionic_alloc_small_objects]
+e78a70c75000-e78a70c76000 r--p 00000000 00:00 0                          [anon:atexit handlers]
+e78a70c76000-e78a70c77000 ---p 00000000 00:00 0 
+e78a70c77000-e78a70c7f000 rw-p 00000000 00:00 0                          [anon:thread signal stack]
+e78a70c7f000-e78a70c80000 rw-p 00000000 00:00 0                          [anon:arc4random data]
+e78a70c80000-e78a70c81000 rw-s 00000000 00:33 6817234                    /data/data/app.gamenative/files/gamepad_shm/gamepad.mem
+e78a70c81000-e78a70c82000 rw-p 00000000 00:00 0                          [anon:bionic_alloc_lob]
+e78a70c82000-e78a70c83000 rw-p 00000000 00:00 0                          [anon:arc4random data]
+e78a70c83000-e78a70cba000 r--p 00000000 00:33 6310140                    /apex/com.android.runtime/bin/linker64
+e78a70cba000-e78a70d9e000 r-xp 00037000 00:33 6310140                    /apex/com.android.runtime/bin/linker64
+e78a70d9e000-e78a70da6000 r--p 0011b000 00:33 6310140                    /apex/com.android.runtime/bin/linker64
+e78a70da6000-e78a70da8000 rw-p 00122000 00:33 6310140                    /apex/com.android.runtime/bin/linker64
+e78a70da8000-e78a70db1000 rw-p 00000000 00:00 0                          [anon:.bss]
+e78a70db1000-e78a70db2000 r--p 00000000 00:00 0                          [anon:.bss]
+e78a70db2000-e78a70db4000 rw-p 00000000 00:00 0                          [anon:.bss]
+e78a70db4000-e78a70db5000 r--p 00000000 00:33 6557284                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine
+e78a70db5000-e78a70db8000 ---p 00001000 00:33 6557284                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine
+e78a70db8000-e78a70dba000 r-xp 00000000 00:33 6557284                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine
+e78a70dba000-e78a70dbc000 ---p 00006000 00:33 6557284                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine
+e78a70dbc000-e78a70dbd000 rw-p 00000000 00:33 6557284                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine
+e78a70dbd000-e78a70dbe000 r--p 00001000 00:33 6557284                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine
+e78a70dbe000-e78a70dc0000 ---p 0000a000 00:33 6557284                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine
+e78a70dc0000-e78a70dc2000 rw-p 00000000 00:33 6557284                    /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine
+e78a70dc2000-e78a70dc6000 r--p 00000000 00:00 0                          [vvar]
+e78a70dc6000-e78a70dc8000 r-xp 00000000 00:00 0                          [vdso]
+fffff2079000-fffff209b000 rw-p 00000000 00:00 0                          [stack]

@@ -1,0 +1,268 @@
+[     4s] Performing Streamed Install
+Success
+[    33s] Startseite {"id":"codevein","n":"Code Vein","t":"exe","path":"/data/user/0/app.gamenative/CustomGames/CODE VEIN","exe":"CodeVein.exe","gid":678960,"proj":"CodeVein","drm":0,"online":1,"breit":1280,"hoch":0,"cap":30,"tune":1,"scale":100,"runs":[]}
+[    34s] Phase start nach 0 s
+[    67s] Phase boot nach 34 s
+[    97s] Phase laden nach 64 s
+[   100s] Phase spiel nach 67 s
+[   106s] Prozess 2999 /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine-preloader # /data/user/0/app.gamenative/CustomGames/CODE VEIN # C:\windows\system32\explorer.exe|/desktop=shell,1280x720|winhandler.exe|"A:\CodeVein.exe"||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||| # 10077 # 864
+[   106s] Prozess 3008 /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine-preloader # /data/user/0/app.gamenative/CustomGames/CODE VEIN # winhandler.exe|"A:\CodeVein.exe"||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||| # 10077 # 587
+[   106s] Prozess 3027 /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-unix/wine-preloader # /data/user/0/app.gamenative/CustomGames/CODE VEIN # A:\CodeVein.exe||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||| # 10077 # 1039
+[   106s] Prozess 3100 
+[   106s] u0_a77          2906    2231 1 19:15:07 ?     00:00:00 start.exe /exec explorer /desktop=shell,1280x720 winhandler.exe
+u0_a77          2925       1 4 19:15:07 ?     00:00:00 wineserver
+u0_a77          2933       1 1 19:15:07 ?     00:00:00 C:\windows\system32\services.exe
+u0_a77          2940       1 0 19:15:07 ?     00:00:00 C:\windows\system32\winedevice.exe
+u0_a77          2954       1 1 19:15:07 ?     00:00:00 C:\windows\system32\plugplay.exe
+u0_a77          2964       1 0 19:15:07 ?     00:00:00 C:\windows\system32\svchost.exe -k LocalServiceNetworkRestricted
+u0_a77          2975       1 2 19:15:08 ?     00:00:00 C:\windows\system32\winedevice.exe
+u0_a77          2999       1 2 19:15:08 ?     00:00:00 C:\windows\system32\explorer.exe /desktop=shell,1280x720 winhandler.exe "A:\CodeVein.exe"
+u0_a77          3008       1 1 19:15:09 ?     00:00:00 winhandler.exe "A:\CodeVein.exe"
+u0_a77          3016       1 0 19:15:09 ?     00:00:00 C:\windows\system32\rpcss.exe
+u0_a77          3027       1 4 19:15:09 ?     00:00:00 A:\CodeVein.exe
+u0_a77          3041       1 1 19:15:09 ?     00:00:00 C:\windows\system32\tabtip.exe
+root            3349       0 0 19:15:19 ?     00:00:00 sh -c ps -ef | grep -iE "wine|exe" | cut -c1-200 | head -40
+root            3355    3349 0 19:15:19 ?     00:00:00 grep -iE wine|exe
+[   106s] FEX liegt in []
+[   106s] Voreinstellung FEX_PORTSTATS 1
+[   106s] Voreinstellung FEX_X87REDUCEDPRECISION 0
+[   106s] Voreinstellung FEX_STRICTINPROCESSSPLITLOCKS 1
+[   106s] Voreinstellung FEX_VALIDATEDCODE 1
+[   106s] Voreinstellung FEX_HIDEHYBRID 1
+[   106s] Voreinstellung FEX_SILENTLOG 0
+[   106s] FEX liegt in /data/user/0/app.gamenative/files/imagefs_shared/home/xuser-CUSTOM_GAME_2045436028/.wine/drive_c/windows/system32/libarm64ecfex.dll -rw------- 1 u0_a77 u0_a77 5844992 2027-01-02 19:15 /data/user/0/app.gamenative/files/imagefs_shared/home/xuser-CUSTOM_GAME_2045436028/.wine/drive_c/windows/system32/libarm64ecfex.dll
+7b851ed113f396483f8314510d47030a  /data/user/0/app.gamenative/files/imagefs_shared/home/xuser-CUSTOM_GAME_2045436028/.wine/drive_c/windows/system32/libarm64ecfex.dll
+{
+  "Config": {
+    "Multiblock": "1",
+    "X87ReducedPrecision": "1",
+    "TSOEnabled": "1",
+    "VectorTSOEnabled": "0",
+    "MemcpySetTSOEnabled": "0",
+    "HalfBarrierTSOEnabled": "1"
+  }
+}
+/data/data/app.gamenative/files/imagefs/home/xuser/.fex-emu
+[   107s] ntdll liegt in ['/data/data/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-windows/ntdll.dll', '/data/user/0/app.gamenative/files/imagefs_shared/home/xuser-CUSTOM_GAME_2045436028/.wine/drive_c/windows/system32/ntdll.dll']
+[   107s] -rwxr-xr-x 1 u0_a77 u0_a77 HACKED  1835008 2027-01-02 19:15 /data/data/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-windows/ntdll.dll
+[   107s] -rwxr-xr-x 1 u0_a77 u0_a77 HACKED  1835008 2027-01-02 19:15 /data/user/0/app.gamenative/files/imagefs_shared/home/xuser-CUSTOM_GAME_2045436028/.wine/drive_c/windows/system32/ntdll.dll
+[   168s] ZUFALL fex-17h, wenige immer wieder 0: Ende 0
+gebaut in 0.1 s
+zufall 1: 609800 Laeufe, erster Durchgang 1.5 s, immer falsch 0, selten falsch 0, angehalten 0
+[   168s] Ausgabe Merkstapel uebergelaufen: 17 Ausnahmen: 571172 te_end  from L"msvcrt.dll"+96288
+313.371:0160:0164:err:seh:note_end  from L"msvcrt.dll"+f29d4
+313.371:0160:0164:err:seh:note_end  from L"zufall.exe"+13df
+313.371:0160:0164:err:seh:note_end  from L"zufall.exe"+142a
+313.371:0160:0164:err:seh:note_end  from L"kernel32.dll"+5ed4c
+313.371:0160:0164:err:seh:note_end  from L"kernel32.dll"+53c7c
+313.371:0160:0164:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   168s] ZUFALL fex-17h, wenige immer wieder 1: Ende 0
+gebaut in 0.1 s
+zufall 2: 530435 Laeufe, erster Durchgang 1.4 s, immer falsch 0, selten falsch 0, angehalten 0
+[   169s] Ausgabe Merkstapel uebergelaufen: 15 Ausnahmen: 498789 te_end  from L"msvcrt.dll"+96288
+313.368:0168:016c:err:seh:note_end  from L"msvcrt.dll"+f29d4
+313.368:0168:016c:err:seh:note_end  from L"zufall.exe"+13df
+313.368:0168:016c:err:seh:note_end  from L"zufall.exe"+142a
+313.368:0168:016c:err:seh:note_end  from L"kernel32.dll"+5ed4c
+313.368:0168:016c:err:seh:note_end  from L"kernel32.dll"+53c7c
+313.368:0168:016c:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   169s] ZUFALL fex-17h, wenige immer wieder 2: Ende 0
+gebaut in 0.0 s
+zufall 3: 528310 Laeufe, erster Durchgang 0.8 s, immer falsch 0, selten falsch 0, angehalten 0
+[   169s] Ausgabe Merkstapel uebergelaufen: 15 Ausnahmen: 495124 te_end  from L"msvcrt.dll"+96288
+313.390:0170:0174:err:seh:note_end  from L"msvcrt.dll"+f29d4
+313.390:0170:0174:err:seh:note_end  from L"zufall.exe"+13df
+313.390:0170:0174:err:seh:note_end  from L"zufall.exe"+142a
+313.390:0170:0174:err:seh:note_end  from L"kernel32.dll"+5ed4c
+313.390:0170:0174:err:seh:note_end  from L"kernel32.dll"+53c7c
+313.390:0170:0174:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   169s] ZUFALL fex-17h, wenige immer wieder 3: Ende 0
+gebaut in 0.0 s
+zufall 4: 578605 Laeufe, erster Durchgang 0.8 s, immer falsch 0, selten falsch 0, angehalten 0
+[   169s] Ausgabe Merkstapel uebergelaufen: 16 Ausnahmen: 542314 te_end  from L"msvcrt.dll"+96288
+313.514:0178:017c:err:seh:note_end  from L"msvcrt.dll"+f29d4
+313.514:0178:017c:err:seh:note_end  from L"zufall.exe"+13df
+313.514:0178:017c:err:seh:note_end  from L"zufall.exe"+142a
+313.514:0178:017c:err:seh:note_end  from L"kernel32.dll"+5ed4c
+313.514:0178:017c:err:seh:note_end  from L"kernel32.dll"+53c7c
+313.514:0178:017c:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   230s] ZUFALL fex-17h, wenige immer wieder, genau 0: Ende 0
+gebaut in 0.1 s
+zufall 1: 504186 Laeufe, erster Durchgang 1.9 s, immer falsch 0, selten falsch 0, angehalten 0
+[   230s] Ausgabe Merkstapel uebergelaufen: 9 Ausnahmen: 473600 te_end  from L"msvcrt.dll"+96288
+375.264:0180:0184:err:seh:note_end  from L"msvcrt.dll"+f29d4
+375.264:0180:0184:err:seh:note_end  from L"zufall.exe"+13df
+375.264:0180:0184:err:seh:note_end  from L"zufall.exe"+142a
+375.264:0180:0184:err:seh:note_end  from L"kernel32.dll"+5ed4c
+375.264:0180:0184:err:seh:note_end  from L"kernel32.dll"+53c7c
+375.264:0180:0184:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   230s] ZUFALL fex-17h, wenige immer wieder, genau 1: Ende 0
+gebaut in 0.1 s
+zufall 2: 495012 Laeufe, erster Durchgang 1.3 s, immer falsch 0, selten falsch 0, angehalten 0
+[   231s] Ausgabe Merkstapel uebergelaufen: 9 Ausnahmen: 465992 te_end  from L"msvcrt.dll"+96288
+375.137:0188:018c:err:seh:note_end  from L"msvcrt.dll"+f29d4
+375.137:0188:018c:err:seh:note_end  from L"zufall.exe"+13df
+375.137:0188:018c:err:seh:note_end  from L"zufall.exe"+142a
+375.137:0188:018c:err:seh:note_end  from L"kernel32.dll"+5ed4c
+375.137:0188:018c:err:seh:note_end  from L"kernel32.dll"+53c7c
+375.137:0188:018c:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   231s] ZUFALL fex-17h, wenige immer wieder, genau 2: Ende 0
+gebaut in 0.2 s
+zufall 3: 506861 Laeufe, erster Durchgang 1.6 s, immer falsch 0, selten falsch 0, angehalten 0
+[   231s] Ausgabe Merkstapel uebergelaufen: 9 Ausnahmen: 475487 te_end  from L"msvcrt.dll"+96288
+375.392:0190:0194:err:seh:note_end  from L"msvcrt.dll"+f29d4
+375.392:0190:0194:err:seh:note_end  from L"zufall.exe"+13df
+375.392:0190:0194:err:seh:note_end  from L"zufall.exe"+142a
+375.392:0190:0194:err:seh:note_end  from L"kernel32.dll"+5ed4c
+375.392:0190:0194:err:seh:note_end  from L"kernel32.dll"+53c7c
+375.392:0190:0194:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   231s] ZUFALL fex-17h, wenige immer wieder, genau 3: Ende 0
+gebaut in 0.2 s
+zufall 4: 513877 Laeufe, erster Durchgang 2.9 s, immer falsch 0, selten falsch 0, angehalten 0
+[   231s] Ausgabe Merkstapel uebergelaufen: 9 Ausnahmen: 482112 te_end  from L"msvcrt.dll"+96288
+375.568:0198:019c:err:seh:note_end  from L"msvcrt.dll"+f29d4
+375.568:0198:019c:err:seh:note_end  from L"zufall.exe"+13df
+375.568:0198:019c:err:seh:note_end  from L"zufall.exe"+142a
+375.568:0198:019c:err:seh:note_end  from L"kernel32.dll"+5ed4c
+375.568:0198:019c:err:seh:note_end  from L"kernel32.dll"+53c7c
+375.568:0198:019c:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   283s] ZUFALL fex-17h, wie bisher 0: Ende 0
+gebaut in 0.8 s
+zufall 1: 30964 Laeufe, erster Durchgang 30.7 s, immer falsch 0, selten falsch 0, angehalten 0
+[   283s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+427.970:01a0:01a4:err:seh:note_end  from L"msvcrt.dll"+f29d4
+427.970:01a0:01a4:err:seh:note_end  from L"zufall.exe"+13df
+427.970:01a0:01a4:err:seh:note_end  from L"zufall.exe"+142a
+427.970:01a0:01a4:err:seh:note_end  from L"kernel32.dll"+5ed4c
+427.970:01a0:01a4:err:seh:note_end  from L"kernel32.dll"+53c7c
+427.970:01a0:01a4:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   283s] ZUFALL fex-17h, wie bisher 1: Ende 0
+gebaut in 0.6 s
+zufall 2: 36062 Laeufe, erster Durchgang 27.8 s, immer falsch 0, selten falsch 0, angehalten 0
+[   283s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+427.624:01a8:01ac:err:seh:note_end  from L"msvcrt.dll"+f29d4
+427.624:01a8:01ac:err:seh:note_end  from L"zufall.exe"+13df
+427.624:01a8:01ac:err:seh:note_end  from L"zufall.exe"+142a
+427.624:01a8:01ac:err:seh:note_end  from L"kernel32.dll"+5ed4c
+427.624:01a8:01ac:err:seh:note_end  from L"kernel32.dll"+53c7c
+427.624:01a8:01ac:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   283s] ZUFALL fex-17h, wie bisher 2: Ende 0
+gebaut in 0.7 s
+zufall 3: 25732 Laeufe, erster Durchgang 31.6 s, immer falsch 0, selten falsch 0, angehalten 0
+[   283s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+428.037:01b0:01b4:err:seh:note_end  from L"msvcrt.dll"+f29d4
+428.037:01b0:01b4:err:seh:note_end  from L"zufall.exe"+13df
+428.037:01b0:01b4:err:seh:note_end  from L"zufall.exe"+142a
+428.037:01b0:01b4:err:seh:note_end  from L"kernel32.dll"+5ed4c
+428.037:01b0:01b4:err:seh:note_end  from L"kernel32.dll"+53c7c
+428.037:01b0:01b4:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   335s] ZUFALL fex-17h, ohne L2 0: Ende 0
+gebaut in 1.0 s
+zufall 1: 28569 Laeufe, erster Durchgang 31.0 s, immer falsch 0, selten falsch 0, angehalten 0
+[   335s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+480.080:01b8:01bc:err:seh:note_end  from L"msvcrt.dll"+f29d4
+480.080:01b8:01bc:err:seh:note_end  from L"zufall.exe"+13df
+480.080:01b8:01bc:err:seh:note_end  from L"zufall.exe"+142a
+480.080:01b8:01bc:err:seh:note_end  from L"kernel32.dll"+5ed4c
+480.080:01b8:01bc:err:seh:note_end  from L"kernel32.dll"+53c7c
+480.080:01b8:01bc:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   335s] ZUFALL fex-17h, ohne L2 1: Ende 0
+gebaut in 1.0 s
+zufall 2: 33085 Laeufe, erster Durchgang 27.9 s, immer falsch 0, selten falsch 0, angehalten 0
+[   335s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+480.086:01c0:01c4:err:seh:note_end  from L"msvcrt.dll"+f29d4
+480.086:01c0:01c4:err:seh:note_end  from L"zufall.exe"+13df
+480.086:01c0:01c4:err:seh:note_end  from L"zufall.exe"+142a
+480.086:01c0:01c4:err:seh:note_end  from L"kernel32.dll"+5ed4c
+480.086:01c0:01c4:err:seh:note_end  from L"kernel32.dll"+53c7c
+480.086:01c0:01c4:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   335s] ZUFALL fex-17h, ohne L2 2: Ende 0
+gebaut in 0.7 s
+zufall 3: 27576 Laeufe, erster Durchgang 29.8 s, immer falsch 0, selten falsch 0, angehalten 0
+[   335s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+479.902:01c8:01cc:err:seh:note_end  from L"msvcrt.dll"+f29d4
+479.902:01c8:01cc:err:seh:note_end  from L"zufall.exe"+13df
+479.902:01c8:01cc:err:seh:note_end  from L"zufall.exe"+142a
+479.902:01c8:01cc:err:seh:note_end  from L"kernel32.dll"+5ed4c
+479.902:01c8:01cc:err:seh:note_end  from L"kernel32.dll"+53c7c
+479.902:01c8:01cc:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   387s] ZUFALL fex-17h, L1 immer gross 0: Ende 0
+gebaut in 1.0 s
+zufall 1: 28150 Laeufe, erster Durchgang 27.1 s, immer falsch 0, selten falsch 0, angehalten 0
+[   387s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+532.203:01d0:01d4:err:seh:note_end  from L"msvcrt.dll"+f29d4
+532.203:01d0:01d4:err:seh:note_end  from L"zufall.exe"+13df
+532.203:01d0:01d4:err:seh:note_end  from L"zufall.exe"+142a
+532.203:01d0:01d4:err:seh:note_end  from L"kernel32.dll"+5ed4c
+532.203:01d0:01d4:err:seh:note_end  from L"kernel32.dll"+53c7c
+532.203:01d0:01d4:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   387s] ZUFALL fex-17h, L1 immer gross 1: Ende 0
+gebaut in 1.0 s
+zufall 2: 25025 Laeufe, erster Durchgang 31.2 s, immer falsch 0, selten falsch 0, angehalten 0
+[   387s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+532.257:01d8:01dc:err:seh:note_end  from L"msvcrt.dll"+f29d4
+532.257:01d8:01dc:err:seh:note_end  from L"zufall.exe"+13df
+532.257:01d8:01dc:err:seh:note_end  from L"zufall.exe"+142a
+532.257:01d8:01dc:err:seh:note_end  from L"kernel32.dll"+5ed4c
+532.257:01d8:01dc:err:seh:note_end  from L"kernel32.dll"+53c7c
+532.257:01d8:01dc:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   387s] ZUFALL fex-17h, L1 immer gross 2: Ende 0
+gebaut in 1.0 s
+zufall 3: 23870 Laeufe, erster Durchgang 32.4 s, immer falsch 0, selten falsch 0, angehalten 0
+[   387s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+532.273:01e0:01e4:err:seh:note_end  from L"msvcrt.dll"+f29d4
+532.273:01e0:01e4:err:seh:note_end  from L"zufall.exe"+13df
+532.273:01e0:01e4:err:seh:note_end  from L"zufall.exe"+142a
+532.273:01e0:01e4:err:seh:note_end  from L"kernel32.dll"+5ed4c
+532.273:01e0:01e4:err:seh:note_end  from L"kernel32.dll"+53c7c
+532.273:01e0:01e4:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   440s] ZUFALL fex-17h, ohne L2, L1 immer gross 0: Ende 0
+gebaut in 0.8 s
+zufall 1: 25377 Laeufe, erster Durchgang 33.2 s, immer falsch 0, selten falsch 0, angehalten 0
+[   440s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+583.937:01e8:01ec:err:seh:note_end  from L"msvcrt.dll"+f29d4
+583.937:01e8:01ec:err:seh:note_end  from L"zufall.exe"+13df
+583.937:01e8:01ec:err:seh:note_end  from L"zufall.exe"+142a
+583.937:01e8:01ec:err:seh:note_end  from L"kernel32.dll"+5ed4c
+583.937:01e8:01ec:err:seh:note_end  from L"kernel32.dll"+53c7c
+583.937:01e8:01ec:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   440s] ZUFALL fex-17h, ohne L2, L1 immer gross 1: Ende 0
+gebaut in 0.9 s
+zufall 2: 27747 Laeufe, erster Durchgang 28.8 s, immer falsch 0, selten falsch 0, angehalten 0
+[   440s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+584.352:01f0:01f4:err:seh:note_end  from L"msvcrt.dll"+f29d4
+584.352:01f0:01f4:err:seh:note_end  from L"zufall.exe"+13df
+584.352:01f0:01f4:err:seh:note_end  from L"zufall.exe"+142a
+584.352:01f0:01f4:err:seh:note_end  from L"kernel32.dll"+5ed4c
+584.352:01f0:01f4:err:seh:note_end  from L"kernel32.dll"+53c7c
+584.352:01f0:01f4:err:seh:note_end  from L"ntdll.dll"+cc158
+
+[   440s] ZUFALL fex-17h, ohne L2, L1 immer gross 2: Ende 0
+gebaut in 1.1 s
+zufall 3: 29319 Laeufe, erster Durchgang 29.7 s, immer falsch 0, selten falsch 0, angehalten 0
+[   440s] Ausgabe Merkstapel uebergelaufen: 0 Ausnahmen: 0 te_end  from L"msvcrt.dll"+96288
+584.840:01f8:01fc:err:seh:note_end  from L"msvcrt.dll"+f29d4
+584.840:01f8:01fc:err:seh:note_end  from L"zufall.exe"+13df
+584.840:01f8:01fc:err:seh:note_end  from L"zufall.exe"+142a
+584.840:01f8:01fc:err:seh:note_end  from L"kernel32.dll"+5ed4c
+584.840:01f8:01fc:err:seh:note_end  from L"kernel32.dll"+53c7c
+584.840:01f8:01fc:err:seh:note_end  from L"ntdll.dll"+cc158
+
