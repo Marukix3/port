@@ -8,8 +8,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 
 /**
- * Die mitgelieferte Prozessor-Übersetzung: FEX mit denselben Änderungen wie in GameNative und dazu ein paar eigenen. Ohne die bleiben Spiele wie Code Vein
- * beim Start hängen, weil Windows ihnen dort nicht erlaubt, ihren eigenen, schon gelaufenen Code zu reparieren. Quelltext und Erklärung: Ordner fex/.
+ * Die mitgelieferte Prozessor-Übersetzung: FEX mit denselben Änderungen wie in GameNative und dazu zwei eigenen. In Spielen mit Kopierschutz liegen Code
+ * und Daten gemischt, und dort darf Windows sonst nichts ablegen, auch nicht, womit ein Spiel seinen eigenen Code repariert. Mehr dazu im Ordner fex/.
  */
 final class Fex {
     private static final String NAME = "2611-port", FILES = "duo/fex.tzst";

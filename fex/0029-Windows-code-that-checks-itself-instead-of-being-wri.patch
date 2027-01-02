@@ -1,0 +1,847 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: x <x@x>
+Date: Sat, 2 Jan 2027 12:26:28 +0000
+Subject: [PATCH 29/29] Windows: code that checks itself instead of being
+ write-protected
+
+Protected programs keep code and data side by side in one large section that is
+writable and executable. Write-protecting every page with translated code then
+costs a fault, an invalidation and a new translation for a store to the data
+next to it, about 40 us each time. And every system call whose result goes to
+such a page fails with STATUS_ACCESS_VIOLATION, because the kernel side cannot
+take that fault: NtQuerySystemTime, NtQueryInformationProcess, NtCreateEvent and
+so on all do, no matter how they are called.
+
+With FEX_VALIDATEDCODE=1 such memory stays writable. Each block translated from
+it compares the guest code with the bytes the decoder has read whenever it is
+entered, and again after each instruction that may have written to code. When
+they differ, it leaves the lookup caches and the guest continues at that
+instruction with a new translation. This applies to
+
+- RWX sections of images,
+- other parts of images for as long as the guest keeps them writable,
+- pages of other RWX memory that have trapped 16 times.
+
+A store to data next to code now takes about 4 ns, changed code about 10 us, and
+system calls can write there. The price is that code from there runs two to
+three times slower than elsewhere, so this is off by default. It also keeps x87
+registers across inline self-modifying code, which the write trap loses.
+
+FEX_VALIDATEDCODE=2 does the same for all code of all images, to test it.
+
+Also:
+- Only a write can hit the trap. Execute faults used to be taken for it, which
+  silently turned guard pages in RWX memory into ordinary pages.
+- Report entering a guard page with STATUS_GUARD_PAGE_VIOLATION, once.
+- Do not take the invalidation locks after a read or an instruction cache flush
+  when nothing was translated from that memory.
+- Do not link a block that was removed since it was looked up. Nothing would
+  undo that link.
+---
+ FEXCore/Source/Interface/Context/Context.h    |  12 ++
+ FEXCore/Source/Interface/Core/Core.cpp        | 124 +++++++++++++++++-
+ FEXCore/Source/Interface/Core/Frontend.cpp    |   5 +
+ FEXCore/Source/Interface/Core/Frontend.h      |   2 +-
+ FEXCore/Source/Interface/Core/JIT/JIT.cpp     |   5 +
+ FEXCore/Source/Interface/Core/LookupCache.h   |  69 ++++++++++
+ .../Interface/Core/X86Tables/X86Tables.h      |   5 +
+ FEXCore/Source/Interface/IR/IR.json           |   2 +-
+ FEXCore/include/FEXCore/Core/Context.h        |  11 ++
+ Source/Windows/ARM64EC/Module.cpp             |  38 +++++-
+ Source/Windows/ARM64EC/PortStats.h            |   3 +-
+ Source/Windows/Common/InvalidationTracker.cpp | 107 ++++++++++++++-
+ Source/Windows/Common/InvalidationTracker.h   |  16 ++-
+ Source/Windows/WOW64/Module.cpp               |   2 +-
+ 14 files changed, 380 insertions(+), 21 deletions(-)
+
+diff --git a/FEXCore/Source/Interface/Context/Context.h b/FEXCore/Source/Interface/Context/Context.h
+index 4e5cde7..b215e3b 100644
+--- a/FEXCore/Source/Interface/Context/Context.h
++++ b/FEXCore/Source/Interface/Context/Context.h
+@@ -160,6 +160,13 @@ public:
+   uint64_t RestoreRIPFromHostPC(FEXCore::Core::InternalThreadState* Thread, uint64_t HostPC) override;
+   void AddVolatileCodeRegion(uint64_t Base, uint64_t Size) override;
+   bool IsVolatileCode(uint64_t Address) const override;
++  void AddValidatedCode(uint64_t Base, uint64_t Size) override;
++  void RemoveValidatedCode(uint64_t Base, uint64_t Size) override;
++  bool IsValidatedCode(uint64_t Address, uint64_t Size = 1) const override;
++  void SetValidatedCodeCounter(std::atomic<uint64_t>* Counter) override {
++    ValidatedCodeChanges = Counter;
++  }
++  void RemoveChangedBlock(FEXCore::Core::CpuStateFrame* Frame, uint64_t GuestRIP);
+   uintptr_t CompileVolatileBlock(FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP);
+   uintptr_t TryReuseBlock(FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst);
+   uint32_t ReconstructCompactedEFLAGS(FEXCore::Core::InternalThreadState* Thread, bool WasInJIT, const uint64_t* HostGPRs, uint64_t PSTATE) override;
+@@ -786,6 +793,11 @@ private:
+   bool MonoDetected = false;
+   std::atomic<uint64_t> MonoBackpatcherBlock;
+ 
++  IntervalList<uint64_t> ValidatedCode; // Protected by ValidatedCodeMutex
++  mutable std::shared_mutex ValidatedCodeMutex;
++  std::atomic<bool> HasValidatedCode {};
++  std::atomic<uint64_t>* ValidatedCodeChanges {};
++
+   struct VolatileCodeRegion {
+     uint64_t Base;
+     uint64_t End;
+diff --git a/FEXCore/Source/Interface/Core/Core.cpp b/FEXCore/Source/Interface/Core/Core.cpp
+index fc4b069..9d997dd 100644
+--- a/FEXCore/Source/Interface/Core/Core.cpp
++++ b/FEXCore/Source/Interface/Core/Core.cpp
+@@ -181,6 +181,31 @@ static uint64_t HashDecodedBlocks(const FEXCore::Frontend::Decoder::DecodedBlock
+   return H;
+ }
+ 
++// Could this instruction change the guest code after it? Nobody keeps code on the stack, so what goes there does not count.
++static bool MayWriteCode(const FEXCore::X86Tables::DecodedInst& Inst) {
++  const auto IsMemory = [](const FEXCore::X86Tables::DecodedOperand& Op) {
++    if (Op.IsGPRDirect()) {
++      return Op.Data.GPR.GPR != X86State::REG_RSP;
++    } else if (Op.IsGPRIndirect() || Op.IsGPRIndirectRelocation()) {
++      return Op.Data.GPRIndirect.GPR != X86State::REG_RSP;
++    } else if (Op.IsSIB() || Op.IsSIBRelocation()) {
++      return Op.Data.SIB.Base != X86State::REG_RSP;
++    }
++    return Op.IsRIPRelative() || Op.IsRIPRelativeRelocation();
++  };
++  if (IsMemory(Inst.Dest)) {
++    return true;
++  }
++  switch (Inst.OPRaw) {
++  case 0xA4: // MOVS
++  case 0xA5:
++  case 0xAA: // STOS
++  case 0xAB: return true;
++  case 0xD8 ... 0xDF: return IsMemory(Inst.Src[0]); // x87
++  default: return false;
++  }
++}
++
+ struct GetFrameBlockInfoResult {
+   const CPU::CPUBackend::JITCodeHeader* InlineHeader;
+   const CPU::CPUBackend::JITCodeTail* InlineTail;
+@@ -1463,7 +1488,7 @@ ContextImpl::GenerateIR(FEXCore::Core::InternalThreadState* Thread, uint64_t Gue
+     Thread->FrontendDecoder->DecodeLoop(GuestCode);
+ 
+     const auto* BlockInfo = Thread->FrontendDecoder->GetDecodedBlockInfo();
+-    if (CodeReuseEnabled()) {
++    if (CodeReuseEnabled() && !IsValidatedCode(GuestRIP)) {
+       Thread->ReuseDecodeHash = HashDecodedBlocks(BlockInfo);
+     }
+     const auto& CodeBlocks = BlockInfo->Blocks;
+@@ -1556,6 +1581,45 @@ ContextImpl::GenerateIR(FEXCore::Core::InternalThreadState* Thread, uint64_t Gue
+         Thread->OpDispatcher->ExitFunction(Thread->OpDispatcher->_InlineEntrypointOffset(GPRSize, Block.Entry - GuestRIP));
+       }
+ 
++      const bool ValidateBlock =
++        IsValidatedCode(Block.Entry) || (Block.Size != 0 && IsValidatedCode(Block.Entry + Block.Size - 1));
++
++      // Checks that the guest code is still what the decoder has read, from the given instruction up to the next one that may write to code. If not,
++      // the whole translation goes, and the guest continues right there with a new one.
++      auto ValidateFrom = [&](size_t First) {
++        fextl::vector<uint8_t> Bytes;
++        for (size_t i = First; i < InstsInBlock; ++i) {
++          const auto& Inst = Block.DecodedInstructions[i];
++          Bytes.insert(Bytes.end(), Inst.Bytes, Inst.Bytes + Inst.BytesSize);
++          if (MayWriteCode(Inst)) {
++            break;
++          }
++        }
++        if (Bytes.empty()) {
++          // The code could not be read at all
++          return;
++        }
++
++        const int64_t Offset = Block.DecodedInstructions[First].PC - GuestRIP;
++        auto CRC = Thread->OpDispatcher->Constant(FEXCore::Utils::crc32(Bytes.data(), Bytes.size()));
++        auto CodeChanged = Thread->OpDispatcher->_ValidateCode(CRC, Thread->OpDispatcher->_EntrypointOffset(GPRSize, Offset), Bytes.size());
++        auto InvalidateCodeCond = Thread->OpDispatcher->CondJump(CodeChanged);
++
++        auto CurrentBlock = Thread->OpDispatcher->GetCurrentBlock();
++        auto CodeWasChangedBlock = Thread->OpDispatcher->CreateNewCodeBlockAtEnd();
++        Thread->OpDispatcher->SetTrueJumpTarget(InvalidateCodeCond, CodeWasChangedBlock);
++        Thread->OpDispatcher->SetCurrentCodeBlock(CodeWasChangedBlock);
++        Thread->OpDispatcher->StartNewBlock();
++        auto EntryToInvalidate = Thread->OpDispatcher->_EntrypointOffset(GPRSize, 0);
++        auto NewRIP = Thread->OpDispatcher->_EntrypointOffset(GPRSize, Offset);
++        Thread->OpDispatcher->_ThreadRemoveCodeEntry(EntryToInvalidate, NewRIP);
++
++        auto NextOpBlock = Thread->OpDispatcher->CreateNewCodeBlockAfter(CurrentBlock);
++        Thread->OpDispatcher->SetFalseJumpTarget(InvalidateCodeCond, NextOpBlock);
++        Thread->OpDispatcher->SetCurrentCodeBlock(NextOpBlock);
++        Thread->OpDispatcher->StartNewBlock();
++      };
++
+       uint64_t BlockInstructionsLength {};
+       for (size_t i = 0; i < InstsInBlock; ++i) {
+         uint64_t InstAddress = Block.Entry + BlockInstructionsLength;
+@@ -1593,9 +1657,13 @@ ContextImpl::GenerateIR(FEXCore::Core::InternalThreadState* Thread, uint64_t Gue
+         // that more explicitly later.
+         Thread->OpDispatcher->FlushRegisterCache(true);
+ 
+-        if (ExtendedDebugInfo || Thread->OpDispatcher->CanHaveSideEffects(TableInfo, DecodedInfo)) {
++        const bool ValidateHere = ValidateBlock && (i == 0 || MayWriteCode(Block.DecodedInstructions[i - 1]));
++        if (ExtendedDebugInfo || ValidateHere || Thread->OpDispatcher->CanHaveSideEffects(TableInfo, DecodedInfo)) {
+           Thread->OpDispatcher->_GuestOpcode(InstAddress - GuestRIP);
+         }
++        if (ValidateHere) {
++          ValidateFrom(i);
++        }
+ 
+         if (Config.SMCChecks == FEXCore::Config::CONFIG_SMC_FULL || Block.ForceFullSMCDetection) {
+           auto ExistingCodePtr = reinterpret_cast<uint8_t*>(Block.Entry + BlockInstructionsLength);
+@@ -1861,6 +1929,42 @@ void ContextImpl::AddVolatileCodeRegion(uint64_t Base, uint64_t Size) {
+   NumVolatileCodeRegions.store(N + 1, std::memory_order_release);
+ }
+ 
++void ContextImpl::AddValidatedCode(uint64_t Base, uint64_t Size) {
++  std::unique_lock lk(ValidatedCodeMutex);
++  ValidatedCode.Insert({Base, Base + Size});
++  HasValidatedCode.store(true, std::memory_order_release);
++}
++
++void ContextImpl::RemoveValidatedCode(uint64_t Base, uint64_t Size) {
++  if (!HasValidatedCode.load(std::memory_order_acquire)) {
++    return;
++  }
++  std::unique_lock lk(ValidatedCodeMutex);
++  ValidatedCode.Remove({Base, Base + Size});
++}
++
++bool ContextImpl::IsValidatedCode(uint64_t Address, uint64_t Size) const {
++  if (!HasValidatedCode.load(std::memory_order_acquire)) {
++    return false;
++  }
++  std::shared_lock lk(ValidatedCodeMutex);
++  const auto Query = ValidatedCode.Query(Address);
++  return Query.Enclosed && Query.Size >= Size;
++}
++
++// A block found that its guest code is not what it was translated from. Takes it out of the lookup caches, the dispatcher then translates it again.
++void ContextImpl::RemoveChangedBlock(FEXCore::Core::CpuStateFrame* Frame, uint64_t GuestRIP) {
++  auto Thread = Frame->Thread;
++  if (ValidatedCodeChanges) {
++    ValidatedCodeChanges->fetch_add(1, std::memory_order_relaxed);
++  }
++
++  const auto [InlineHeader, InlineTail] = GetFrameBlockInfo(Frame);
++  const auto Begin = reinterpret_cast<uint64_t>(InlineHeader);
++  auto lk = GuardSignalDeferringSection<std::shared_lock>(CodeInvalidationMutex, Thread);
++  Thread->LookupCache->EraseHostRange(GuestRIP, Begin, Begin + InlineTail->Size);
++}
++
+ static uint64_t VolatileKeyHash(const uint8_t* Bytes, uint8_t Len, uint64_t Target) {
+   uint64_t H = 0xcbf29ce484222325ULL ^ Target;
+   for (uint8_t i = 0; i < Len; i++) {
+@@ -2084,8 +2188,10 @@ uintptr_t ContextImpl::CompileBlock(FEXCore::Core::CpuStateFrame* Frame, uint64_
+ 
+   Thread->FrontendDecoder->SetupDecodeInstructionsAtEntry(Thread, GuestRIP, MaxInst);
+ 
++  // Translations of validated code only end when the code has changed, so looking for an old one is of no use.
++  const bool Validated = IsValidatedCode(GuestRIP);
+ 
+-  if (CodeReuseEnabled()) {
++  if (CodeReuseEnabled() && !Validated) {
+     if (auto Host = TryReuseBlock(Thread, GuestRIP, MaxInst)) {
+       return Host;
+     }
+@@ -2094,7 +2200,7 @@ uintptr_t ContextImpl::CompileBlock(FEXCore::Core::CpuStateFrame* Frame, uint64_
+   std::optional<ExecutableFileSectionInfo> Region = SyscallHandler->LookupExecutableFileSection(Thread, GuestRIP);
+   std::optional<DiskCache::CodeHitData> Hit;
+   std::optional<uint64_t> DiskCacheGuestCodeKey;
+-  {
++  if (!Validated) {
+     FEXCORE_PROFILE_ACCUMULATION(Thread, AccumulatedDiskCacheLookupTime);
+     Hit = DiskCache.Lookup(Thread, Region, GuestRIP, DiskCacheGuestCodeKey);
+     if (Hit && !DiskCache.IsValidating()) {
+@@ -2233,7 +2339,7 @@ uintptr_t ContextImpl::CompileBlock(FEXCore::Core::CpuStateFrame* Frame, uint64_
+   }
+ 
+   // Remember translations of code that can be rewritten, for TryReuseBlock.
+-  if (CodeReuseEnabled() && NeedsAddGuestCodeRanges && !Thread->CurrentFrame->State.flags[X86State::RFLAG_TF_RAW_LOC] &&
++  if (CodeReuseEnabled() && !Validated && NeedsAddGuestCodeRanges && !Thread->CurrentFrame->State.flags[X86State::RFLAG_TF_RAW_LOC] &&
+       SyscallHandler->QueryGuestExecutableRange(Thread, GuestRIP).Writable) {
+     std::scoped_lock lk(ReuseCacheMutex);
+     if (ReuseCache.size() >= 262144) {
+@@ -2323,7 +2429,13 @@ void ContextImpl::InvalidateThreadCachedCodeRange(FEXCore::Core::InternalThreadS
+ }
+ 
+ void ContextImpl::ThreadRemoveCodeEntryFromJit(FEXCore::Core::CpuStateFrame* Frame, uint64_t GuestRIP) {
+-  static_cast<ContextImpl*>(Frame->Thread->CTX)->SyscallHandler->InvalidateGuestCodeRange(Frame->Thread, GuestRIP, 1);
++  auto CTX = static_cast<ContextImpl*>(Frame->Thread->CTX);
++  // RIP is already the block that has changed, GuestRIP is where the whole translation starts.
++  if (CTX->IsValidatedCode(Frame->State.rip) || CTX->IsValidatedCode(GuestRIP)) {
++    CTX->RemoveChangedBlock(Frame, GuestRIP);
++    return;
++  }
++  CTX->SyscallHandler->InvalidateGuestCodeRange(Frame->Thread, GuestRIP, 1);
+ }
+ 
+ std::optional<CustomIRResult>
+diff --git a/FEXCore/Source/Interface/Core/Frontend.cpp b/FEXCore/Source/Interface/Core/Frontend.cpp
+index 03c6b23..493e8da 100644
+--- a/FEXCore/Source/Interface/Core/Frontend.cpp
++++ b/FEXCore/Source/Interface/Core/Frontend.cpp
+@@ -163,6 +163,9 @@ std::pair<uint64_t, bool> Decoder::ReadData(uint8_t Size) {
+   auto ReadableSize = CheckRangeExecutable(Address, Size);
+   if (ReadableSize == Size) {
+     std::memcpy(&Res, &InstStream.AdjustedInstStream[InstructionSize], Size);
++    if (InstructionSize + Size <= Instruction.size()) {
++      std::memcpy(&Instruction[InstructionSize], &Res, Size);
++    }
+   } else {
+     HitNonExecutableRange = true;
+     // See PeekByte, this specific case may cause some executable memory to read as 0 but it doesn't matter as the entire instruction will be rolled back anyway.
+@@ -1100,6 +1103,8 @@ Decoder::DecodedBlockStatus Decoder::DecodeInstruction(uint64_t PC) {
+   HitBadRelocation = false;
+   HitBreakpoint = ~0U;
+   auto ErrorDuringDecoding = DecodeInstructionImpl(PC);
++  DecodeInst->BytesSize = std::min<size_t>(InstructionSize, sizeof(DecodeInst->Bytes));
++  std::memcpy(DecodeInst->Bytes, Instruction.data(), DecodeInst->BytesSize);
+ 
+   if (ErrorDuringDecoding != DecodedBlockStatus::SUCCESS || HitNonExecutableRange || HitBadRelocation) [[unlikely]] {
+     // Put an invalid instruction in the stream so the core can raise SIGILL if hit
+diff --git a/FEXCore/Source/Interface/Core/Frontend.h b/FEXCore/Source/Interface/Core/Frontend.h
+index ade14bc..196c5d5 100644
+--- a/FEXCore/Source/Interface/Core/Frontend.h
++++ b/FEXCore/Source/Interface/Core/Frontend.h
+@@ -190,7 +190,7 @@ private:
+   static constexpr size_t MAX_INST_SIZE = 15;
+   uint8_t InstructionSize {};
+   // Contains the full decoded instruction, unless it is a `Thunk` instruction.
+-  std::array<uint8_t, MAX_INST_SIZE> Instruction;
++  std::array<uint8_t, MAX_INST_SIZE + sizeof(uint64_t)> Instruction;
+   uint8_t LastEscapePrefix {};
+   FEXCore::X86Tables::DecodedInst* DecodeInst;
+ 
+diff --git a/FEXCore/Source/Interface/Core/JIT/JIT.cpp b/FEXCore/Source/Interface/Core/JIT/JIT.cpp
+index e44ebb2..04e7505 100644
+--- a/FEXCore/Source/Interface/Core/JIT/JIT.cpp
++++ b/FEXCore/Source/Interface/Core/JIT/JIT.cpp
+@@ -583,6 +583,11 @@ uint64_t Arm64JITCore::ExitFunctionLink(FEXCore::Core::CpuStateFrame* Frame, FEX
+   // Lock here is necessary to prevent simultaneous linking and delinking
+   auto lk = Thread->LookupCache->AcquireWriteLock();
+ 
++  if (!Thread->LookupCache->IsCurrentMapping(GuestRip, HostCode, lk)) {
++    // The block was removed since it was looked up. Nothing would undo a link to it any more.
++    return HostCode;
++  }
++
+   // For non-calls, this would extend into the block's code, however that's fine as an out-of-range adr would never
+   // be generated avoiding any false positives.
+   uintptr_t KnownCallMarkerAddr = CallerAddress - 0x8;
+diff --git a/FEXCore/Source/Interface/Core/LookupCache.h b/FEXCore/Source/Interface/Core/LookupCache.h
+index 6f091bc..c39a66a 100644
+--- a/FEXCore/Source/Interface/Core/LookupCache.h
++++ b/FEXCore/Source/Interface/Core/LookupCache.h
+@@ -125,6 +125,33 @@ struct GuestToHostMap {
+     return BlockList.erase(Address) != 0;
+   }
+ 
++  // Removes the block at Address and every other entry point of the same host code [Begin, End).
++  void EraseHostRange(uint64_t Address, uint64_t Begin, uint64_t End, fextl::vector<uint64_t>& Erased, const LookupCacheWriteLockToken& lk) {
++    // Each page a block touches lists all of its entry points, so the first one found leads to the other pages.
++    fextl::vector<uint64_t> Pages {Address};
++    for (size_t i = 0; i < Pages.size(); ++i) {
++      const auto Page = CodePages.find(Pages[i] >> 12);
++      if (Page == CodePages.end()) {
++        continue;
++      }
++      std::erase_if(Page->second, [&](uint64_t Entry) {
++        const auto Block = BlockList.find(Entry);
++        if (Block == BlockList.end()) {
++          return true;
++        }
++        if (Block->second.HostCode < Begin || Block->second.HostCode >= End) {
++          return false;
++        }
++        if (Erased.empty()) {
++          Pages.insert(Pages.end(), Block->second.CodePages.begin(), Block->second.CodePages.end());
++        }
++        Erased.push_back(Entry);
++        Erase(Entry, lk);
++        return true;
++      });
++    }
++  }
++
+   // Adds the start address of each page in the range that holds translated code.
+   void GetCodePages(uint64_t Start, uint64_t Length, fextl::vector<uint64_t>& Pages) {
+     auto lk = AcquireReadLock();
+@@ -381,6 +408,32 @@ public:
+     return ret;
+   }
+ 
++  // Forgets host code [Begin, End), which was entered at Address and whose guest code has changed, with all its entry points. Other threads may still
++  // have some of them cached, they will find out the same way.
++  void EraseHostRange(uint64_t Address, uint64_t Begin, uint64_t End) {
++    auto lk = Shared->AcquireWriteLock();
++
++    fextl::vector<uint64_t> Erased;
++    Shared->EraseHostRange(Address, Begin, End, Erased, lk);
++    for (const uint64_t Entry : Erased) {
++      InvalidateCache(Entry, lk);
++    }
++
++    if (const auto Page = CachedCodePages.find(Address >> 12); Page != CachedCodePages.end()) {
++      for (const uint64_t Entry : Page->second) {
++        if (IsCachedInHostRange(Entry, Begin, End)) {
++          InvalidateCache(Entry, lk);
++        }
++      }
++    }
++  }
++
++  // Tells if Address still leads to this host code. Only then another block may be linked to it.
++  bool IsCurrentMapping(uint64_t Address, uint64_t HostCode, const LookupCacheWriteLockToken&) const {
++    const auto Block = Shared->BlockList.find(Address);
++    return Block != Shared->BlockList.end() && Block->second.HostCode == HostCode;
++  }
++
+   void AddBlockLink(uint64_t GuestDestination, FEXCore::Context::ExitFunctionLinkData* HostLink,
+                     const FEXCore::Context::BlockDelinkerFunc& delinker, const LookupCacheWriteLockToken& lk) {
+     Shared->AddBlockLink(GuestDestination, HostLink, delinker, lk);
+@@ -415,6 +468,22 @@ public:
+   }
+ 
+ private:
++  bool IsCachedInHostRange(uint64_t Address, uint64_t Begin, uint64_t End) {
++    const auto& L1Entry = reinterpret_cast<LookupCacheEntry*>(L1Pointer)[Address & L1PointerMask];
++    if (L1Entry.GuestCode == Address && L1Entry.HostCode >= Begin && L1Entry.HostCode < End) {
++      return true;
++    }
++    if (DisableL2Cache()) {
++      return false;
++    }
++    const auto Page = reinterpret_cast<uintptr_t*>(PagePointer)[(Address & (VirtualMemSize - 1)) >> 12];
++    if (!Page) {
++      return false;
++    }
++    const auto& L2Entry = reinterpret_cast<LookupCacheEntry*>(Page)[Address & 0x0FFF];
++    return L2Entry.GuestCode == Address && L2Entry.HostCode >= Begin && L2Entry.HostCode < End;
++  }
++
+   void AddL1Entry(uint64_t GuestAddress, uint64_t HostCode) {
+     auto& L1Entry = reinterpret_cast<LookupCacheEntry*>(L1Pointer)[GuestAddress & L1PointerMask];
+     L1Entry.GuestCode = GuestAddress;
+diff --git a/FEXCore/Source/Interface/Core/X86Tables/X86Tables.h b/FEXCore/Source/Interface/Core/X86Tables/X86Tables.h
+index a00f46d..198ee3a 100644
+--- a/FEXCore/Source/Interface/Core/X86Tables/X86Tables.h
++++ b/FEXCore/Source/Interface/Core/X86Tables/X86Tables.h
+@@ -241,6 +241,11 @@ struct DecodedInst {
+   uint8_t SIB;
+   uint8_t InstSize;
+   int8_t REXIndex;
++
++  // What the decoder read, also when it could not make sense of it. An instruction has up to 15 bytes, but one with too many prefixes only ends
++  // after its last operand.
++  uint8_t BytesSize;
++  uint8_t Bytes[23];
+ };
+ 
+ union ModRMDecoded {
+diff --git a/FEXCore/Source/Interface/IR/IR.json b/FEXCore/Source/Interface/IR/IR.json
+index 8767da5..9892510 100644
+--- a/FEXCore/Source/Interface/IR/IR.json
++++ b/FEXCore/Source/Interface/IR/IR.json
+@@ -201,7 +201,7 @@
+         "HasSideEffects": true
+       },
+ 
+-      "GPR = ValidateCode GPR:$crc, GPR:$Address, u8:$CodeLength": {
++      "GPR = ValidateCode GPR:$crc, GPR:$Address, u32:$CodeLength": {
+         "HasSideEffects": true,
+         "HasDest": true,
+         "DestSize": "OpSize::i64Bit"
+diff --git a/FEXCore/include/FEXCore/Core/Context.h b/FEXCore/include/FEXCore/Core/Context.h
+index eb0e518..007aae4 100644
+--- a/FEXCore/include/FEXCore/Core/Context.h
++++ b/FEXCore/include/FEXCore/Core/Context.h
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: MIT
+ #pragma once
++#include <atomic>
+ #include <functional>
+ #include <stdint.h>
+ 
+@@ -88,6 +89,16 @@ public:
+   FEX_DEFAULT_VISIBILITY virtual void AddVolatileCodeRegion(uint64_t Base, uint64_t Size) = 0;
+   FEX_DEFAULT_VISIBILITY virtual bool IsVolatileCode(uint64_t Address) const = 0;
+ 
++  ///< Validated code: guest memory that holds code and data side by side, so write-protecting it would trap all the time. The frontend leaves it
++  ///< writable. Every block translated from there compares the guest code with what was translated whenever it is entered, and after each
++  ///< instruction that may have changed it.
++  FEX_DEFAULT_VISIBILITY virtual void AddValidatedCode(uint64_t Base, uint64_t Size) = 0;
++  FEX_DEFAULT_VISIBILITY virtual void RemoveValidatedCode(uint64_t Base, uint64_t Size) = 0;
++  ///< True if all of the range is validated code.
++  FEX_DEFAULT_VISIBILITY virtual bool IsValidatedCode(uint64_t Address, uint64_t Size = 1) const = 0;
++  ///< How often a block found that its guest code had changed.
++  FEX_DEFAULT_VISIBILITY virtual void SetValidatedCodeCounter(std::atomic<uint64_t>* Counter) = 0;
++
+   ///< State reconstruction helpers
+   ///< Reconstructs the guest RIP from the passed in thread context and related Host PC.
+   FEX_DEFAULT_VISIBILITY virtual uint64_t RestoreRIPFromHostPC(FEXCore::Core::InternalThreadState* Thread, uint64_t HostPC) = 0;
+diff --git a/Source/Windows/ARM64EC/Module.cpp b/Source/Windows/ARM64EC/Module.cpp
+index c15368a..39ba0e9 100644
+--- a/Source/Windows/ARM64EC/Module.cpp
++++ b/Source/Windows/ARM64EC/Module.cpp
+@@ -719,6 +719,32 @@ static void FastRaiseTo(EXCEPTION_RECORD& GuestRec, ARM64_NT_CONTEXT& GuestConte
+   NtRaiseExceptionNative(&GuestRec, &GuestContext, FirstChance);
+ }
+ 
++// Windows reports the first access to a guard page with an exception of its own and makes it an ordinary page. The decoder does not read such a page,
++// so entering it ends up as an execute fault here.
++static void HandleGuardPage(EXCEPTION_RECORD& Rec) {
++  if (Rec.ExceptionCode != EXCEPTION_ACCESS_VIOLATION || Rec.ExceptionInformation[0] != EXCEPTION_EXECUTE_FAULT || !InvalidationTracker) {
++    return;
++  }
++  void* Page = reinterpret_cast<void*>(Rec.ExceptionInformation[1] & FEXCore::Utils::FEX_PAGE_MASK);
++  MEMORY_BASIC_INFORMATION Info;
++  if (!VirtualQuery(Page, &Info, sizeof(Info)) || Info.State != MEM_COMMIT || !(Info.Protect & PAGE_GUARD)) {
++    return;
++  }
++
++  const ULONG Prot = Info.Protect & ~PAGE_GUARD;
++  ULONG OldProt;
++  SIZE_T Size = FEXCore::Utils::FEX_PAGE_SIZE;
++  const auto CPUArea = GetCPUArea();
++  const bool InCallback = CPUArea.Area->InSyscallCallback;
++  CPUArea.Area->InSyscallCallback = true;
++  if (!NtProtectVirtualMemoryNative(NtCurrentProcess(), &Page, &Size, Prot, &OldProt)) {
++    std::scoped_lock Lock(ThreadCreationMutex);
++    InvalidationTracker->HandleMemoryProtectionNotification(reinterpret_cast<uint64_t>(Page), Size, Prot);
++    Rec.ExceptionCode = STATUS_GUARD_PAGE_VIOLATION;
++  }
++  CPUArea.Area->InSyscallCallback = InCallback;
++}
++
+ static void RaiseException(FEXCore::Core::InternalThreadState* Thread, const EXCEPTION_RECORD& Rec, ARM64_NT_CONTEXT& GuestContext) {
+   if (PortStatsPtr) {
+     PortStatsPtr->Exceptions.fetch_add(1, std::memory_order_relaxed);
+@@ -734,6 +760,7 @@ static void RaiseException(FEXCore::Core::InternalThreadState* Thread, const EXC
+ 
+   BOOL FirstChance = TRUE;
+   EXCEPTION_RECORD GuestRec = FEX::Windows::HandleGuestException(Fault, Rec, GuestContext.Pc, GuestContext.X8, GuestContext.X0, FirstChance);
++  HandleGuardPage(GuestRec);
+   if (GuestRec.ExceptionCode == EXCEPTION_SINGLE_STEP) {
+     GuestContext.Cpsr &= ~(1 << 21); // PSTATE.SS
+   } else if (GuestRec.ExceptionCode == EXCEPTION_BREAKPOINT) {
+@@ -1316,6 +1343,7 @@ NTSTATUS ProcessInit() {
+       for (size_t Id = 0; Id < WineSyscallNames.size(); Id++) {
+         PortStatsPtr->SyscallNames[Id] = reinterpret_cast<uint64_t>(WineSyscallNames[Id]);
+       }
++      CTX->SetValidatedCodeCounter(&PortStatsPtr->CodeChanges);
+       PortStatsPtr->Marker = PortStats::MARKER;
+     }
+   }
+@@ -1434,7 +1462,7 @@ bool ResetToConsistentStateImpl(const ThreadCPUArea CPUArea, EXCEPTION_RECORD* E
+     }
+ 
+     std::scoped_lock Lock(ThreadCreationMutex);
+-    if (InvalidationTracker && InvalidationTracker->HandleRWXAccessViolation(Thread, NativeContext->Pc, FaultAddress)) {
++    if (InvalidationTracker && InvalidationTracker->HandleRWXAccessViolation(Thread, NativeContext->Pc, FaultAddress, Exception->ExceptionInformation[0])) {
+       FEXCORE_PROFILE_INSTANT_INCREMENT(Thread, AccumulatedSMCCount, 1);
+       if (PortStatsPtr) {
+         PortStatsPtr->CodeWriteFaults.fetch_add(1, std::memory_order_relaxed);
+@@ -1703,7 +1731,8 @@ void FlushInstructionCacheHeavy(const void* Address, SIZE_T Size) {
+ }
+ 
+ void BTCpu64FlushInstructionCache(const void* Address, SIZE_T Size) {
+-  if (!InvalidationTracker || !GetCPUArea().ThreadState()) {
++  if (!InvalidationTracker || !GetCPUArea().ThreadState() ||
++      !InvalidationTracker->NeedsInvalidation(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size))) {
+     return;
+   }
+ 
+@@ -1714,7 +1743,8 @@ void BTCpu64FlushInstructionCache(const void* Address, SIZE_T Size) {
+ }
+ 
+ void BTCpu64NotifyMemoryDirty(void* Address, SIZE_T Size) {
+-  if (!InvalidationTracker || !GetCPUArea().ThreadState()) {
++  if (!InvalidationTracker || !GetCPUArea().ThreadState() ||
++      !InvalidationTracker->NeedsInvalidation(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size))) {
+     return;
+   }
+ 
+@@ -1766,7 +1796,7 @@ void BTCpu64NotifyReadFile(HANDLE Handle, void* Address, SIZE_T Size, BOOL After
+     }
+     std::scoped_lock Lock(ThreadCreationMutex);
+     InvalidationTracker->EndGuestWrite(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size));
+-  } else if (Status == STATUS_SUCCESS) {
++  } else if (Status == STATUS_SUCCESS && InvalidationTracker->NeedsInvalidation(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size))) {
+     std::scoped_lock Lock(ThreadCreationMutex);
+     InvalidationTracker->InvalidateAlignedInterval(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), false);
+   }
+diff --git a/Source/Windows/ARM64EC/PortStats.h b/Source/Windows/ARM64EC/PortStats.h
+index fd1cf64..92bc012 100644
+--- a/Source/Windows/ARM64EC/PortStats.h
++++ b/Source/Windows/ARM64EC/PortStats.h
+@@ -31,7 +31,8 @@ struct PortStats {
+   std::atomic<uint64_t> CodeReadsPending;  // finish later, see BTCpu64NotifyReadFile
+   std::atomic<uint64_t> CodeCopies;        // NtReadVirtualMemory and NtWriteVirtualMemory into RWX memory
+   std::atomic<uint64_t> Exceptions;        // exceptions the program got to see
+-  uint64_t Pad[0x200 - 8];
++  std::atomic<uint64_t> CodeChanges;       // blocks of validated code that found their guest code changed
++  uint64_t Pad[0x200 - 9];
+   uint32_t NativeSyscalls[SYSCALLS];       // at 0x1000, see SyscallDispatcherHook
+   uint32_t DirectSyscalls[SYSCALLS];       // by syscall instructions in the program itself
+   Thread Threads[THREADS];
+diff --git a/Source/Windows/Common/InvalidationTracker.cpp b/Source/Windows/Common/InvalidationTracker.cpp
+index f8c2600..1989131 100644
+--- a/Source/Windows/Common/InvalidationTracker.cpp
++++ b/Source/Windows/Common/InvalidationTracker.cpp
+@@ -20,6 +20,10 @@ InvalidationTracker::InvalidationTracker(FEXCore::Context::Context& CTX, const s
+   FEX_CONFIG_OPT(SMCChecks, SMCCHECKS);
+   SMCDetectionDisabled = (SMCChecks == FEXCore::Config::CONFIG_SMC_NONE);
+ 
++  if (const char* Value = getenv("FEX_VALIDATEDCODE"); Value && !SMCDetectionDisabled) {
++    ValidatedCodeMode = Value[0] == '1' ? 1 : Value[0] == '2' ? 2 : 0;
++  }
++
+   MEMORY_BASIC_INFORMATION Info;
+   uint64_t Address = 0;
+ 
+@@ -46,6 +50,33 @@ static bool ProtIsWritable(ULONG Prot) {
+   return (Prot & (PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) != 0;
+ }
+ 
++static FEXCore::IntervalList<uint64_t>::Interval PageInterval(uint64_t Address, uint64_t Size) {
++  return {Address & FEXCore::Utils::FEX_PAGE_MASK, (Address + Size + FEXCore::Utils::FEX_PAGE_SIZE - 1) & FEXCore::Utils::FEX_PAGE_MASK};
++}
++
++void InvalidationTracker::UpdateValidatedCode(FEXCore::IntervalList<uint64_t>::Interval Pages, bool Writable) {
++  // NOTE: This assumes IntervalsLock is locked by the caller, who also drops everything that was translated from these pages
++  if (!ValidatedCodeMode) {
++    return;
++  }
++
++  MEMORY_BASIC_INFORMATION Info;
++  if (Writable && VirtualQuery(reinterpret_cast<LPCVOID>(Pages.Offset), &Info, sizeof(Info)) && Info.Type == MEM_IMAGE) {
++    // Programs patch their code this way. Nothing may get in between, not even a system call that writes there.
++    CTX.AddValidatedCode(Pages.Offset, Pages.End - Pages.Offset);
++    return;
++  }
++
++  // It cannot change any more, or it is not part of an image. Then the usual way is better.
++  CTX.RemoveValidatedCode(Pages.Offset, Pages.End - Pages.Offset);
++  for (const auto& Section : ValidatedSections) {
++    const uint64_t Base = std::max(Section.Offset, Pages.Offset), End = std::min(Section.End, Pages.End);
++    if (Base < End) {
++      CTX.AddValidatedCode(Base, End - Base);
++    }
++  }
++}
++
+ void InvalidationTracker::HandleMemoryProtectionNotification(uint64_t Address, uint64_t Size, ULONG Prot) {
+   const auto AlignedBase = Address & FEXCore::Utils::FEX_PAGE_MASK;
+   const auto AlignedSize = (Address - AlignedBase + Size + FEXCore::Utils::FEX_PAGE_SIZE - 1) & FEXCore::Utils::FEX_PAGE_MASK;
+@@ -59,14 +90,24 @@ void InvalidationTracker::HandleMemoryProtectionNotification(uint64_t Address, u
+     FEXCore::IntervalList<uint64_t>::Interval ProtInterval {AlignedBase, AlignedBase + AlignedSize};
+ 
+     const bool HasExec = ProtHasExec(Prot);
++    GuardPagesUsed |= (Prot & PAGE_GUARD) != 0;
++    if (HasExec && !GuardPagesUsed && XIntervals.Contains(ProtInterval) && ValidatedSections.Contains(ProtInterval)) {
++      // It could be executed before and still can be, and the translations notice by themselves when its contents change.
++      return false;
++    }
+     const bool EffectiveExec = HasExec || (DEPDisabled && ProtIsReadable(Prot));
+     const bool EffectiveRWX = EffectiveExec && ProtIsWritable(Prot);
+ 
++    UpdateValidatedCode(ProtInterval, EffectiveRWX);
++
+     if (EffectiveExec) {
+       XIntervals.Insert(ProtInterval);
+       if (EffectiveRWX) {
+         LogMan::Msg::DFmt("Add SMC interval: {:X} - {:X}", AlignedBase, AlignedBase + AlignedSize);
+         RWXIntervals.Insert(ProtInterval);
++      } else if (ValidatedCodeMode) {
++        // A store there is for the guest to handle
++        RWXIntervals.Remove(ProtInterval);
+       }
+       if (DEPDisabled && !HasExec) {
+         DEPPromotedIntervals.Insert(ProtInterval);
+@@ -158,6 +199,11 @@ void InvalidationTracker::HandleImageMap(std::string_view Name, uint64_t Address
+         LogMan::Msg::DFmt("Add image SMC interval: {:X} - {:X}", SectionBase, SectionBase + Section->Misc.VirtualSize);
+         RWXIntervals.Insert({SectionBase, SectionBase + Section->Misc.VirtualSize});
+       }
++      if (ValidatedCodeMode == 2 || (ValidatedCodeMode && (Section->Characteristics & IMAGE_SCN_MEM_WRITE))) {
++        const auto Pages = PageInterval(SectionBase, Section->Misc.VirtualSize);
++        ValidatedSections.Insert(Pages);
++        CTX.AddValidatedCode(Pages.Offset, Pages.End - Pages.Offset);
++      }
+     }
+   }
+ 
+@@ -196,7 +242,9 @@ InvalidationTracker::InvalidateContainingSectionResult InvalidationTracker::Inva
+ 
+   if (Free) {
+     ForgetTrapped(SectionBase, SectionSize);
++    CTX.RemoveValidatedCode(SectionBase, SectionSize);
+     std::unique_lock Lock(IntervalsLock);
++    ValidatedSections.Remove({SectionBase, SectionBase + SectionSize});
+     XIntervals.Remove({SectionBase, SectionBase + SectionSize});
+     RWXIntervals.Remove({SectionBase, SectionBase + SectionSize});
+   }
+@@ -217,7 +265,9 @@ void InvalidationTracker::InvalidateAlignedInterval(uint64_t Address, uint64_t S
+ 
+   if (Free) {
+     ForgetTrapped(AlignedBase, AlignedSize);
++    CTX.RemoveValidatedCode(AlignedBase, AlignedSize);
+     std::unique_lock Lock(IntervalsLock);
++    ValidatedSections.Remove({AlignedBase, AlignedBase + AlignedSize});
+     XIntervals.Remove({AlignedBase, AlignedBase + AlignedSize});
+     RWXIntervals.Remove({AlignedBase, AlignedBase + AlignedSize});
+   }
+@@ -227,7 +277,13 @@ void InvalidationTracker::ReprotectRWXIntervals(uint64_t Address, uint64_t Size)
+   ProtectRWXIntervalsInternal(Address, Size, false);
+ }
+ 
+-bool InvalidationTracker::HandleRWXAccessViolation(FEXCore::Core::InternalThreadState* Thread, uint64_t HostPc, uint64_t FaultAddress) {
++bool InvalidationTracker::HandleRWXAccessViolation(FEXCore::Core::InternalThreadState* Thread, uint64_t HostPc, uint64_t FaultAddress,
++                                                   uint64_t AccessType) {
++  if (AccessType == EXCEPTION_EXECUTE_FAULT) {
++    // Comes from a NoExec stub, a trapped page can always be executed.
++    return false;
++  }
++
+   const auto [NeedsInvalidate, UntrapProt] = [&](uint64_t Address) -> std::pair<bool, ULONG> {
+     std::shared_lock Lock(IntervalsLock);
+     if (!RWXIntervals.Query(Address).Enclosed) {
+@@ -236,6 +292,13 @@ bool InvalidationTracker::HandleRWXAccessViolation(FEXCore::Core::InternalThread
+     return {true, GetUntrapProt(Address)};
+   }(FaultAddress);
+ 
++  if (NeedsInvalidate && CTX.IsValidatedCode(FaultAddress)) {
++    // FEX does not write-protect this page, or no longer. So either another thread has just changed that, or the guest did it itself.
++    MEMORY_BASIC_INFORMATION Info;
++    return AccessType == EXCEPTION_WRITE_FAULT && VirtualQuery(reinterpret_cast<LPCVOID>(FaultAddress), &Info, sizeof(Info)) &&
++           Info.State == MEM_COMMIT && ProtIsWritable(Info.Protect) && !(Info.Protect & PAGE_GUARD);
++  }
++
+   if (NeedsInvalidate) {
+     // IntervalsLock cannot be held during invalidation
+     {
+@@ -251,6 +314,9 @@ bool InvalidationTracker::HandleRWXAccessViolation(FEXCore::Core::InternalThread
+       SIZE_T TmpSize = 1;
+       if (!NtProtectVirtualMemory(NtCurrentProcess(), &TmpAddress, &TmpSize, UntrapProt, &TmpProt)) {
+         ForgetTrapped(reinterpret_cast<uint64_t>(TmpAddress), TmpSize);
++        if (IsHotPage(FaultAddress & FEXCore::Utils::FEX_PAGE_MASK)) {
++          CTX.AddValidatedCode(FaultAddress & FEXCore::Utils::FEX_PAGE_MASK, FEXCore::Utils::FEX_PAGE_SIZE);
++        }
+       }
+       DetectVolatileRegion(FaultAddress);
+     }
+@@ -260,6 +326,19 @@ bool InvalidationTracker::HandleRWXAccessViolation(FEXCore::Core::InternalThread
+   return false;
+ }
+ 
++bool InvalidationTracker::IsHotPage(uint64_t Page) {
++  // NOTE: This assumes CodeInvalidationMutex is locked by the caller
++  if (!ValidatedCodeMode) {
++    return false;
++  }
++  const size_t Idx = (Page >> 12) & 1023;
++  if (HotPage[Idx] != Page) {
++    HotPage[Idx] = Page;
++    HotPageFaults[Idx] = 0;
++  }
++  return ++HotPageFaults[Idx] >= 16;
++}
++
+ void InvalidationTracker::DetectVolatileRegion(uint64_t FaultAddress) {
+   static const bool Enabled = [] {
+     const char* Value = getenv("FEX_EXP_VOLATILE");
+@@ -335,16 +414,32 @@ bool InvalidationTracker::BeginUntrackedWriteLocked(uint64_t Address, uint64_t S
+   return ProtectRWXIntervalsInternal(Address, Size, true);
+ }
+ 
+-static FEXCore::IntervalList<uint64_t>::Interval PageInterval(uint64_t Address, uint64_t Size) {
+-  return {Address & FEXCore::Utils::FEX_PAGE_MASK, (Address + Size + FEXCore::Utils::FEX_PAGE_SIZE - 1) & FEXCore::Utils::FEX_PAGE_MASK};
++bool InvalidationTracker::NeedsInvalidation(uint64_t Address, uint64_t Size) {
++  if (!Address || Address + Size < Address) {
++    return true;
++  }
++  const auto Pages = PageInterval(Address, Size);
++  {
++    std::shared_lock Lock(IntervalsLock);
++    if (!XIntervals.Intersect(Pages)) {
++      return false;
++    }
++  }
++  return !CTX.IsValidatedCode(Pages.Offset, Pages.End - Pages.Offset);
+ }
+ 
+ bool InvalidationTracker::NeedsGuestWrite(uint64_t Address, uint64_t Size) {
+   if (!Address || !Size || Address + Size < Address) {
+     return false;
+   }
+-  std::shared_lock Lock(IntervalsLock);
+-  return !SMCDetectionDisabled && RWXIntervals.Intersect(PageInterval(Address, Size));
++  const auto Pages = PageInterval(Address, Size);
++  {
++    std::shared_lock Lock(IntervalsLock);
++    if (SMCDetectionDisabled || !RWXIntervals.Intersect(Pages)) {
++      return false;
++    }
++  }
++  return !CTX.IsValidatedCode(Pages.Offset, Pages.End - Pages.Offset);
+ }
+ 
+ bool InvalidationTracker::BeginGuestWrite(uint64_t Address, uint64_t Size) {
+@@ -605,7 +700,7 @@ bool InvalidationTracker::ProtectRWXIntervalsInternal(uint64_t Address, uint64_t
+         // Trap page by page: the old protection NtProtectVirtualMemory reports is that of the first page only, and a
+         // page is only recorded as trapped if the guest really had it writable (it may have set it read-only since).
+         for (uint64_t Page = Address & FEXCore::Utils::FEX_PAGE_MASK; Page < RangeEnd; Page += FEXCore::Utils::FEX_PAGE_SIZE) {
+-          if (CTX.IsVolatileCode(Page) ||
++          if (CTX.IsVolatileCode(Page) || CTX.IsValidatedCode(Page) ||
+               std::any_of(GuestWrites.begin(), GuestWrites.end(), [&](const auto& Write) { return Page >= Write.Offset && Page < Write.End; })) {
+             continue;
+           }
+diff --git a/Source/Windows/Common/InvalidationTracker.h b/Source/Windows/Common/InvalidationTracker.h
+index 5aef092..1e47bbb 100644
+--- a/Source/Windows/Common/InvalidationTracker.h
++++ b/Source/Windows/Common/InvalidationTracker.h
+@@ -33,8 +33,11 @@ public:
+   };
+   InvalidateContainingSectionResult InvalidateContainingSection(uint64_t Address, bool Free);
+   void InvalidateAlignedInterval(uint64_t Address, uint64_t Size, bool Free);
++  // For memory that was written without a store of the guest. False when nothing was translated from there, or when the translations notice it themselves.
++  bool NeedsInvalidation(uint64_t Address, uint64_t Size);
+   void ReprotectRWXIntervals(uint64_t Address, uint64_t Size);
+-  bool HandleRWXAccessViolation(FEXCore::Core::InternalThreadState* Thread, uint64_t HostPC, uint64_t FaultAddress);
++  // AccessType is the first parameter of the exception: 0 for a read, 1 for a write, 8 for an execute fault.
++  bool HandleRWXAccessViolation(FEXCore::Core::InternalThreadState* Thread, uint64_t HostPC, uint64_t FaultAddress, uint64_t AccessType);
+ 
+   // Unprotects any RWX intervals in the input interval and invalidates code
+   // NOTE: CodeInvalidationMutex must be locked when calling this, and if true is returned, kept locked until the write ends.
+@@ -94,6 +97,17 @@ private:
+   void RecordTrapped(uint64_t Address, uint64_t Size, bool WriteCopy);
+   void ForgetTrapped(uint64_t Address, uint64_t Size);
+ 
++  // Code that checks itself instead of being write-protected (see Context::AddValidatedCode): the RWX sections of images, other parts of images for as
++  // long as the guest keeps them writable, and pages that trap again and again. Off by default, FEX_VALIDATEDCODE=1 turns it on. 2 takes all code of
++  // all images, to test it.
++  int ValidatedCodeMode {};
++  bool GuardPagesUsed {};                            // Protected by IntervalsLock
++  FEXCore::IntervalList<uint64_t> ValidatedSections; // Protected by IntervalsLock
++  void UpdateValidatedCode(FEXCore::IntervalList<uint64_t>::Interval Pages, bool Writable);
++  bool IsHotPage(uint64_t Page);
++  uint64_t HotPage[1024] {}; // Protected by CodeInvalidationMutex
++  uint32_t HotPageFaults[1024] {};
++
+   // Volatile code region detection (FEX_EXP_VOLATILE). NOTE: called with CodeInvalidationMutex held.
+   void DetectVolatileRegion(uint64_t FaultAddress);
+   uint64_t VolatileFaultPage[1024] {};
+diff --git a/Source/Windows/WOW64/Module.cpp b/Source/Windows/WOW64/Module.cpp
+index 37b7650..7c3b4f1 100644
+--- a/Source/Windows/WOW64/Module.cpp
++++ b/Source/Windows/WOW64/Module.cpp
+@@ -850,7 +850,7 @@ bool BTCpuResetToConsistentStateImpl(EXCEPTION_POINTERS* Ptrs) {
+     if (Thread) {
+       std::scoped_lock Lock(ThreadCreationMutex);
+       FEXCORE_PROFILE_INSTANT_INCREMENT(Thread, AccumulatedSMCCount, 1);
+-      if (InvalidationTracker->HandleRWXAccessViolation(Thread, Context->Pc, FaultAddress)) {
++      if (InvalidationTracker->HandleRWXAccessViolation(Thread, Context->Pc, FaultAddress, Exception->ExceptionInformation[0])) {
+         if (CTX->IsAddressInCodeBuffer(Thread, Context->Pc) && !CTX->IsCurrentBlockSingleInst(Thread) &&
+             CTX->IsAddressInCurrentBlock(Thread, FaultAddress & FEXCore::Utils::FEX_PAGE_MASK, FEXCore::Utils::FEX_PAGE_SIZE)) {
+           Context::ReconstructThreadState(Context);

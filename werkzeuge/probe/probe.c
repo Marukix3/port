@@ -213,6 +213,13 @@ static void reparieren(void) {
     for (int i = 0; i < 64; i++) { unsigned char *c = luecken + i * 4096; *(volatile int *)(c + 1) = i * 3; selbst += ((int (*)(void))c)() == i * 3; }
     SAG("reparieren vorher %d falsch %d selbst %d in %lu ms\n", vorher, falsch, selbst, GetTickCount() - t);
     CloseHandle(lesen); CloseHandle(schreiben);
+    /* Daten auf derselben Seite wie Code: Windows legt dort etwas ab, und das Programm schreibt dauernd daneben */
+    HMODULE nt = GetModuleHandleA("ntdll");
+    LONG (WINAPI *uhr)(void *) = (void *)GetProcAddress(nt, "NtQuerySystemTime"), (WINAPI *prozess)(HANDLE, int, void *, ULONG, void *) = (void *)GetProcAddress(nt, "NtQueryInformationProcess");
+    long a = uhr(luecken + 2048), b = prozess((HANDLE)-1, 0, luecken + 2048, 48, NULL);
+    t = GetTickCount();
+    for (int i = 0; i < 200000; i++) { *(volatile int *)(luecken + 2048) = i; selbst += ((int (*)(void))luecken)(); }
+    SAG("neben Code: Uhrzeit %08lx Prozess %08lx, 200000 mal geschrieben in %lu ms\n", a, b, GetTickCount() - t);
 }
 
 /* ---- Nachgebaute Unreal-Daten im Speicher, damit die Prüfung auch das Auslesen für den Bericht abdeckt. Aufbau wie bei Unreal 4.18. */

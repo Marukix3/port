@@ -15,11 +15,11 @@ const ART = {
 };
 const art = (k, x) => { const [, , o, u, b] = ART[k]; return { ...o, breit: x.proj ? u[0] : b, scale: x.proj ? u[1] : 100 } };
 
-let st = { games: [{ ...CV, runs: [] }], sel: 'codevein' }, S = { phase: 'leer' }, acc = {}, role = location.hash.slice(1) || 'allein';
+let st = { games: [{ ...CV, runs: [] }], sel: 'codevein', v: 5 }, S = { phase: 'leer' }, acc = {}, role = location.hash.slice(1) || 'allein';
 // apps: andere Apps mit Spielen, liste: gefundene Spiele, fund: das gewählte Spiel, cp: Kopie läuft
 let schreibt = false, view = 'start', sure = '', mehr = false, apps = [], liste = [], fund = null, cp = null, fremdes = '', absturz = null, takte = 0, mess = null, opad = 0, last = '', qrAlt = '', bild = {};
 const g = () => st.games.find(x => x.id === st.sel) || st.games[0];
-function laden() { const o = J(N.load()); if (o && Array.isArray(o.games) && o.games.length) { st = o; for (const x of st.games) { for (const [k, v] of Object.entries(NEU(''))) if (!(k in x)) x[k] = v; if (x.gid === CV.gid && x.breit === 1280 && x.hoch === 3 && x.scale === 100) Object.assign(x, VEIN) } } }   // bis 1.4 bekam Code Vein aus der Steam-Liste die Werte für andere Spiele
+function laden() { const o = J(N.load()); if (o && Array.isArray(o.games) && o.games.length) { st = o; for (const x of st.games) { for (const [k, v] of Object.entries(NEU(''))) if (!(k in x)) x[k] = v; if (!st.v && x.gid === CV.gid && x.breit === 1280 && x.hoch === 3 && x.scale === 100) Object.assign(x, VEIN) } st.v = 5 } }   // bis 1.4 bekam Code Vein aus der Steam-Liste die Werte für andere Spiele
 function save(redraw = true) { N.save(P(st)); N.sync(me); if (redraw) draw() }
 function sync(who) { if (who === me) return; laden(); draw() }
 let tt; function toast(s) { const t = $(role === 'oben' ? 'otoast' : 'toast'); t.textContent = s; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, Math.max(4500, s.length * 75)) }

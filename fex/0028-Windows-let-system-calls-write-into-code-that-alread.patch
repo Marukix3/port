@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 2 Jan 2027 11:28:02 +0000
-Subject: [PATCH] Windows: let system calls write into code that already ran
+Subject: [PATCH 28/29] Windows: let system calls write into code that already
+ ran
 
 Pages with translated code are write-protected to notice self-modifying
 code. A store from the guest takes the fault, drops the translations and

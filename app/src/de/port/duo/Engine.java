@@ -228,9 +228,14 @@ final class Engine {
         } });
     }
 
-    /** Startet den Steam-Dienst der Laufzeit, falls er nicht läuft. Sonst käme er erst mit ihrer eigenen Oberfläche. */
-    static void steam() {
-        if (SteamService.Companion.getInstance$app_legacyRelease() == null) app.startForegroundService(new Intent(app, SteamService.class));
+    /**
+     * Startet den Steam-Dienst der Laufzeit, falls er nicht läuft. Sonst käme er erst mit ihrer eigenen Oberfläche, und die beendet ihn auch wieder, also
+     * nach jedem Spiel. Sein Objekt bleibt dann stehen, daran allein sieht man es nicht. Endet er gerade erst, hilft nur, es gleich noch einmal zu versuchen.
+     */
+    static boolean steam() {
+        boolean runs = SteamService.Companion.getInstance$app_legacyRelease() != null && SteamService.Companion.isRunning();
+        if (!runs) app.startForegroundService(new Intent(app, SteamService.class));
+        return runs;
     }
 
     /**
@@ -269,8 +274,8 @@ final class Engine {
      * läuft. Der startet sonst erst mit ihrer eigenen Oberfläche. Gleich nach dem Anmelden lädt Steam die Spieleliste noch, das kann dauern.
      */
     private static boolean owned(String path, int seconds) {
-        steam();
         for (int i = 0; i < seconds * 4 && Start.waiting(); i++) {
+            steam();
             if (i == 8) Start.say("Steam lädt deine Spieleliste.");
             List<SteamApp> l = SteamService.Companion.findSteamAppWithInstallDir(new File(path).getName());
             if (l != null && l.size() == 1 && SteamService.Companion.isAppLicensed(l.get(0).getPackageId())) return true;
@@ -285,10 +290,10 @@ final class Engine {
      * herunter, und ohne die Vorgaben für dieses Gerät legt sie das Spiel mit dem falschen Windows-Teil an.
      */
     private static void base() throws Say {
-        steam();
+        boolean runs = steam();
         if (!measured) { ContainerUtils.INSTANCE.setContainerDefaults(app); measured = true; }
-        for (int i = 0; i < 80 && SteamService.Companion.getInstance$app_legacyRelease() == null; i++) SystemClock.sleep(250);
-        if (SteamService.Companion.getInstance$app_legacyRelease() == null) throw new Say("Der Windows-Teil ist noch nicht bereit. Tippe noch einmal auf „Starten“.");
+        for (int i = 0; i < 80 && !runs; i++) { SystemClock.sleep(250); runs = steam(); }
+        if (!runs) throw new Say("Der Windows-Teil ist noch nicht bereit. Tippe noch einmal auf „Starten“.");
     }
 
     private static String prepare(JSONObject g) throws Exception {
@@ -335,7 +340,11 @@ final class Engine {
         c.setExternalDisplaySwap(false);
         EnvVars e = new EnvVars(c.getEnvVars());                    // Meldungen der Grafikübersetzung, nur beim Start, für den Bericht
         if (e.get("DXVK_LOG_LEVEL").isEmpty()) { e.put("DXVK_LOG_LEVEL", "info"); e.put("DXVK_LOG_PATH", "none"); }
-        if (vein(g)) e.put("FEX_HIDEHYBRID", "1");
+        if (vein(g)) {
+            e.put("FEX_HIDEHYBRID", "1");
+            e.put("FEX_VALIDATEDCODE", "1");                        // Sein Kopierschutz mischt Code und Daten. Dort prüft sich der Code selbst, siehe fex/README.md
+            e.put("FEX_STRICTINPROCESSSPLITLOCKS", "1");            // Sperren, die krumm im Speicher liegen, gehen sonst manchmal verloren
+        }
         e.put("FEX_PORTSTATS", Start.worked() ? "0" : "1");         // bis das Spiel einmal lief, misst die Übersetzung mit, womit es beschäftigt ist
         int video = video(g);
         String dxvk = e.get("DXVK_CONFIG").replaceAll("\\s*dxgi\\.max(Device|Shared)Memory\\s*=\\s*\\d+\\s*(;|$)", "").replaceAll(";\\s*$", "");

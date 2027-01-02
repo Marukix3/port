@@ -94,7 +94,7 @@ final class Login {
         if (asking) return;
         if (rest > 0) { rest--; return; }
         if (!SteamService.Companion.isConnected()) {
-            if (offline % 10 == 0) Engine.steam();
+            Engine.steam();
             if (++offline > 30) { bad = AWAY; text = ""; }
             return;
         }
@@ -161,8 +161,7 @@ final class Login {
 
     /** Meldet das Konto ab, zum Beispiel um ein anderes zu nehmen. Die Laufzeit braucht dafür ihren laufenden Dienst. Nicht auf dem Hauptfaden. */
     static void out() {
-        Engine.steam();
-        for (int i = 0; i < 60 && !SteamService.Companion.isConnected(); i++) SystemClock.sleep(250);
+        for (int i = 0; i < 60 && !SteamService.Companion.isConnected(); i++) { Engine.steam(); SystemClock.sleep(250); }
         if (SteamService.Companion.isConnected()) SteamService.Companion.logOut();
         else PrefManager.INSTANCE.clearSteamSessionPreferences();
         for (int i = 0; i < 40 && Engine.account(); i++) SystemClock.sleep(250);

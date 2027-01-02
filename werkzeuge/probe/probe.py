@@ -573,8 +573,8 @@ def ablauf():
     pruefe('Die App sieht zwei Bildschirme', unten.js('S.zwei') is True, unten.js('JSON.stringify(S)'))
 
     einrichten(oben, unten)
-    steam_zuordnung(oben, unten)
     if os.environ.get('KURZ') == 'true':                            # nur das Einrichten prüfen
+        steam_zuordnung(oben, unten)
         return
     # Ab hier wie auf einem frischen Gerät: Die Oberfläche der Laufzeit war noch nie offen, und der erste Download misslingt auch noch
     unten.js('g().drm=0;save()')                                 # das Prüfprogramm braucht kein Steam
@@ -600,6 +600,7 @@ def ablauf():
     l = root('ls -la /data/media/0/Documents/Port-Spielstände/CodeVein')
     pruefe('Spielstand lässt sich sichern', '.zip' in l, l)
     anmeldung(oben, unten)
+    steam_zuordnung(oben, unten)
     # Jetzt wie ein anderes Spiel, das seine Anzeigen im hohen Bild in die Ecken rückt
     ordner = f'd=$(dirname "$(find /data/data/{APP} -name protokoll.txt 2>/dev/null | head -1)")'
     root(ordner + '; touch "$d/aussen.txt"; chmod 666 "$d/aussen.txt"')
@@ -848,8 +849,10 @@ def start(oben, unten, name, bis):
         pruefe('Grafikwerte landen dort, wo Unreal-Spiele sie lesen', 'ini| r.VolumetricFog=0' in b and 'ini| r.ScreenPercentage=70' in b and 'ini| r.Streaming.PoolSize=2048' in b)
         pruefe('Der Download hat beim zweiten Anlauf geklappt', not gesperrt, gemerkt('startversuche')[-700:])
         pruefe('Das Spiel darf seinen eigenen, schon gelaufenen Code reparieren', 'reparieren vorher 64 falsch 0 selbst 64' in b, re.findall(r'reparieren.*|lesen in Code.*', b))
-        k = root(f'cat /data/data/{APP}/files/imagefs/home/xuser-CUSTOM*/.container | grep -oE "fexcore(Version|Preset)[^,}}]*"; ls /data/data/{APP}/files/contents/FEXCore')
-        pruefe('Dafür läuft die mitgelieferte Übersetzung', 'fexcoreVersion":"2611-port-' in k and 'INTERMEDIATE' in k, k)
+        m = re.search(r'neben Code: Uhrzeit 0{8} Prozess 0{8}, 200000 mal geschrieben in (\d+) ms', b)
+        pruefe('Neben seinem Code darf es schreiben, schnell und auch über Windows', m and int(m[1]) < 2000, re.findall(r'neben Code.*', b))
+        k = root(f'cat /data/data/{APP}/files/imagefs/home/xuser-CUSTOM*/.container | grep -oE "fexcore(Version|Preset)[^,}}]*|FEX_VALIDATEDCODE=1"; ls /data/data/{APP}/files/contents/FEXCore')
+        pruefe('Dafür läuft die mitgelieferte Übersetzung', 'fexcoreVersion":"2611-port-' in k and 'INTERMEDIATE' in k and 'FEX_VALIDATEDCODE=1' in k, k)
         u = root('for p in $(pidof -x CodeVein.exe 2>/dev/null) $(grep -l "CodeVein.exe" /proc/[0-9]*/cmdline 2>/dev/null | cut -d/ -f3); do tr "\\0" "\\n" < /proc/$p/environ 2>/dev/null | grep DXVK_CONFIG; done | sort -u')
         pruefe('Das Spiel bekommt eine Grenze für den Grafikspeicher', 'dxgi.maxDeviceMemory = 4096' in u, u[:300])
         pruefe('Das Spiel zeichnet über Vulkan wie Direct3D-Spiele mit DXVK', 'ausgabe vulkan 0' in b and 'ausgabe gdi' not in letzter(), re.findall(r'bild holen.*|present.*|kette.*|swapchain.*', letzter())[:8])

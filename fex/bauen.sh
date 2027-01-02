@@ -15,7 +15,7 @@ if [ ! -d src ]; then
   cd src
   git config user.name port; git config user.email port@localhost
   ../gn/gamenative/apply.sh ../gn/gamenative
-  git am -q "$hier"/0028-*.patch
+  git am -q "$hier"/00*.patch
   for s in External/vixl Source/Common/cpp-optparse External/fmt External/xxhash External/range-v3 External/unordered_dense External/rpmalloc External/Vulkan-Headers External/drm-headers; do
     git submodule update -q --init --depth 1 -- "$s"
   done

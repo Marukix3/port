@@ -113,13 +113,15 @@ final class Trace {
         for (Map.Entry<Integer, long[]> e : sum.entrySet()) if (e.getValue()[0] + e.getValue()[1] > s) o.append("Prozess ").append(all.get(e.getKey())).append(line(e.getValue(), s)).append('\n');
         Collections.sort(b, new Comparator<Task>() { @Override public int compare(Task x, Task y) { return Long.compare(y.d[0] + y.d[1], x.d[0] + x.d[1]); } });
         Map<Long, String> modules = new HashMap<>();
-        int shown = 0;
+        int shown = 0, own = 0;
         for (Task x : b) {
-            if (x.d[0] + x.d[1] <= s || shown++ >= 14) break;       // unter einem Prozent lohnt nicht
+            int slot = x.pid == game ? slot(after, x) : -1;
+            // Unter einem Prozent lohnt nicht. Steht aber das ganze Spiel, dann zählt, wo seine Threads warten
+            if (x.d[0] + x.d[1] > s && shown < 14) shown++; else if (slot < 0 || own >= 5) continue;
+            if (slot >= 0) own++;
             o.append("Thread ").append(all.get(x.pid)).append(' ').append(x.name).append(' ').append(x.state).append(line(x.d, s)).append('\n');
             if (x.pid != game) continue;
             if (calls.containsKey(x.tid)) o.append("  im Kern ").append(top(calls.get(x.tid), 5)).append('\n');
-            int slot = slot(after, x);
             if (slot < 0) continue;
             long f = before.getLong(8);
             if (f > 0 && before.getInt(slot + 8) == after.getInt(slot + 8)) o.append(String.format(Locale.ROOT, "  Übersetzen %.1f %%, Ausnahmen %.1f %%, neue Stücke %.0f/s, Nachschlagen %.0f/s, Code geändert %.0f/s, krumme Zugriffe %.0f/s\n",
@@ -132,8 +134,8 @@ final class Trace {
             for (int i = 0; i < l.size() && i < 10; i++) o.append("    ").append(l.get(i).getValue()).append("x ").append(spot(mem, l.get(i).getKey(), sizes.get(l.get(i).getKey()), modules)).append('\n');
         }
         if (after != null) {
-            o.append(String.format(Locale.ROOT, "Übersetzung seit dem Start, in Klammern je Sekunde: Code geändert %s, in Code gelesen %s, misslungen %s, offen %s, in Code kopiert %s, Ausnahmen %s\n",
-                both(before, after, 16, s), both(before, after, 24, s), both(before, after, 32, s), both(before, after, 40, s), both(before, after, 48, s), both(before, after, 56, s)));
+            o.append(String.format(Locale.ROOT, "Übersetzung seit dem Start, in Klammern je Sekunde: Code geändert %s, in Code gelesen %s, misslungen %s, offen %s, in Code kopiert %s, Ausnahmen %s, geprüfter Code geändert %s\n",
+                both(before, after, 16, s), both(before, after, 24, s), both(before, after, 32, s), both(before, after, 40, s), both(before, after, 48, s), both(before, after, 56, s), both(before, after, 64, s)));
             o.append("Systemaufrufe ").append(counts(mem, before, after, 0x1000, s)).append('\n');
             o.append("davon selbst ausgelöst ").append(counts(mem, before, after, 0x2000, s)).append('\n');
         } else if (mem != null) o.append("Die mitgelieferte Übersetzung läuft nicht.\n");
