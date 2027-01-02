@@ -1,0 +1,184 @@
+/* Misst im Windows-Teil der App, wie richtig und wie schnell die Dinge gehen, die geschützte Spiele beim Start sehr oft tun. */
+#include <windows.h>
+#include <winternl.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <intrin.h>
+
+struct auftrag { uint64_t num, schief, arg[14], ret, stapel[6], rcx, r11, rspdiff; };
+extern uint64_t direkt(struct auftrag *), schnell(struct auftrag *);
+extern unsigned char platzhalter[], luecke[], daneben[], daten[], gross[];
+static FILE *aus;
+#define SAG(...) (fprintf(aus, __VA_ARGS__), fflush(aus))
+static double takt;
+static double jetzt(void) { LARGE_INTEGER t; QueryPerformanceCounter(&t); return t.QuadPart / takt; }
+
+static uint32_t nummer(const char *n) {
+    unsigned char *p = (void *)GetProcAddress(GetModuleHandleA("ntdll"), n);
+    if (!p || p[0] != 0x4c || p[1] != 0x8b || p[2] != 0xd1 || p[3] != 0xb8) { SAG("nummer %s unbekannt: %02x %02x %02x %02x\n", n, p ? p[0] : 0, p ? p[1] : 0, p ? p[2] : 0, p ? p[3] : 0); return ~0u; }
+    return *(uint32_t *)(p + 4);
+}
+/* Jede Messung läuft etwa so lange und meldet Nanosekunden je Vorgang */
+#define MESSE(name, sek, was) do { double t0 = jetzt(), t; uint64_t n = 0, stufe = 1; do { for (uint64_t k = 0; k < stufe; k++) { was; } n += stufe; if (stufe < 1000000) stufe *= 2; t = jetzt() - t0; } while (t < (sek)); \
+    SAG("zeit %-34s %12.1f ns  (%llu mal)\n", name, t * 1e9 / n, (unsigned long long)n); } while (0)
+
+static LONG WINAPI fang(EXCEPTION_POINTERS *e) {
+    if (e->ExceptionRecord->ExceptionCode == EXCEPTION_BREAKPOINT) { e->ContextRecord->Rip++; return EXCEPTION_CONTINUE_EXECUTION; }
+    if (e->ExceptionRecord->ExceptionCode == EXCEPTION_ILLEGAL_INSTRUCTION) { e->ContextRecord->Rip += 2; return EXCEPTION_CONTINUE_EXECUTION; }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+static DWORD WINAPI faul(void *p) { volatile int x = ((int (*)(void))daneben)(); (void)x; WaitForSingleObject(p, INFINITE); return 0; }
+
+typedef NTSTATUS (NTAPI *pipe_t)(HANDLE *, ULONG, OBJECT_ATTRIBUTES *, IO_STATUS_BLOCK *, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, ULONG, LARGE_INTEGER *);
+static HANDLE lesen, schreiben;
+
+static int rohr(uint64_t schief, int i) {
+    wchar_t name[64]; UNICODE_STRING u; OBJECT_ATTRIBUTES oa; IO_STATUS_BLOCK io = {0}; LARGE_INTEGER frist; frist.QuadPart = -500000;
+    swprintf(name, 64, L"\\??\\pipe\\mess%d_%d", (int)GetCurrentProcessId(), i);
+    RtlInitUnicodeString(&u, name); InitializeObjectAttributes(&oa, &u, OBJ_CASE_INSENSITIVE, 0, 0);
+    struct auftrag a = {nummer("NtCreateNamedPipeFile"), schief, {(uint64_t)&lesen, GENERIC_READ | GENERIC_WRITE | SYNCHRONIZE, (uint64_t)&oa, (uint64_t)&io, FILE_SHARE_READ | FILE_SHARE_WRITE, 2 /* FILE_CREATE */, 0x20, 0, 0, 0, 1, 65536, 65536, (uint64_t)&frist}};
+    lesen = schreiben = 0;
+    direkt(&a);
+    SAG("richtig rohr anlegen    schief %llu  status %08x  griff %p\n", (unsigned long long)schief, (unsigned)a.ret, lesen);
+    struct auftrag b = {nummer("NtOpenFile"), schief, {(uint64_t)&schreiben, GENERIC_READ | GENERIC_WRITE | SYNCHRONIZE, (uint64_t)&oa, (uint64_t)&io, FILE_SHARE_READ | FILE_SHARE_WRITE, 0x20}};
+    direkt(&b);
+    SAG("richtig rohr oeffnen    schief %llu  status %08x  griff %p\n", (unsigned long long)schief, (unsigned)b.ret, schreiben);
+    return lesen && schreiben && !a.ret && !b.ret;
+}
+
+static void richtig(void) {
+    for (uint64_t schief = 0; schief <= 8; schief += 8) {
+        MEMORY_BASIC_INFORMATION m = {0}; SIZE_T laenge = 0;
+        struct auftrag a = {nummer("NtQueryVirtualMemory"), schief, {(uint64_t)-1, (uint64_t)platzhalter, 0, (uint64_t)&m, sizeof m, (uint64_t)&laenge}};
+        direkt(&a);
+        int heil = a.stapel[0] == 0x1111111111111111 && a.stapel[1] == 0x2222222222222222 && a.stapel[2] == 0x3333333333333333 && a.stapel[3] == 0x4444444444444444 && a.stapel[4] == 0x5555555555555555;
+        SAG("richtig systemaufruf    schief %llu  status %08x  laenge %llu  schutz %lx  stapel %s  rsp %lld  rcx %llx r11 %llx\n", (unsigned long long)schief, (unsigned)a.ret, (unsigned long long)laenge, m.Protect, heil ? "heil" : "VERAENDERT", (long long)a.rspdiff, (unsigned long long)a.rcx, (unsigned long long)a.r11);
+        if (!heil) SAG("        stapel %llx %llx %llx %llx %llx\n", (unsigned long long)a.stapel[0], (unsigned long long)a.stapel[1], (unsigned long long)a.stapel[2], (unsigned long long)a.stapel[3], (unsigned long long)a.stapel[4]);
+    }
+    for (uint64_t schief = 0; schief <= 8; schief += 8) {
+        if (!rohr(schief, (int)schief)) continue;
+        uint32_t wert = 0x12340000 + (uint32_t)schief, da = 0; IO_STATUS_BLOCK io = {0};
+        struct auftrag w = {nummer("NtWriteFile"), schief, {(uint64_t)schreiben, 0, 0, 0, (uint64_t)&io, (uint64_t)&wert, 4, 0, 0}};
+        direkt(&w);
+        struct auftrag r = {nummer("NtReadFile"), schief, {(uint64_t)lesen, 0, 0, 0, (uint64_t)&io, (uint64_t)&da, 4, 0, 0}};
+        if (!w.ret) direkt(&r); else r.ret = ~0ull;
+        SAG("richtig vier bytes      schief %llu  schreiben %08x  lesen %08x  wert %x\n", (unsigned long long)schief, (unsigned)w.ret, (unsigned)r.ret, da);
+        /* Jetzt wie ein geschütztes Spiel: Die vier Bytes landen mitten im eigenen Code, der vorher schon einmal lief */
+        int vorher = ((int (*)(void))platzhalter)();
+        wert = 0x77000000 + (uint32_t)schief;
+        direkt(&w);
+        r.arg[5] = (uint64_t)luecke;
+        if (!w.ret) direkt(&r);
+        int nachher = ((int (*)(void))platzhalter)();
+        SAG("richtig code reparieren schief %llu  lesen %08x  vorher %x  nachher %x  %s\n", (unsigned long long)schief, (unsigned)r.ret, vorher, nachher, nachher == (int)wert ? "gut" : "FALSCH");
+        CloseHandle(lesen); CloseHandle(schreiben);
+    }
+}
+
+/* Viele kleine, einmal benutzte Codestücke: So teuer ist das Übersetzen selbst */
+static uint32_t zufall = 12345;
+static uint32_t z(void) { zufall ^= zufall << 13; zufall ^= zufall >> 17; zufall ^= zufall << 5; return zufall; }
+static unsigned char *stueck(unsigned char *p, int gesprungen) {
+    int n = 6 + z() % 12;
+    for (int i = 0; i < n; i++) {
+        switch (z() % 7) {
+        case 0: *p++ = 0x05; *(uint32_t *)p = z(); p += 4; break;                              /* add eax, imm */
+        case 1: *p++ = 0x35; *(uint32_t *)p = z(); p += 4; break;                              /* xor eax, imm */
+        case 2: *p++ = 0x8b; *p++ = 0x51; *p++ = (z() % 16) * 4; break;                        /* mov edx, [rcx+x] */
+        case 3: *p++ = 0x01; *p++ = 0xd0; break;                                               /* add eax, edx */
+        case 4: *p++ = 0xc1; *p++ = 0xc0; *p++ = z() % 31 + 1; break;                          /* rol eax, x */
+        case 5: *p++ = 0x89; *p++ = 0x41; *p++ = (z() % 16) * 4; break;                        /* mov [rcx+x], eax */
+        case 6: *p++ = 0x0f; *p++ = 0xaf; *p++ = 0xc2; break;                                  /* imul eax, edx */
+        }
+        if (gesprungen && z() % 3 == 0) {                                                      /* verschleiert: Sprung über Müll */
+            int m = 1 + z() % 12; *p++ = 0xeb; *p++ = m; for (int k = 0; k < m; k++) *p++ = z();
+        }
+        if (gesprungen && z() % 5 == 0) { int m = 1 + z() % 8; *p++ = 0x85; *p++ = 0xd2; *p++ = 0x74; *p++ = m; for (int k = 0; k < m; k++) *p++ = 0x90; }   /* test edx,edx ; jz */
+    }
+    *p++ = 0xc3;
+    return p;
+}
+static void uebersetzen(const char *name, int gesprungen, int schutz) {
+    int feld[16] = {0}; enum { N = 40000 }; static unsigned char *ort[N + 1];
+    unsigned char *m = VirtualAlloc(0, 24 << 20, MEM_COMMIT | MEM_RESERVE, schutz), *p = m;
+    for (int i = 0; i < N; i++) { ort[i] = p; p = stueck(p, gesprungen); }
+    double t0 = jetzt(); int s = 0;
+    for (int i = 0; i < N; i++) s += ((int (*)(int *))ort[i])(feld);
+    double t1 = jetzt();
+    for (int i = 0; i < N; i++) s += ((int (*)(int *))ort[i])(feld);
+    double t2 = jetzt();
+    SAG("zeit %-34s %12.1f ns  je Stück, beim zweiten Mal %.1f ns, %.1f MB Code, %.2f s (%x)\n", name, (t1 - t0) * 1e9 / N, (t2 - t1) * 1e9 / N, (p - m) / 1e6, t1 - t0, s);
+    VirtualFree(m, 0, MEM_RELEASE);
+}
+
+int main(int argc, char **argv) {
+    char ort[MAX_PATH]; GetModuleFileNameA(0, ort, MAX_PATH); strcpy(strrchr(ort, '\\') + 1, "messen.txt");
+    aus = fopen(ort, "a");
+    LARGE_INTEGER f; QueryPerformanceFrequency(&f); takt = (double)f.QuadPart;
+    SAG("lauf %s\n", argc > 1 ? argv[1] : "?");
+    AddVectoredExceptionHandler(1, fang);
+    HMODULE nt = GetModuleHandleA("ntdll");
+    richtig();
+    const char *nur = argc > 2 ? argv[2] : "";
+    if (!strcmp(nur, "richtig")) { SAG("ende\n"); return 0; }
+
+    /* Was der Prozessor von sich erzählt */
+    int c[4]; uint64_t s = 0; unsigned au;
+    MESSE("cpuid 0", .3, __cpuid(c, 0); s += c[0]);
+    MESSE("cpuid 1", .3, __cpuid(c, 1); s += c[0]);
+    MESSE("cpuid 80000002", .3, __cpuid(c, 0x80000002); s += c[0]);
+    MESSE("rdtsc", .3, s += __rdtsc());
+    MESSE("rdtscp", .3, s += __rdtscp(&au));
+
+    /* Systemaufrufe, selbst ausgelöst und über ntdll */
+    NTSTATUS (NTAPI *nqvm)(HANDLE, void *, int, void *, SIZE_T, SIZE_T *) = (void *)GetProcAddress(nt, "NtQueryVirtualMemory");
+    MEMORY_BASIC_INFORMATION m; SIZE_T l;
+    for (uint64_t schief = 0; schief <= 8; schief += 8) {
+        struct auftrag a = {nummer("NtQueryVirtualMemory"), schief, {(uint64_t)-1, (uint64_t)platzhalter, 0, (uint64_t)&m, sizeof m, (uint64_t)&l}};
+        MESSE(schief ? "systemaufruf direkt, schief 8" : "systemaufruf direkt, schief 0", .5, s += schnell(&a));
+    }
+    MESSE("systemaufruf ueber ntdll", .5, s += nqvm((HANDLE)-1, platzhalter, 0, &m, sizeof m, &l));
+
+    /* Vier Bytes durch ein Rohr, wie beim Reparieren des Codes */
+    if (rohr(8, 100)) {
+        uint32_t wert = 1, da = 0; IO_STATUS_BLOCK io;
+        NTSTATUS (NTAPI *nw)(HANDLE, HANDLE, void *, void *, IO_STATUS_BLOCK *, void *, ULONG, void *, void *) = (void *)GetProcAddress(nt, "NtWriteFile"), (NTAPI *nr)(HANDLE, HANDLE, void *, void *, IO_STATUS_BLOCK *, void *, ULONG, void *, void *) = (void *)GetProcAddress(nt, "NtReadFile");
+        MESSE("rohr 4 Bytes ueber ntdll", 1.5, nw(schreiben, 0, 0, 0, &io, &wert, 4, 0, 0); nr(lesen, 0, 0, 0, &io, &da, 4, 0, 0));
+        struct auftrag w = {nummer("NtWriteFile"), 8, {(uint64_t)schreiben, 0, 0, 0, (uint64_t)&io, (uint64_t)&wert, 4, 0, 0}}, r = {nummer("NtReadFile"), 8, {(uint64_t)lesen, 0, 0, 0, (uint64_t)&io, (uint64_t)&da, 4, 0, 0}};
+        MESSE("rohr 4 Bytes direkt", 1.5, schnell(&w); schnell(&r));
+        r.arg[5] = (uint64_t)(gross + 4096);
+        MESSE("rohr 4 Bytes direkt in Codeseite", 1.5, schnell(&w); schnell(&r));
+        /* wirklich verteilt: jede Lücke liegt auf einer anderen Seite, und der Code dort lief schon */
+        for (int i = 0; i < 512; i++) { gross[i * 4096] = 0xb8; *(uint32_t *)(gross + i * 4096 + 1) = i; gross[i * 4096 + 5] = 0xc3; }
+        for (int i = 0; i < 512; i++) s += ((int (*)(void))(gross + i * 4096))();
+        int k = 0;
+        MESSE("rohr in laufenden Code + aufrufen", 2, schnell(&w); r.arg[5] = (uint64_t)(gross + (k & 511) * 4096 + 1); schnell(&r); s += ((int (*)(void))(gross + (k & 511) * 4096))(); k++);
+        CloseHandle(lesen); CloseHandle(schreiben);
+    }
+
+    /* Code, der sich selbst ändert, und Daten, die neben Code liegen */
+    int (*pf)(void) = (void *)platzhalter, (*df)(void) = (void *)daneben;
+    MESSE("code aendern + aufrufen", 1, *(volatile uint32_t *)luecke = (uint32_t)k; s += pf());
+    MESSE("daten neben code + aufrufen", 1, *(volatile uint32_t *)daten = (uint32_t)k; s += df());
+    HANDLE halt = CreateEventA(0, 1, 0, 0);
+    for (int i = 0; i < 30; i++) CreateThread(0, 65536, faul, halt, 0, 0);
+    Sleep(300);
+    MESSE("daten neben code, 30 Threads", 1, *(volatile uint32_t *)daten = (uint32_t)k; s += df());
+    MESSE("code aendern, 30 Threads", 1, *(volatile uint32_t *)luecke = (uint32_t)k; s += pf());
+    SetEvent(halt);
+
+    DWORD alt; int an = 0;
+    MESSE("seitenschutz umstellen", .5, VirtualProtect(gross + 2048 * 1024, 4096, (an ^= 1) ? PAGE_EXECUTE_READ : PAGE_EXECUTE_READWRITE, &alt));
+    MESSE("ausnahme int3", .5, __debugbreak());
+    MESSE("ausnahme ud2", .5, __asm__ volatile("ud2"));
+    static _Alignas(4096) char platz[8192];
+    MESSE("lock add gerade", .3, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 64))));
+    MESSE("lock add ungerade", .3, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 61))));
+    MESSE("lock add ueber 16 Bytes", .3, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 4094))));
+    MESSE("lesen ungerade", .3, __asm__ volatile("movl %0, %%eax" : : "m"(*(int *)(platz + 61)) : "eax"));
+
+    uebersetzen("uebersetzen, gerade, RX", 0, PAGE_EXECUTE_READWRITE);
+    uebersetzen("uebersetzen, verschleiert, RWX", 1, PAGE_EXECUTE_READWRITE);
+    SAG("ende %llx\n", (unsigned long long)s);
+    return 0;
+}

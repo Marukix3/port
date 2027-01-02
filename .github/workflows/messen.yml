@@ -1,0 +1,36 @@
+# Nur in diesem Zweig: misst im Windows-Teil der App, was beim Start geschützter Spiele bremst.
+name: Messen
+on:
+  push:
+    branches: [messung]
+permissions:
+  contents: write
+concurrency:
+  group: messen
+  cancel-in-progress: true
+jobs:
+  messen:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq adb gcc-mingw-w64-x86-64 python3-websocket python3-evdev python3-pil libvulkan-dev > /tmp/apt.txt 2>&1 || { tail -30 /tmp/apt.txt; exit 1; }
+      - name: Android starten
+        run: ./werkzeuge/probe/android.sh
+      - name: Messen
+        run: |
+          mkdir -p out /tmp/vk && cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vk/
+          x86_64-w64-mingw32-gcc -O2 -I/tmp/vk -mwindows -static -o CodeVein.exe werkzeuge/probe/probe.c -ldxguid -luuid
+          x86_64-w64-mingw32-gcc -O2 -static -s -o messen.exe werkzeuge/messen/messen.c werkzeuge/messen/direkt.S -lntdll
+          curl -sfL -o Port.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/CodeVeinPort.apk"
+          python3 werkzeuge/messen/messen.py
+      - name: Ergebnis ablegen
+        if: always()
+        run: |
+          [ -d out ] || exit 0
+          git checkout -q --orphan ergebnis-messung; git read-tree --empty; mkdir -p mess; cp -r out/* mess/; git add -f mess
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git commit -q -m "Messung ${GITHUB_SHA:0:7}"; git push -q --force origin ergebnis-messung

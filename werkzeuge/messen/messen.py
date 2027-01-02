@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Startet das Prüfprogramm über die App und lässt daneben, in derselben Umgebung, das Messprogramm mit verschiedenen Einstellungen laufen."""
+import json, os, pathlib, re, shlex, subprocess, sys, time
+q = pathlib.Path('werkzeuge/probe/probe.py').read_text().split('\ntry:\n    ablauf()')[0]
+exec(compile(q, 'probe.py', 'exec'))
+
+D = f'/data/data/{APP}'
+SPIEL = f'/data/user/0/{APP}/CustomGames/CODE VEIN'
+
+
+def vorbereiten():
+    r = adb('install', 'Port.apk', t=600)
+    sag(r.stdout.decode().strip())
+    shell('settings put global overlay_display_devices 1240x1080/320; settings put secure immersive_mode_confirmations confirmed')
+    time.sleep(3)
+    ZWEI.extend(sorted(set(warte(lambda: [x for x in re.findall(r'mDisplayId=(\d+)', shell('dumpsys display')) if x != '0'], 20))))
+    shell(f'pm grant {APP} android.permission.POST_NOTIFICATIONS; pm grant {APP} android.permission.READ_EXTERNAL_STORAGE; pm grant {APP} android.permission.WRITE_EXTERNAL_STORAGE')
+    adb('push', 'CodeVein.exe', '/data/local/tmp/CodeVein.exe')
+    adb('push', 'messen.exe', '/data/local/tmp/messen.exe')
+    root(f'''d="{D}/CustomGames/CODE VEIN"; mkdir -p "$d/CodeVein/Content/Paks" "$d/CodeVein/Binaries/Win64"; cp /data/local/tmp/CodeVein.exe /data/local/tmp/messen.exe "$d/"; echo x > "$d/CodeVein/Content/Paks/a.pak"
+        u=$(stat -c %u {D}); chown -R $u:$u {D}/CustomGames; chmod -R u+rwX {D}/CustomGames''')
+    symbol()
+    oben, unten = Seite('oben', 0), Seite('unten', ZWEI[0])
+    warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 90)
+    unten.js(f"Object.assign(g(),{{t:'exe',path:{json.dumps(SPIEL)},exe:'CodeVein.exe',gid:678960,drm:0,proj:'CodeVein',breit:1280,hoch:0,scale:100}});save()")
+    time.sleep(1)
+    sag(unten.js('JSON.stringify(g())'))
+    unten.tipp('text=Starten')
+    t, alt = time.time(), None
+    while time.time() - t < 1200:
+        p = warte(lambda: unten.js('S.phase'), 5)
+        if p != alt:
+            sag('Phase', p, f'nach {time.time() - t:.0f} s')
+            alt = p
+        if p == 'spiel' and 'bilder' in protokoll():
+            return True
+        if p == 'leer' and time.time() - t > 30:
+            break
+        time.sleep(2)
+    foto('start')
+    sag(unten.text()[:400])
+    return False
+
+
+def umgebung():
+    """Übernimmt Nutzer, Umgebung und Aufruf vom laufenden Spiel."""
+    pid = root('for p in /proc/[0-9]*; do tr "\\0" " " < $p/cmdline 2>/dev/null | grep -q "CodeVein.exe" && echo ${p#/proc/}; done').split()
+    infos = []
+    for p in pid:
+        infos.append((p, root(f'readlink /proc/{p}/exe; readlink /proc/{p}/cwd; tr "\\0" "|" < /proc/{p}/cmdline; echo; stat -c %u /proc/{p}; grep -c . /proc/{p}/maps')))
+    for p, i in infos:
+        sag('Prozess', p, i.replace('\n', ' # '))
+    sag(root('ps -ef | grep -iE "wine|exe" | cut -c1-200 | head -40'))
+    p = max(infos, key=lambda x: int(x[1].splitlines()[-1]))[0]
+    karten = root(f'cat /proc/{p}/maps')
+    (AUS / 'maps.txt').write_text(karten)
+    fex = re.findall(r'(/\S*libarm64ecfex\.dll)', karten)
+    sag('FEX liegt in', sorted(set(fex)))
+    env = subprocess.run(['sudo', 'docker', 'exec', 'a13', 'cat', f'/proc/{p}/environ'], capture_output=True).stdout.decode(errors='replace').split('\0')
+    env = {e.split('=', 1)[0]: e.split('=', 1)[1] for e in env if '=' in e}
+    (AUS / 'umgebung.txt').write_text('\n'.join(f'{k}={v}' for k, v in sorted(env.items())))
+    exe = root(f'readlink /proc/{p}/exe')
+    return p, int(root(f'stat -c %u /proc/{p}')), env, exe, (fex or [None])[0]
+
+
+def lauf(name, env, uid, exe, mehr={}, args='', t=150):
+    e = dict(env, **mehr)
+    for weg in ('WINELOADERNOEXEC', 'WINEPRELOADRESERVE'):
+        e.pop(weg, None)
+    skript = '#!/system/bin/sh\n' + ''.join(f'export {k}={shlex.quote(v)}\n' for k, v in e.items() if re.fullmatch(r'\w+', k)) + f'cd {shlex.quote(SPIEL)}\nexec {shlex.quote(exe)} "A:\\\\messen.exe" {shlex.quote(name)} {args}\n'
+    pathlib.Path('lauf.sh').write_text(skript)
+    adb('push', 'lauf.sh', '/data/local/tmp/lauf.sh')
+    root('chmod 755 /data/local/tmp/lauf.sh')
+    t0 = time.time()
+    try:
+        r = subprocess.run(['sudo', 'docker', 'exec', '-u', f'{uid}:{uid}', 'a13', 'sh', '/data/local/tmp/lauf.sh'], capture_output=True, timeout=t)
+        aus = (r.stdout + r.stderr).decode(errors='replace')
+        code = r.returncode
+    except subprocess.TimeoutExpired as x:
+        aus, code = ((x.stdout or b'') + (x.stderr or b'')).decode(errors='replace'), 'Zeit um'
+        root('pkill -9 -f messen.exe')
+    sag(f'== {name}: {time.time() - t0:.0f} s, Ende {code}', aus[-600:])
+    erg = root(f'cat "{D}/CustomGames/CODE VEIN/messen.txt"; rm -f "{D}/CustomGames/CODE VEIN/messen.txt"')
+    sag('\n' + erg)
+    (AUS / f'{re.sub(chr(92) + "W+", "-", name)}.txt').write_text(erg)
+    return erg
+
+
+if vorbereiten():
+    p, uid, env, exe, fex = umgebung()
+    subprocess.run(['sudo', 'docker', 'cp', f'a13:{fex}', 'out/libarm64ecfex.dll']) if fex else None
+    lauf('wie in der App', env, uid, exe)
+    lauf('Denuvo-Voreinstellung', env, uid, exe, {'FEX_TSOENABLED': '0', 'FEX_SMCCHECKS': 'full', 'FEX_HIDEHYPERVISORBIT': '1'}, 'richtig')
+    lauf('ohne Pruefung auf geaenderten Code', env, uid, exe, {'FEX_SMCCHECKS': 'none'})
+    lauf('Volatile', env, uid, exe, {'FEX_EXP_VOLATILE': '1'})
+    lauf('ohne Callret', env, uid, exe, {'FEX_EXP_SKIP_CALLRET_RESET': '1'})
+    lauf('ohne Mehrfachbloecke', env, uid, exe, {'FEX_MULTIBLOCK': '0'})
+(AUS / 'logcat.txt').write_text(shell('logcat -d -v time | tail -5000', 120))
