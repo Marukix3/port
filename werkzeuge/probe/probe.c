@@ -222,6 +222,87 @@ static void reparieren(void) {
     SAG("neben Code: Uhrzeit %08lx Prozess %08lx, 200000 mal geschrieben in %lu ms\n", a, b, GetTickCount() - t);
 }
 
+/* ---- Fehler, wie sie in geschütztem Code vorkommen. Auf dem PC behandelt Windows sie oder beendet das Programm mit einer Nummer. Im Windows-Teil von
+   GameNative verschwindet der Thread dabei spurlos, deshalb bringt die App eine korrigierte ntdll.dll mit, siehe wine/. Jeder Fall läuft in einem
+   eigenen Programm, dieses hier noch einmal mit „-fehler N“. */
+__asm__(".section .schutz,\"wx\"\n"
+    /* Code ohne Angaben zum Stapel, oben auf dem Stapel liegt Unsinn: So sieht verschleierter Code für Windows aus */
+    ".globl unsinn\nunsinn: subq $0x48,%rsp\nmovabsq $0x1122334455667788,%rax\n"
+    "movq %rax,(%rsp)\nmovq %rax,8(%rsp)\nmovq %rax,16(%rsp)\nmovq %rax,24(%rsp)\nmovq %rax,32(%rsp)\nmovq %rax,40(%rsp)\nmovq %rax,48(%rsp)\nmovq %rax,56(%rsp)\nmovq %rax,64(%rsp)\nud2\n"
+    /* dasselbe ganz am Ende des Stapels: Dort führt kein Weg mehr zurück */
+    ".globl amrand\namrand: movq %gs:8,%rax\nleaq -32(%rax),%rsp\nmovabsq $0x1122334455667788,%rax\nmovq %rax,(%rsp)\nmovq %rax,8(%rsp)\nmovq %rax,16(%rsp)\nmovq %rax,24(%rsp)\nud2\n"
+    /* ein eigener Systemaufruf: rcx Ergebnisse, edx Nummer, r8 und r9 die ersten beiden Werte. Alles auf dem Stapel muss bleiben, wie es ist */
+    ".globl direkt\ndirekt: pushq %rbx\nmovq %rcx,%rbx\nsubq $0x40,%rsp\nmovabsq $0x5152535455565758,%rax\n"
+    "movq %rax,(%rsp)\nmovq %rax,8(%rsp)\nmovq %rax,16(%rsp)\nmovq %rax,24(%rsp)\nmovq %rax,32(%rsp)\nmovq %rax,40(%rsp)\nmovq %rax,48(%rsp)\nmovq %rax,56(%rsp)\n"
+    "movl %edx,%eax\nmovq %r8,%r10\nmovq %r9,%rdx\nsyscall\n"
+    "danach: movq %rax,(%rbx)\nleaq danach(%rip),%rax\nsubq %rcx,%rax\nmovq %rax,8(%rbx)\n"
+    "movq (%rsp),%rax\nmovq %rax,16(%rbx)\nmovq 8(%rsp),%rax\nmovq %rax,24(%rbx)\nmovq 16(%rsp),%rax\nmovq %rax,32(%rbx)\nmovq 24(%rsp),%rax\nmovq %rax,40(%rbx)\nmovq 32(%rsp),%rax\nmovq %rax,48(%rbx)\n"
+    "addq $0x40,%rsp\npopq %rbx\nret\n.text\n");
+extern void unsinn(void), amrand(void), direkt(long long *, int, void *, void *);
+static LONG WINAPI auffangen(EXCEPTION_POINTERS *e) { ExitProcess(e->ExceptionRecord->ExceptionCode == 0xc0000005 ? 77 : e->ExceptionRecord->ExceptionCode == 0xc000001d ? 78 : 79); return 0; }
+static int fehler(int n) {
+    if (n != 2) SetUnhandledExceptionFilter(auffangen);
+    SetErrorMode(SEM_NOGPFAULTERRORBOX);
+    if (n == 0) ((void (*)(void))0x555500001000)();                  /* ein Sprung an eine Adresse, die es auf dem Handheld nicht geben kann */
+    if (n == 1) unsinn();
+    if (n == 2) amrand();
+    if (n == 3) {
+        long long r[7] = { 0 }, zeit = 0;
+        unsigned char *c = (unsigned char *)(void *)GetProcAddress(GetModuleHandleA("ntdll"), "NtQuerySystemTime");
+        int nr = -1;
+        for (int i = 0; i < 24 && nr < 0; i++) if (c[i] == 0xb8) nr = *(int *)(c + i + 1);
+        if (nr < 0) return 90;
+        direkt(r, nr, &zeit, NULL);
+        if (r[0] || !zeit) return 91;
+        if (r[1]) return 92;
+        for (int i = 2; i < 7; i++) if (r[i] != 0x5152535455565758) return 92 + i;
+        return 80;
+    }
+    return 1;
+}
+static void fehler_alle(const char *exe) {
+    static const unsigned long soll[] = { 77, 78, 0xc000001d, 80 };
+    int gut = 0;
+    for (int n = 0; n < 4; n++) {
+        char z[MAX_PATH + 20];
+        STARTUPINFOA si = { .cb = sizeof si };
+        PROCESS_INFORMATION pi;
+        DWORD code = 0, t = GetTickCount();
+        sprintf(z, "\"%s\" -fehler %d", exe, n);
+        if (!CreateProcessA(exe, z, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) { SAG("fehler %d startet nicht %lu\n", n, GetLastError()); continue; }
+        int steht = WaitForSingleObject(pi.hProcess, 20000) != 0;
+        if (steht) TerminateProcess(pi.hProcess, 1);
+        GetExitCodeProcess(pi.hProcess, &code);
+        SAG("fehler %d ende %08lx%s nach %lu ms\n", n, code, steht ? " (stand)" : "", GetTickCount() - t);
+        gut += !steht && code == soll[n];
+        CloseHandle(pi.hProcess); CloseHandle(pi.hThread);
+    }
+    SAG("fehler behandelt %d von 4\n", gut);
+}
+
+/* ---- Ein Spiel, das beim Laden halb stirbt, wie Code Vein am 2.1.2027: Das kleine Startprogramm wartet, das eigentliche zeigt sein Startbild, dann ist
+   sein Hauptthread weg. Das Startbild bleibt stehen, weil es einem anderen Thread gehört. */
+static DWORD WINAPI startbild(void *x) {
+    (void)x;
+    WNDCLASSW k = { .lpfnWndProc = DefWindowProcW, .hInstance = GetModuleHandleW(NULL), .lpszClassName = L"Startbild", .hbrBackground = GetStockObject(LTGRAY_BRUSH) };
+    RegisterClassW(&k);
+    CreateWindowExW(WS_EX_TOOLWINDOW, L"Startbild", L"Startbild", WS_POPUP | WS_VISIBLE, (B - 493) / 2, (H - 489) / 2, 493, 489, NULL, NULL, k.hInstance, NULL);
+    for (MSG m; GetMessageW(&m, NULL, 0, 0) > 0; ) DispatchMessageW(&m);
+    return 0;
+}
+static void halbtot(const char *exe) {
+    static char ziel[MAX_PATH], z[MAX_PATH + 20];
+    STARTUPINFOA si = { .cb = sizeof si };
+    PROCESS_INFORMATION pi;
+    strcpy(ziel, exe);
+    strcpy(strrchr(ziel, '\\') + 1, "CodeVein-Win64-Shipping.exe");
+    if (!CopyFileA(exe, ziel, FALSE)) { SAG("kopie %lu\n", GetLastError()); return; }
+    sprintf(z, "\"%s\" -halbtot", ziel);
+    if (!CreateProcessA(ziel, z, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) { SAG("halbtot startet nicht %lu\n", GetLastError()); return; }
+    SAG("halbtot laeuft\n");
+    WaitForSingleObject(pi.hProcess, INFINITE);
+}
+
 /* ---- Nachgebaute Unreal-Daten im Speicher, damit die Prüfung auch das Auslesen für den Bericht abdeckt. Aufbau wie bei Unreal 4.18. */
 typedef struct Obj { void *vt; int flags, index; struct Obj *cls; int name, nummer; struct Obj *outer; } Obj;
 typedef struct { Obj o; void *next, *super, *kinder; int size, align; char rest[0x60]; } Klasse;
@@ -407,11 +488,20 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
     (void)a; (void)b; (void)c;
     static char exe[MAX_PATH];
     GetModuleFileNameA(NULL, exe, MAX_PATH);
+    static char selbst[MAX_PATH];
+    strcpy(selbst, exe);
+    const char *f = strstr(GetCommandLineA(), "-fehler ");
+    if (f) return fehler(atoi(f + 8));
+    B = GetSystemMetrics(SM_CXSCREEN);
+    H = GetSystemMetrics(SM_CYSCREEN);
+    if (strstr(GetCommandLineA(), "-halbtot")) {
+        CreateThread(NULL, 0, startbild, NULL, 0, NULL);
+        Sleep(9000);
+        ExitThread(3);
+    }
     strcpy(strrchr(exe, '\\') + 1, "protokoll.txt");
     protokoll = fopen(exe, "a");
     if (!protokoll) return 1;
-    B = GetSystemMetrics(SM_CXSCREEN);
-    H = GetSystemMetrics(SM_CYSCREEN);
     SAG("start %dx%d\n", B, H);
     strcpy(strrchr(exe, '\\') + 1, "aussen.txt");
     innen = GetFileAttributesA(exe) == INVALID_FILE_ATTRIBUTES;
@@ -419,12 +509,15 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
     /* Für die Prüfung des Starts: einmal schwarz bleiben oder sich gleich wieder beenden */
     strcpy(strrchr(exe, '\\') + 1, "ende.txt");
     if (DeleteFileA(exe)) { SAG("endet sofort\n"); return 0; }
+    strcpy(strrchr(exe, '\\') + 1, "halbtot.txt");
+    if (DeleteFileA(exe)) { SAG("stirbt halb\n"); halbtot(selbst); return 0; }
     strcpy(strrchr(exe, '\\') + 1, "schwarz.txt");
     int schwarz = DeleteFileA(exe);
     if (schwarz) SAG("bleibt schwarz\n");
     einstellungen();
     unreal();
     reparieren();
+    fehler_alle(selbst);
     WNDCLASSW k = { .lpfnWndProc = ereignis, .hInstance = ich, .lpszClassName = L"Probe", .hCursor = LoadCursor(NULL, IDC_ARROW) };
     RegisterClassW(&k);
     fenster = CreateWindowExW(0, L"Probe", L"Probe", WS_POPUP | WS_VISIBLE, 0, 0, B, H, NULL, NULL, ich, NULL);

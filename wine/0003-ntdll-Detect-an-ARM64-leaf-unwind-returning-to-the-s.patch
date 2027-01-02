@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: butilly <butilly@users.noreply.github.com>
+Date: Sat, 2 Jan 2027 14:33:54 +0000
+Subject: [PATCH 3/5] ntdll: Detect an ARM64 leaf unwind returning to the same
+ context PC
+
+Taken from GameNative/proton-wine, branch fix/code-vein-proton-unwind-fix (b32bc1d0e2).
+---
+ dlls/ntdll/unwind.c | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/dlls/ntdll/unwind.c b/dlls/ntdll/unwind.c
+index bfffb1a..65c7d13 100644
+--- a/dlls/ntdll/unwind.c
++++ b/dlls/ntdll/unwind.c
+@@ -887,7 +887,10 @@ NTSTATUS WINAPI RtlVirtualUnwind2( ULONG type, ULONG_PTR base, ULONG_PTR pc,
+     TRACE( "type %lx base %I64x pc %I64x rva %I64x sp %I64x\n", type, base, pc, pc - base, context->Sp );
+     if (limit_low || limit_high) FIXME( "limits not supported\n" );
+ 
+-    if (!func && pc == context->Lr) return STATUS_BAD_FUNCTION_TABLE;  /* invalid leaf function */
++    /* For an unwound call, pc may point one instruction before the return address. */
++    if (!func && (pc == context->Lr ||
++                  ((context->ContextFlags & CONTEXT_UNWOUND_TO_CALL) && context->Pc == context->Lr)))
++        return STATUS_BAD_FUNCTION_TABLE;
+ 
+     context->ContextFlags |= CONTEXT_UNWOUND_TO_CALL;
+ 

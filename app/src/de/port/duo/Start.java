@@ -46,6 +46,12 @@ final class Start {
     private static Process ear;
     /** Oben ist schon irgendetwas zu sehen, zum Beispiel ein Startfenster oder eine Meldung. */
     private static boolean any;
+    /**
+     * Code Vein startet sein eigentliches Programm über ein kleines, das danach nur noch wartet. War das eigentliche schon da (ship ist sein Name) und ist
+     * seit dead wieder weg, dann ist das Spiel abgestürzt, auch wenn das kleine noch läuft und sein Startbild stehen bleibt.
+     */
+    private static String ship;
+    private static long dead;
 
     private Start() {}
 
@@ -69,7 +75,9 @@ final class Start {
         again = late = copying = any = desk = false;
         ending = null;
         things = "";
-        if (!next) { before = ""; fails = 0; }
+        ship = "";
+        dead = 0;
+        if (!next) { before = ""; fails = 0; Ende.begin(); }
         same = false;
         say("Das Spiel wird vorbereitet.");
         listen();
@@ -115,6 +123,7 @@ final class Start {
         }
         last = t;
         if (phase.equals("pause")) return;
+        if (seen == 0) Ntdll.retry();
         if (ending != null) {
             if ((Engine.running() || !(Second.owner() instanceof HomeActivity)) && t - gone < 15000) return;
             String s = ending;
@@ -217,6 +226,7 @@ final class Start {
     private static void look() {
         final boolean[] own = new boolean[1], other = new boolean[1], steam = new boolean[1];
         final long[] spent = new long[1];
+        final String[] real = { "" };
         final String exe = game.optString("exe").replaceAll(".*[/\\\\]", "");
         Engine.input.execute(new Runnable() { @Override public void run() {
             final TreeSet<String> names = new TreeSet<>();
@@ -229,13 +239,14 @@ final class Start {
                     if (l.matches("steam(host32|host64|service|webhelper)?\\.exe")) { steam[0] = true; continue; }
                     boolean any = l.startsWith("msiexec") || !WineProcessSnapshotHelper.INSTANCE.isSystemProcessName(n) && l.endsWith(".exe");
                     if (any) other[0] = true;
+                    if (l.contains("-shipping") && l.endsWith(".exe")) real[0] = n;
                     if (n.equalsIgnoreCase(exe) || l.contains("-shipping") || any && exe.isEmpty() && !l.matches("(wineboot|cmd|reg|ngen|msiexec|steamless|steamclient|vc_?redist|dxsetup|.*setup|.*redist).*")) {
                         own[0] = true;
                         spent[0] += spent(((ProcessInfo) o).pid);
                     }
                 }
             } catch (RuntimeException e) { Log.w(Second.TAG, "Prozesse", e); }
-            Second.ui.post(new Runnable() { @Override public void run() { judge(own[0], other[0], steam[0], spent[0], names); } });
+            Second.ui.post(new Runnable() { @Override public void run() { judge(own[0], other[0], steam[0], real[0], spent[0], names); } });
         } });
     }
     /** Bisher verbrauchte Prozessorzeit eines Prozesses in Hundertstelsekunden. */
@@ -247,12 +258,18 @@ final class Start {
         } catch (IOException | RuntimeException e) { return 0; }
     }
 
-    private static void judge(boolean own, boolean other, boolean steam, long spent, TreeSet<String> names) {
+    private static void judge(boolean own, boolean other, boolean steam, String real, long spent, TreeSet<String> names) {
         if (game == null || between()) return;
         String n = game.optString("n");
         long t = now();
+        if (!real.isEmpty()) { ship = real; dead = 0; }
+        else if (!ship.isEmpty()) {
+            if (dead == 0) { dead = t; note("das Spiel ist weg" + (any ? ", sein Startbild steht noch" : "")); Ende.collect(ship, "Versuch " + (way + 1) + ", " + NAMES[way] + ", " + span(t - seen) + " nach dem Start", game); }
+            else if (t - dead > 7000) { miss(n + " ist nach " + span(dead - seen) + " beim Laden abgestürzt.", false, true); return; }
+        }
         if (own && seen == 0) { seen = active = t; note("das Spiel ist gestartet"); }
-        if (seen > 0 && t - seen > 60000) Trace.later();            // dauert es länger, soll der Bericht sagen können, woran es liegt
+        if (seen > 0) Trace.follow();                               // dauert es länger, soll der Bericht sagen können, woran es liegt
+        if (seen > 0 && t - seen > 60000) Trace.later();
         desk |= names.contains("explorer.exe");
         // Erst wenn der Desktop da ist, muss auch ein Programm laufen. Das echte Steam läuft nach dem Spiel noch weiter, es zählt nur davor
         if (own || other || names.isEmpty() || seen == 0 && (steam || !desk)) alive = t;
@@ -265,7 +282,7 @@ final class Start {
         String list = "Programme " + names + ", Fenster " + Split.windows();
         if (!list.equals(things)) { things = list; note(list); }
         if (seen == 0) say(steam ? "Steam startet und meldet sich an." : "Windows startet.");
-        else if (any && share < .5f) say(n + " hat oben ein Fenster geöffnet.");
+        else if (any && share < .5f) say(splash() ? n + " zeigt schon sein Startbild und lädt weiter." : n + " hat oben ein Fenster geöffnet.");
         else say(share < .5f ? n + " startet, noch ohne Bild." : n + " lädt, das Bild ist noch schwarz.");
         Object v = PluviaApp.Companion.getXServerView$app_legacyRelease();
         if (copying || seen == 0 || !(v instanceof SurfaceView) || ((SurfaceView) v).getWidth() == 0) return;
@@ -292,8 +309,11 @@ final class Start {
         any = lit;
         if (!lit) view = 0; else if (view == 0) view = now();
         hits = lit && big ? hits + 1 : 0;
-        if (hits >= 2 || view > 0 && now() - view > 90000) shown();  // ein Startfenster ist noch kein Spiel, ein kleines Fenster auf Dauer schon
+        // Ein Startfenster ist noch kein Spiel, ein kleines Fenster auf Dauer schon. Das Startbild von Code Vein steht aber selbst minutenlang da
+        if (hits >= 2 || view > 0 && now() - view > 90000 && !splash()) shown();
     }
+    /** Ist oben nur das kleine Startbild eines Unreal-Spiels zu sehen? */
+    private static boolean splash() { return !ship.isEmpty() && game != null && !game.optString("proj").isEmpty(); }
 
     private static String span(long ms) { long s = ms / 1000; return s < 100 ? s + " Sekunden" : (s + 30) / 60 + " Minuten"; }
     private static String clock(long ms) { long s = Math.max(0, ms / 1000); return s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60; }

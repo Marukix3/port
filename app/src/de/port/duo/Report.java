@@ -58,6 +58,7 @@ final class Report {
             device(c, w);
             game(c, g, s, w);
             Start.write(w);
+            Ende.write(w);
             Crash.write(c, w);
             log(w);
             w.flush();
@@ -110,7 +111,7 @@ final class Report {
                 Container k = Engine.container(g);
                 if (k != null) w.println("Bild " + k.getScreenSize() + ", Treiber " + k.getGraphicsDriver() + " " + k.getGraphicsDriverVersion() + " " + k.getGraphicsDriverConfig() + "\nDirect3D " + k.getDXWrapper() + " " + k.getDXWrapperConfig()
                     + "\nWindows-Teil " + k.getWineVersion() + ", FEX " + k.getFEXCoreVersion() + " " + k.getFEXCorePreset()
-                    + ", Einstellungen " + k.getConfigSource() + " " + k.getExtra("configMatchedGpu") + ", Ausgabe " + k.getDisplayServer() + ", Steam " + k.isLaunchRealSteam() + " " + k.isLaunchBionicSteam() + "\nUmgebung " + k.getEnvVars());
+                    + ", Einstellungen " + k.getConfigSource() + " " + k.getExtra("configMatchedGpu") + ", Ausgabe " + k.getDisplayServer() + ", Steam " + k.isLaunchRealSteam() + " " + k.isLaunchBionicSteam() + "\nntdll " + Ntdll.state() + "\nUmgebung " + k.getEnvVars());
             } catch (Exception e) { w.println(e); }
         }
         float[] f = Engine.frames(System.nanoTime() - 5000000000L);

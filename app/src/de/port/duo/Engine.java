@@ -319,13 +319,14 @@ final class Engine {
         }
         prefs(app).edit().putString("kennung_" + me, id).apply();
         Container c = ContainerUtils.INSTANCE.getOrCreateContainer(app, id);
+        Ntdll.prepare(c, vein(g));
         String exe = g.optString("exe");
         if (id.startsWith("CUSTOM") && !exe.isEmpty() && new File(g.getString("path"), exe).isFile()) c.setExecutablePath(exe);
         int[] size = size(g);
         c.setScreenSize(size[0] + "x" + size[1]);
         graphics(c, Start.way(), vein(g));
-        if (vein(g)) {                                              // Online-Koop läuft über Steam. Dafür bringt die Laufzeit das echte Steam ohne Oberfläche mit
-            boolean online = g.optInt("online") == 1;
+        if (vein(g)) {                                              // Mit dem echten Steam kommt sein Kopierschutz viel weiter. Die Laufzeit bringt es ohne Oberfläche mit
+            boolean online = id.startsWith("STEAM") && g.optInt("online") == 1;
             c.setLaunchRealSteam(online);
             if (online) { c.setSteamType("headless"); c.setLaunchBionicSteam(false); c.setSteamOfflineMode(false); }
         }
@@ -345,7 +346,12 @@ final class Engine {
             e.put("FEX_VALIDATEDCODE", "1");                        // Sein Kopierschutz mischt Code und Daten. Dort prüft sich der Code selbst, siehe fex/README.md
             e.put("FEX_STRICTINPROCESSSPLITLOCKS", "1");            // Sperren, die krumm im Speicher liegen, gehen sonst manchmal verloren
         }
-        e.put("FEX_PORTSTATS", Start.worked() ? "0" : "1");         // bis das Spiel einmal lief, misst die Übersetzung mit, womit es beschäftigt ist
+        boolean worked = Start.worked();
+        e.put("FEX_PORTSTATS", worked ? "0" : "1");                 // bis das Spiel einmal lief, misst die Übersetzung mit, womit es beschäftigt ist
+        if (vein(g) && !worked) {                                   // und der Windows-Teil schreibt mit, woran ein Absturz lag
+            e.put("WINEDEBUG", "+timestamp,+pid,+tid,+loaddll,+threadname");
+            e.put("FEX_SILENTLOG", "0");
+        } else for (String k : new String[] { "WINEDEBUG", "FEX_SILENTLOG" }) e.remove(k);
         int video = video(g);
         String dxvk = e.get("DXVK_CONFIG").replaceAll("\\s*dxgi\\.max(Device|Shared)Memory\\s*=\\s*\\d+\\s*(;|$)", "").replaceAll(";\\s*$", "");
         e.put("DXVK_CONFIG", (dxvk.isEmpty() ? "" : dxvk + "; ") + "dxgi.maxDeviceMemory = " + video + "; dxgi.maxSharedMemory = " + video);

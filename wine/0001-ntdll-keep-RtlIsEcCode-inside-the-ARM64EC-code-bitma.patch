@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Utkarsh Dalal <utkarsh.dalal@toptal.com>
+Date: Sat, 2 Jan 2027 14:33:54 +0000
+Subject: [PATCH 1/5] ntdll: keep RtlIsEcCode inside the ARM64EC code bitmap
+
+RtlIsEcCode indexed the EC code bitmap without a range check. When an exception
+unwind walks through frames without unwind data it can pass a pointer past the
+end of the bitmap; the read faulted inside the dispatcher, which raised another
+exception at the same spot, and the process recursed until its stack ran out and
+disappeared without a crash report. Addresses past the bitmap now answer FALSE.
+
+Taken from GameNative/proton-wine, branch arm64ec-ec-bitmap-range (fdd46a0e64).
+---
+ dlls/ntdll/signal_arm64ec.c | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/dlls/ntdll/signal_arm64ec.c b/dlls/ntdll/signal_arm64ec.c
+index 74f117c..281a435 100644
+--- a/dlls/ntdll/signal_arm64ec.c
++++ b/dlls/ntdll/signal_arm64ec.c
+@@ -1456,8 +1456,21 @@ __ASM_GLOBAL_FUNC( "#KiUserCallbackDispatcher",
+  */
+ BOOLEAN WINAPI RtlIsEcCode( ULONG_PTR ptr )
+ {
++    static SIZE_T map_size;
+     const UINT64 *map = (const UINT64 *)NtCurrentTeb()->Peb->EcCodeBitMap;
+     ULONG_PTR page = ptr / page_size;
++
++    /* the bitmap only covers the host address space; an unwind through garbage
++     * frames can ask about any pointer, and reading past the map faults again */
++    if (!map_size)
++    {
++        MEMORY_REGION_INFORMATION info;
++
++        if (NtQueryVirtualMemory( GetCurrentProcess(), map, MemoryRegionInformation,
++                                  &info, sizeof(info), NULL )) return FALSE;
++        map_size = info.RegionSize;
++    }
++    if (page / 64 >= map_size / sizeof(*map)) return FALSE;
+     return (map[page / 64] >> (page & 63)) & 1;
+ }
+ 

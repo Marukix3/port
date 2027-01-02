@@ -1,0 +1,56 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: port <port@localhost>
+Date: Sat, 2 Jan 2027 14:34:22 +0000
+Subject: [PATCH 4/5] ntdll: End the ARM64EC exception search when the stack
+ cannot be walked any further
+
+A walk through frames without unwind data can end up in a frame that does not
+lead anywhere, or outside of the stack. The search then raised a new exception
+from inside the dispatcher, which walked into the same frame again, and the
+thread recursed until its stack ran out and disappeared. Windows stops the
+search instead, and the exception counts as unhandled.
+---
+ dlls/ntdll/signal_arm64ec.c | 22 +++++++++++++++++++++-
+ 1 file changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/dlls/ntdll/signal_arm64ec.c b/dlls/ntdll/signal_arm64ec.c
+index 281a435..ed4b784 100644
+--- a/dlls/ntdll/signal_arm64ec.c
++++ b/dlls/ntdll/signal_arm64ec.c
+@@ -1233,8 +1233,19 @@ NTSTATUS call_seh_handlers( EXCEPTION_RECORD *rec, CONTEXT *orig_context )
+ 
+     for (;;)
+     {
++        DWORD64 prev_pc = context.Pc, prev_sp = context.Sp;
++
+         status = virtual_unwind( UNW_FLAG_EHANDLER, &dispatch, &context, need_backtrace( rec->ExceptionCode ) );
+-        if (status != STATUS_SUCCESS) return status;
++
++        /* like Windows, give up when the walk cannot go on or makes no progress. Raising another
++         * exception for it would only walk into the same frame again, until the stack runs out */
++        if (status != STATUS_SUCCESS || (context.Pc == prev_pc && context.Sp == prev_sp))
++        {
++            ERR( "cannot unwind past pc %I64x sp %I64x, status %lx, exception %lx at %p\n",
++                 prev_pc, prev_sp, status, rec->ExceptionCode, rec->ExceptionAddress );
++            rec->ExceptionFlags |= EXCEPTION_STACK_INVALID;
++            break;
++        }
+ 
+     unwind_done:
+         if (!dispatch.EstablisherFrame) break;
+@@ -1309,6 +1320,15 @@ NTSTATUS call_seh_handlers( EXCEPTION_RECORD *rec, CONTEXT *orig_context )
+         }
+ 
+         if (context.Sp == (ULONG64)NtCurrentTeb()->Tib.StackBase) break;
++
++        /* the next step reads the return address of a frame without unwind data from there */
++        if (!is_valid_arm64ec_frame( context.Sp ))
++        {
++            ERR( "unwound out of the stack to pc %I64x sp %I64x (%p-%p), exception %lx at %p\n", context.Pc, context.Sp,
++                 NtCurrentTeb()->Tib.StackLimit, NtCurrentTeb()->Tib.StackBase, rec->ExceptionCode, rec->ExceptionAddress );
++            rec->ExceptionFlags |= EXCEPTION_STACK_INVALID;
++            break;
++        }
+     }
+     return STATUS_UNHANDLED_EXCEPTION;
+ }

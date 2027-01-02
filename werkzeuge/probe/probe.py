@@ -6,6 +6,7 @@ Das Spiel ist ein eigenes kleines Windows-Programm (probe.c) in einem Ordner, de
 über die Entwicklerschnittstelle von Androids WebView gelesen, getippt wird aber mit echten Berührungen auf dem jeweiligen Bildschirm.
 """
 import base64
+import hashlib
 import html
 import io
 import json
@@ -399,6 +400,9 @@ def einrichten(oben, unten):
     shell(f'pm grant {APP} android.permission.READ_EXTERNAL_STORAGE; pm grant {APP} android.permission.WRITE_EXTERNAL_STORAGE; input -d 0 keyevent BACK')
     ok = warte(lambda: unten.js("g().t==='exe'&&view==='start'"), 30)
     pruefe('Der Ordner ist dort eingerichtet, wo er liegt', ok and unten.js("g().path==='/storage/emulated/0/Download/Vom PC/Code Vein'&&g().exe==='CodeVein.exe'&&g().proj==='CodeVein'"), unten.js('JSON.stringify(g())'))
+    # Bis 1.5 war das echte Steam bei Code Vein ausgeschaltet. Nach dem Update soll es an sein, und danach gilt, was man selbst einstellt
+    neu = unten.js("(()=>{const a=g().online,alt=N.load(),l=(v,o)=>{const s=JSON.parse(alt);s.v=v;for(const x of s.games)x.online=o;N.save(P(s));laden();return g().online},b=l(5,0),c=l(6,0);N.save(alt);laden();draw();return [a,b,c,g().online].join()})()")
+    pruefe('Code Vein läuft ohne Zutun mit dem echten Steam, auch nach einem Update', neu == '1,1,0,1', neu)
 
     # Denselben Ordner in die App kopieren. Hier liest Android über seinen Speicherdienst, auch das muss stimmen
     unten.tipp('text=Anderen Ordner wählen', 4)
@@ -638,6 +642,7 @@ def ablauf():
     beenden(unten)
     unten.js('Object.assign(g(),{breit:1920,hoch:0,scale:70});save()')
     schwarz(oben, unten)
+    halbtot(oben, unten)
     einzeln(oben, unten)
     ueber_steam(oben, unten)
     absturz()
@@ -716,6 +721,39 @@ def schwarz(oben, unten):
     sag('Starts\n' + '\n'.join(gemerkt('startversuche').replace('&#10;', '\n').splitlines()[-14:]))
 
 
+def halbtot(oben, unten):
+    """Wie Code Vein beim ersten Versuch mit echtem Steam: Das Startbild steht, dahinter ist der Hauptthread tot. Das kleine Startprogramm wartet weiter."""
+    import zipfile
+    ordner = f'd=$(dirname "$(find /data/data/{APP} -name protokoll.txt 2>/dev/null | head -1)")'
+    merkwerte(frist=None, weg_codevein=None, lief_codevein=None)
+    warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
+    root(ordner + '; touch "$d/halbtot.txt"; chmod 666 "$d/halbtot.txt"')
+    laeufe = protokoll().count('start ')
+    unten.tipp('text=Starten')
+    ok = warte(lambda: 'sein Startbild' in unten.text(), 150, .3)
+    foto('startbild', (unten,))
+    pruefe('Solange nur das Startbild steht, sagt die App, dass das Spiel noch lädt', ok and unten.js("S.phase") in ('laden', 'boot'), unten.text()[:260].replace('\n', ' | '))
+    ok = warte(lambda: 'abgestürzt' in unten.text(), 60, .3)
+    foto('halbtot', (unten,))
+    pruefe('Stirbt das Spiel hinter seinem Startbild, merkt die App das und versucht es von selbst neu', ok, unten.text()[:300].replace('\n', ' | '))
+    ok = warte(lambda: unten.js("S.phase==='spiel'"), 180, 1)
+    pruefe('Der nächste Versuch zeigt dann das Spiel', ok and protokoll().count('start ') == laeufe + 2, f"{unten.js('S.phase')} {protokoll().count('start ') - laeufe}")
+    time.sleep(3)
+    unten.js("A.bericht()")
+    warte(lambda: unten.js('schreibt===false'), 90, 1)
+    adb('pull', '/sdcard/Documents/Port-Bericht.zip', 'bericht3.zip')
+    x = zipfile.ZipFile('bericht3.zip').read('bericht.txt').decode(errors='replace')
+    (AUS / 'bericht-halbtot.txt').write_text(x[:200000])
+    e = x[x.find('== Ende des Spiels'):].split('\n== ')[0]
+    pruefe('Der Bericht hält fest, was beim Absturz noch da war', 'Von CodeVein-Win64-Shipping.exe sind noch' in e and 'ends with 3, called by the main thread' in e and '-- Android dazu' in e, e[:1800])
+    v = x[x.find('== Verlauf des Starts'):].split('\n== ')[0]
+    pruefe('Er zeigt auch den Verlauf des Starts', 'CodeVein-Win64-Shipping.exe' in v and re.search(r'\n\d+:\d\d  \d+ \d+ %', v) and 'zuletzt' in v, v[:1500])
+    unten.js('Native.quit()')
+    warte(lambda: unten.js("S.phase==='leer'"), 60)
+    root(ordner + '; rm -f "$d/CodeVein-Win64-Shipping.exe"')
+    sag('Starts\n' + '\n'.join(gemerkt('startversuche').replace('&#10;', '\n').splitlines()[-16:]))
+
+
 def einzeln(oben, unten):
     """Die dritte Einstellung: andere Bildausgabe ohne Aufteilung. Ob sie in diesem Container läuft, ist offen, deshalb nur zur Auskunft."""
     merkwerte(frist=40, weg_codevein=2, lief_codevein=None)
@@ -779,7 +817,7 @@ def ueber_steam(oben, unten):
     sag('Konto', root(f'f=/data/data/{APP}/files/datastore/PluviaPreferences.preferences_pb; cat /data/local/tmp/konto.bin >> $f; rm /data/local/tmp/konto.bin; ls -la $f'))
     symbol()
     warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
-    unten.js('g().drm=1;save();konto();draw()')
+    unten.js('g().drm=1;g().online=0;save();konto();draw()')         # das echte Steam käme ohne echtes Konto und ohne Netz nicht weit
     pruefe('Mit gespeichertem Konto steht dort, dass du angemeldet bist', 'Bei Steam angemeldet' in unten.text() and 'Noch nicht' not in unten.text() and unten.js("!!document.querySelector('[data-a=play]')"), unten.text()[:200].replace('\n', ' | '))
     laeufe = protokoll().count('start ')
     unten.tipp('text=Starten')
@@ -857,6 +895,10 @@ def start(oben, unten, name, bis):
         pruefe('Grafikwerte landen dort, wo Unreal-Spiele sie lesen', 'ini| r.VolumetricFog=0' in b and 'ini| r.ScreenPercentage=70' in b and 'ini| r.Streaming.PoolSize=2048' in b)
         pruefe('Der Download hat beim zweiten Anlauf geklappt', not gesperrt, gemerkt('startversuche')[-700:])
         pruefe('Das Spiel darf seinen eigenen, schon gelaufenen Code reparieren', 'reparieren vorher 64 falsch 0 selbst 64' in b, re.findall(r'reparieren.*|lesen in Code.*', b))
+        pruefe('Fehler in geschütztem Code behandelt Windows wie auf dem PC, statt dass das Spiel verschwindet', 'fehler behandelt 4 von 4' in b, re.findall(r'fehler.*', b))
+        soll = hashlib.sha256((pathlib.Path(__file__).resolve().parents[2] / 'app/assets/duo/ntdll.dll').read_bytes()).hexdigest()
+        h = root(f'sha256sum $(find /data/data/{APP}/files -path "*lib/wine/aarch64-windows/ntdll.dll") /data/data/{APP}/files/imagefs/home/xuser-CUSTOM*/.wine/drive_c/windows/system32/ntdll.dll; sha256sum /data/data/{APP}/files/duo_ntdll.dll')
+        pruefe('Dafür liegt die korrigierte ntdll.dll schon beim allerersten Start an ihrem Platz', h.count(soll) == 2 and '790a6bd8f3b1' in h, h)
         m = re.search(r'neben Code: Uhrzeit 0{8} Prozess 0{8}, 200000 mal geschrieben in (\d+) ms', b)
         pruefe('Neben seinem Code darf es schreiben, schnell und auch über Windows', m and int(m[1]) < 2000, re.findall(r'neben Code.*', b))
         k = root(f'cat /data/data/{APP}/files/imagefs/home/xuser-CUSTOM*/.container | grep -oE "fexcore(Version|Preset)[^,}}]*|FEX_VALIDATEDCODE=1"; ls /data/data/{APP}/files/contents/FEXCore')
@@ -993,6 +1035,7 @@ def bericht(unten):
     txt, spiel = teile.get('bericht.txt', b'').decode(errors='replace'), teile.get('spiel.txt', b'').decode(errors='replace')
     pruefe('Bericht lässt sich speichern', ok and len(txt) > 2000 and len(teile.get('bild.jpg', b'')) > 20000, {k: len(v) for k, v in teile.items()})
     pruefe('Er nennt den Aufbau der Spieldaten', '218 ItemCount Int' in spiel and 'K CVItemSlot < Widget' in spiel and 'W CVItemSlot ItemSlot_0 in WB_HUD' in spiel, spiel[:900])
+    pruefe('Er nennt jede Stelle, an der es einen Fehler gab', re.search(r'place 0: exception c0000005 .*parameters 2 ', txt) and 'rsp ' in txt, re.findall(r'.*place \d+: .*', txt)[:6])
     a = txt[txt.find('== Auslastung'):].split('\n== ')[0]
     pruefe('Er sagt, womit das Spiel beschäftigt ist', re.search(r'Spiel CodeVein\S*\n', a) and 'Prozess CodeVein.exe' in a and 'Übersetzung seit dem Start' in a and 'NtReadFile' in a and re.search(r'\d+x (EXE|\S+\.(dll|exe))\+', a), a[:1800])
     pruefe('Er enthält nichts über Konten', not re.search(r'7656\d{13}|refresh.?token|password', txt, re.I))

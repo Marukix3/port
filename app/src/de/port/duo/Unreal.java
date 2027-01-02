@@ -25,7 +25,7 @@ final class Unreal {
         return "";
     }
 
-    private static File saved(Container c, String project) {
+    static File saved(Container c, String project) {
         File users = new File(c.getRootDir(), ".wine/drive_c/users");
         File[] l = users.listFiles();
         if (l != null) for (File u : l) {                           // ein schon benutzter Ordner hat Vorrang
