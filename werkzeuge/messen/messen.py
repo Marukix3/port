@@ -88,11 +88,11 @@ def umgebung():
     return p, int(root(f'stat -c %u /proc/{p}')), env, exe, (fex or [None])[0]
 
 
-def lauf(name, env, uid, exe, mehr={}, args='', t=150):
+def lauf(name, env, uid, exe, mehr={}, args='', t=150, befehl=None):
     e = dict(env, **mehr)
     for weg in ('WINELOADERNOEXEC', 'WINEPRELOADRESERVE', 'WINESERVERSOCKET'):
         e.pop(weg, None)
-    skript = '#!/system/bin/sh\n' + ''.join(f'export {k}={shlex.quote(v)}\n' for k, v in e.items() if re.fullmatch(r'\w+', k)) + f'cd {shlex.quote(SPIEL)}\nexec {shlex.quote(exe)} "A:\\\\messen.exe" {shlex.quote(name)} {args}\n'
+    skript = '#!/system/bin/sh\n' + ''.join(f'export {k}={shlex.quote(v)}\n' for k, v in e.items() if re.fullmatch(r'\w+', k)) + f'cd {shlex.quote(SPIEL)}\nexec {shlex.quote(exe)} ' + (befehl or f'"A:\\\\messen.exe" {shlex.quote(name)} {args}') + '\n'
     pathlib.Path('lauf.sh').write_text(skript)
     adb('push', 'lauf.sh', '/data/local/tmp/lauf.sh')
     root('chmod 755 /data/local/tmp/lauf.sh')
@@ -150,11 +150,13 @@ if vorbereiten():
     for neu in sorted(pathlib.Path('werkzeuge/messen').glob('fex-*.dll')):
         adb('push', str(neu), '/data/local/tmp/neu.dll')
         root(f'cp -p {fex} {fex}.alt; cp /data/local/tmp/neu.dll {fex}.neu; chown {uid}:{uid} {fex}.neu; chmod 700 {fex}.neu; mv {fex}.neu {fex}')
-        zufall(neu.stem + ', geprueft', env, uid, exe, GEPRUEFT, 60)
-        zufall(neu.stem + ', genau', env, uid, exe, EXAKT, 60)
-        lauf(neu.stem + ' x87 genau', env, uid, exe, GEPRUEFT, 'richtig', 60)
-        lauf(neu.stem + ' x87 schnell', env, uid, exe, dict(GEPRUEFT, FEX_X87REDUCEDPRECISION='1'), 'richtig', 60)
-        lauf(neu.stem + ' x87 genau, ohne Pruefung', env, uid, exe, dict(GEPRUEFT, FEX_VALIDATEDCODE='0'), 'richtig', 60)
+        zufall(neu.stem + ', geprueft', env, uid, exe, GEPRUEFT, 30, 1)
+        falsch = re.findall(r'IMMER FALSCH: Folge (\d+)', (AUS / 'ablauf.txt').read_text())[:40]
+        sag('falsch sind', falsch)
+        for f in falsch:
+            lauf(f'zeige {f}', env, uid, exe, GEPRUEFT, '', 60, f'"A:\\\\zufall.exe" zeige {f} 0 0 zeige.txt')
+            root(f'mv "{D}/CustomGames/CODE VEIN/zeige.txt" /data/local/tmp/zeige{f}.txt; chmod 644 /data/local/tmp/zeige{f}.txt')
+            adb('pull', f'/data/local/tmp/zeige{f}.txt', f'out/zeige{f}.txt')
         continue
         leser = subprocess.Popen(['sudo', 'python3', 'werkzeuge/messen/lies.py', 'messen.exe'], stdout=open('out/zaehler.txt', 'w'), stderr=subprocess.STDOUT)
         lauf(neu.stem + ' geprueft, Schleifen', env, uid, exe, GEPRUEFT, 'schleifen', 90)
