@@ -337,6 +337,24 @@ static DWORD WINAPI stoeren(void *p) {
     }
     return 0;
 }
+/* Der Thread hat selbst etwas bestellt, und es kommt an, während er rechnet: Wine unterbricht ihn dafür mit einem Signal */
+static HANDLE rohr, gegenstelle; static OVERLAPPED bestellt; static char eingang[64];
+static DWORD WINAPI liefern(void *p) {
+    uint64_t s = 54321; DWORD w;
+    while (!genug) { if (!WriteFile(gegenstelle, "abc", 1 + (DWORD)(zz(&s) >> 62) % 3, &w, 0)) Sleep(1); for (volatile int i = (int)(zz(&s) >> 48); i > 0; i--) { } if (!(zz(&s) >> 60)) Sleep(1); }
+    return 0;
+}
+static void bestellen(void) {
+    DWORD n;
+    if (!rohr) {
+        char name[64]; snprintf(name, sizeof name, "\\\\.\\pipe\\zufall%lu", GetCurrentProcessId());
+        rohr = CreateNamedPipeA(name, PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE, 1, 4096, 4096, 0, 0); gegenstelle = CreateFileA(name, GENERIC_READ | GENERIC_WRITE, 0, 0, OPEN_EXISTING, 0, 0);
+        if (rohr == INVALID_HANDLE_VALUE || gegenstelle == INVALID_HANDLE_VALUE) { SAG("kein Rohr: %lu\n", GetLastError()); exit(1); }
+        CreateThread(0, 0, liefern, 0, 0, 0);
+    } else if (!HasOverlappedIoCompleted(&bestellt)) return;
+    else angehalten++;
+    memset(&bestellt, 0, sizeof bestellt); ReadFile(rohr, eingang, sizeof eingang, &n, &bestellt);
+}
 int main(int argc, char **argv) {
     char pfad[MAX_PATH]; GetModuleFileNameA(0, pfad, MAX_PATH); char *ende = strrchr(pfad, '\\') + 1;
     strcpy(ende, argc > 5 ? argv[5] : "zufall.txt"); aus = fopen(pfad, "a"); strcpy(ende, "soll.bin");
@@ -361,9 +379,11 @@ int main(int argc, char **argv) {
     FILE *d = fopen(pfad, "rb"); if (!d || fread(soll, 8, n, d) != n) { SAG("soll.bin fehlt\n"); return 1; } fclose(d);
     int sek = atoi(argv[3]); uint64_t s = strtoull(argv[4], 0, 0) * 0x9E3779B97F4A7C15ull | 1, laeufe = 0; int immer = 0, selten = 0, gemeldet = 0; double t1 = jetzt(), te = 0;
     SAG("gebaut in %.1f s\n", t1 - t0); HANDLE stoerer = 0;
-    if (argc > 6 && atoi(argv[6])) { stoerart = atoi(argv[6]); HANDLE ich; DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &ich, 0, 0, DUPLICATE_SAME_ACCESS); stoerer = CreateThread(0, 0, stoeren, ich, 0, 0); }
+    if (argc > 6 && atoi(argv[6]) == 3) stoerart = 3;
+    else if (argc > 6 && atoi(argv[6])) { stoerart = atoi(argv[6]); HANDLE ich; DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &ich, 0, 0, DUPLICATE_SAME_ACCESS); stoerer = CreateThread(0, 0, stoeren, ich, 0, 0); }
     while (jetzt() - t1 < sek) {
         uint32_t f = laeufe < n ? (uint32_t)laeufe : (uint32_t)((zz(&s) >> 32) % n); if (laeufe == n) te = jetzt() - t1; laeufe++;
+        if (stoerart == 3) bestellen();
         laufen(&z, f, ort(beginn[f]), fahnen[f]);
         if (summe(&z) != soll[f]) {
             int wieder = 0; for (int k = 0; k < 3; k++) { laufen(&y, f, ort(beginn[f]), fahnen[f]); wieder += summe(&y) != soll[f]; }
