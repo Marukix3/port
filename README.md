@@ -49,7 +49,9 @@ Mit zwei Fingern kannst du Menü und Karte vergrößern und schieben. Code Vein 
 
 ## Wenn kein Bild kommt
 
-Code Vein braucht beim Start eine Weile, bis es etwas zeigt. So lange bleibt oben das Titelbild stehen. Ist nach fünf Minuten noch nichts zu sehen oder beendet sich das Spiel vorher, startet die App es von selbst mit der nächsten Grafikeinstellung, insgesamt gibt es drei. Die, mit der ein Bild kam, behält sie. Hilft keine, tippe auf „Bericht speichern“. Der Bericht liegt danach unter „Dokumente“.
+Code Vein startet sehr langsam. Auch auf dem PC [berichten Spieler von 5 bis 10 Minuten](https://steamcommunity.com/app/678960/discussions/0/599656544865368205/), bis überhaupt etwas zu sehen ist. So lange bleibt oben das Titelbild stehen, und unten steht, ob das Spiel noch arbeitet. Lass es einfach laufen, am besten am Ladegerät.
+
+Tut das Spiel nichts mehr oder beendet es sich vorher selbst, startet die App es von selbst mit der nächsten Grafikeinstellung, insgesamt gibt es drei. Die, mit der ein Bild kam, behält sie. Hilft keine, tippe auf „Bericht speichern“. Der Bericht liegt danach unter „Dokumente“.
 
 ## Wenn es ruckelt
 

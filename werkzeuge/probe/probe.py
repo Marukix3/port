@@ -507,7 +507,7 @@ def steam_zuordnung(oben, unten):
     symbol()
     warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
     oben.js('bild[678960]=0;draw()')
-    unten.js('Native.play(JSON.stringify({...g(),konto:1}))')
+    unten.js('Native.play(JSON.stringify({...g(),konto:1,drm:0}))')
     kennung = lambda: root(f'grep -o "kennung_codevein[^<]*<*" /data/data/{APP}/shared_prefs/duo.xml')
     ok = warte(lambda: 'STEAM_678960' in kennung(), 40)
     time.sleep(6)
@@ -708,8 +708,8 @@ def schwarz(oben, unten):
     unten.tipp('text=Starten')
     ok = warte(lambda: 'nicht gestartet' in unten.text(), 150, 1)
     foto('selbst-beendet', (unten,))
-    pruefe('Beendet sich das Spiel gleich wieder, sagt die App das', ok and 'selbst beendet' in unten.text() and vorn() == 'Startseite', unten.text()[:260].replace('\n', ' | '))
-    sag('Starts\n' + root(f"grep -A60 startversuche /data/data/{APP}/shared_prefs/duo.xml | tail -40"))
+    pruefe('Beendet sich das Spiel gleich wieder, sagt die App das', ok and ('selbst beendet' in unten.text() or 'wieder beendet' in unten.text()) and vorn() == 'Startseite', unten.text()[:260].replace('\n', ' | '))
+    sag('Starts\n' + '\n'.join(gemerkt('startversuche').replace('&#10;', '\n').splitlines()[-14:]))
 
 
 def einzeln(oben, unten):
@@ -725,6 +725,7 @@ def einzeln(oben, unten):
         pruefe('Ohne geteiltes Bild zeigt unten die Seite mit den Knöpfen', 'Item benutzen' in unten.text(), unten.text()[:200].replace('\n', ' | '))
     unten.js('Native.quit()')
     warte(lambda: unten.js("S.phase==='leer'"), 60)
+    sag('Starts\n' + '\n'.join(gemerkt('startversuche').replace('&#10;', '\n').splitlines()[-8:]))
 
 
 def ueber_steam(oben, unten):
@@ -767,7 +768,9 @@ def ueber_steam(oben, unten):
     haus = f'/data/data/{APP}/files/imagefs/home/xuser-STEAM_678960'
     (AUS / 'einstellungen.json').write_text(root(f'cat {haus}/.container'))
     (AUS / 'einstellungen-vorher.json').write_text(root(f'cat {haus}/applied_config.json; echo; cat {haus}/applied_match_type'))
-    sag('Starts\n' + root(f"grep -A60 startversuche /data/data/{APP}/shared_prefs/duo.xml | tail -30"))
+    n = gemerkt('startversuche').replace('&#10;', '\n').split('Start mit')[-1]
+    sag('Starts\n' + n)
+    pruefe('Die App lässt den Kopierschutz der EXE in Ruhe', 'CodeVein.exe' in n and 'Steamless' not in n and not root(f'find /data/data/{APP}/CustomGames -name "*.unpacked.exe" -o -name "*.original.exe"'), root(f'ls "/data/data/{APP}/CustomGames/CODE VEIN"').replace('\n', ' '))
     unten.js('Native.quit()')
     warte(lambda: unten.js("S.phase==='leer'"), 60)
 

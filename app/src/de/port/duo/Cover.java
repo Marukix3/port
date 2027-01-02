@@ -21,7 +21,7 @@ final class Cover implements Runnable {
     private static final int TICK = 250, PATIENCE = 9000;
     private final Activity a;
     private final FrameLayout box;
-    private final TextView line;
+    private final TextView line, hint;
     private long quiet = SystemClock.uptimeMillis();
     private boolean closed;
 
@@ -38,6 +38,7 @@ final class Cover implements Runnable {
         text.setOrientation(LinearLayout.VERTICAL);
         text.addView(line(Engine.game.optString("n"), 34));
         text.addView(line = line("Wird gestartet …", 18));
+        text.addView(hint = line("", 15));
         FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
         l.setMargins((int) (40 * d), 0, (int) (40 * d), (int) (36 * d));
         box.addView(text, l);
@@ -69,6 +70,7 @@ final class Cover implements Runnable {
         if (a.isFinishing() || now - quiet > PATIENCE || boot && Start.visible()) { close(); return; }
         String s = Start.line();
         if (!s.isEmpty() && !s.contentEquals(line.getText())) line.setText(s);
+        if (!Start.hint().contentEquals(hint.getText())) hint.setText(Start.hint());
         box.bringToFront();
         Second.ui.postDelayed(this, TICK);
     }

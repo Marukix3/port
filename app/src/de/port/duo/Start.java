@@ -9,6 +9,9 @@ import android.view.SurfaceView;
 import app.gamenative.PluviaApp;
 import app.gamenative.utils.WineProcessSnapshotHelper;
 import com.winlator.winhandler.ProcessInfo;
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
@@ -21,8 +24,9 @@ import org.json.JSONObject;
 
 /**
  * Begleitet jeden Start, bis das Spiel sein erstes Bild zeigt. So lange wäre oben alles schwarz, deshalb bleibt dort das Titelbild stehen, und unten
- * steht, was gerade passiert. Kommt kein Bild oder beendet sich das Spiel vorher, probiert die App von selbst die nächste Grafikeinstellung.
- * Die, mit der ein Bild kam, behält sie. Alles läuft auf dem Hauptfaden, nur die Prozessliste liest ein anderer.
+ * steht, was gerade passiert. Code Vein braucht dafür schon auf dem PC oft mehrere Minuten. Deshalb wartet die App, solange das Spiel arbeitet. Erst wenn
+ * es nichts mehr tut oder sich vorher selbst beendet, probiert sie von selbst die nächste Grafikeinstellung. Die, mit der ein Bild kam, behält sie.
+ * Alles läuft auf dem Hauptfaden, nur die Prozessliste liest ein anderer.
  */
 final class Start {
     /** Die Grafikeinstellungen in der Reihenfolge, in der sie an die Reihe kommen. */
@@ -31,13 +35,13 @@ final class Start {
     private static final int WIDE = 160, HIGH = 90, LIT = 24;
 
     private static JSONObject game;                                 // der Start, der gerade begleitet wird, sonst null
-    private static String id = "", said = "", before = "", things = "";
+    private static String id = "", said = "", before = "", things = "", ending;   // ending: Das Spiel ist schon weg, die Laufzeit räumt noch auf
     private static int way, hits;
-    private static long up, seen, looked, last, gone, view;
-    private static boolean again, late, copying;
+    private static long up, seen, alive, looked, last, gone, view, active, counted;
+    private static long used;                                       // Prozessorzeit des Spiels, in Hundertstelsekunden
+    private static boolean again, late, copying, desk;
     /** Oben ist schon irgendetwas zu sehen, zum Beispiel ein Startfenster oder eine Meldung. */
     private static boolean any;
-    private static volatile boolean program;
 
     private Start() {}
 
@@ -56,9 +60,10 @@ final class Start {
             e.commit();
         }
         way = Math.max(PLAIN, Math.min(WAYS - 1, p.getInt("weg_" + id, PLAIN)));
-        up = seen = looked = last = gone = view = 0;
+        up = seen = alive = looked = last = gone = view = active = counted = used = 0;
         hits = 0;
-        again = late = copying = any = program = false;
+        again = late = copying = any = desk = false;
+        ending = null;
         things = "";
         if (!next) before = "";
         say("Das Spiel wird vorbereitet.");
@@ -71,8 +76,8 @@ final class Start {
     static int way() { return way; }
     /** Läuft ein Start, bei dem noch kein Bild da war? */
     static boolean waiting() { return game != null; }
-    /** Zwischen zwei Versuchen: Der alte wird beendet, der nächste beginnt gleich. */
-    static boolean again() { return game != null && again; }
+    /** Der Versuch ist vorbei und wird beendet. Danach folgt der nächste oder die Meldung, dass keiner geholfen hat. */
+    static boolean between() { return game != null && (again || ending != null); }
     static boolean visible() { return game == null || any; }
     /** Das Spiel läuft über eine Ausgabe, die kein zweites Bild für unten hergibt. */
     static boolean single() { return way == SINGLE; }
@@ -84,10 +89,11 @@ final class Start {
         note(why);
         game = null;
         again = false;
+        ending = null;
     }
 
     /** Gleich die nächste Einstellung probieren. */
-    static void next() { if (game != null && !again) miss("Von Hand zur nächsten Einstellung.", true); }
+    static void next() { if (game != null && !between()) miss("Von Hand zur nächsten Einstellung.", true, false); }
 
     /** Läuft alle halbe Sekunde. */
     static void tick(String phase) {
@@ -98,9 +104,19 @@ final class Start {
             if (up > 0) up += d;
             if (seen > 0) seen += d;
             if (view > 0) view += d;
+            if (active > 0) active += d;
+            if (alive > 0) alive += d;
         }
         last = t;
         if (phase.equals("pause")) return;
+        if (ending != null) {
+            if ((Engine.running() || !(Second.owner() instanceof HomeActivity)) && t - gone < 15000) return;
+            String s = ending;
+            game = null;
+            ending = null;
+            Pane.js("gescheitert(" + JSONObject.quote(s) + ")");
+            return;
+        }
         if (again) {                                                // erst wenn die Laufzeit aufgeräumt hat und die Startseite wieder da ist
             if (Engine.running()) { gone = t; return; }
             if (!(Second.owner() instanceof HomeActivity)) { if (Second.main() != null && t - gone > 5000) { gone = t; Engine.quit(); } return; }
@@ -111,21 +127,28 @@ final class Start {
             gone = 0;
             if (up == 0) { up = t; say("Windows startet."); note("Windows startet"); }
             if (t - looked >= 1500) { looked = t; look(); }
-            if (game != null && !late && t - up > limit()) miss("Nach " + span(t - up) + " war noch kein Bild da.", false);
+            if (game == null || between()) return;
+            if (alive > 0 && t - alive > 45000) miss(seen > 0 ? "Das Spiel hat sich nach " + span(alive - up) + " selbst beendet, ohne ein Bild zu zeigen." : "Das Spiel hat sich gleich nach dem Start wieder beendet.", false, true);
+            else if (!late && left() < 0) miss("Nach " + span(t - up) + " war noch kein Bild da.", false, false);
         } else if (up > 0) {
             if (gone == 0) gone = t;
-            if (t - gone > 3000) miss("Das Spiel hat sich nach " + span(gone - up) + " selbst beendet, ohne ein Bild zu zeigen.", false);
+            if (t - gone > 3000) miss("Das Spiel hat sich nach " + span(gone - up) + " selbst beendet, ohne ein Bild zu zeigen.", false, true);
         }
     }
 
-    /** So lange darf es schwarz bleiben, gerechnet ab dem Start von Windows. Ab dem Start des Spiels sind es fünf Minuten. */
-    private static long limit() {
-        long most = prefs().getInt("frist", 300) * 1000L;
-        return seen > 0 ? seen - up + most : most * 8 / 5;
+    /** Tut das Spiel seit zwei Minuten nichts mehr? */
+    private static boolean idle() { return seen > 0 && now() - active > 120000; }
+    /** So lange wartet die App noch auf ein Bild. Arbeitet das Spiel, darf es lange dauern, Code Vein besonders lange. Der Merkwert ist für die Prüfung. */
+    private static long left() {
+        long t = now(), test = prefs().getInt("frist", 0) * 1000L;
+        if (seen == 0) return up + 480000 - t;
+        long most = seen + (test > 0 ? test : game.optInt("gid") == Engine.VEIN ? 2400000 : 900000) - t;
+        return idle() ? Math.min(most, seen + 300000 - t) : most;
     }
     private static boolean worked() { return prefs().getInt("lief_" + id, -1) == way; }
 
-    private static void miss(String why, boolean asked) {
+    /** Dieser Versuch hat kein Bild gebracht. asked: Der Benutzer will weiter, over: Das Spiel läuft nicht mehr. */
+    private static void miss(String why, boolean asked, boolean over) {
         note(why);
         if (way + 1 < WAYS && (asked || !worked())) {
             before = why;
@@ -136,11 +159,12 @@ final class Start {
             if (Engine.running()) Engine.quit();
             return;
         }
-        if (Engine.running()) { late = true; return; }              // hier hilft nur noch der Mensch: warten, beenden oder einen Bericht schreiben
+        if (!over && Engine.running()) { if (!late) note("wartet weiter"); late = true; return; }   // hier hilft nur noch der Mensch: warten, beenden oder einen Bericht schreiben
         boolean all = way == WAYS - 1 && !worked();
         if (all) prefs().edit().remove("weg_" + id).commit();
-        game = null;
-        Pane.js("gescheitert(" + JSONObject.quote(why + (all ? " Auch die anderen Grafikeinstellungen haben nicht geholfen." : "")) + ")");
+        ending = why + (all ? " Auch die anderen Grafikeinstellungen haben nicht geholfen." : "");
+        gone = now();
+        if (Engine.running()) Engine.quit();
     }
 
     private static void shown() {
@@ -152,7 +176,8 @@ final class Start {
     // ---- Was ist los?
 
     private static void look() {
-        final boolean[] own = new boolean[1];
+        final boolean[] own = new boolean[1], other = new boolean[1];
+        final long[] spent = new long[1];
         final String exe = game.optString("exe").replaceAll(".*[/\\\\]", "");
         Engine.input.execute(new Runnable() { @Override public void run() {
             final TreeSet<String> names = new TreeSet<>();
@@ -160,21 +185,43 @@ final class Start {
                 for (Object o : (List<?>) WineProcessSnapshotHelper.INSTANCE.readFromProc()) {
                     String n = ((ProcessInfo) o).name;
                     names.add(n);
-                    boolean helper = WineProcessSnapshotHelper.INSTANCE.isSystemProcessName(n) || n.toLowerCase(Locale.ROOT).matches("(wineboot|cmd|reg|regedit|regsvr32|wineserver|ngen).*");
-                    if (n.equalsIgnoreCase(exe) || n.toLowerCase(Locale.ROOT).contains("-shipping") || !helper && n.toLowerCase(Locale.ROOT).endsWith(".exe")) own[0] = true;
+                    String l = n.toLowerCase(Locale.ROOT);
+                    // Was nicht zu Windows selbst gehört, hält den Start am Leben, auch ein Installationsprogramm. Als Spiel zählt nur seine eigene Datei
+                    boolean any = l.startsWith("msiexec") || !WineProcessSnapshotHelper.INSTANCE.isSystemProcessName(n) && l.endsWith(".exe");
+                    if (any) other[0] = true;
+                    if (n.equalsIgnoreCase(exe) || l.contains("-shipping") || any && exe.isEmpty() && !l.matches("(wineboot|cmd|reg|ngen|msiexec|steamless|steamclient|vc_?redist|dxsetup|.*setup|.*redist).*")) {
+                        own[0] = true;
+                        spent[0] += spent(((ProcessInfo) o).pid);
+                    }
                 }
             } catch (RuntimeException e) { Log.w(Second.TAG, "Prozesse", e); }
-            Second.ui.post(new Runnable() { @Override public void run() { judge(own[0], names); } });
+            Second.ui.post(new Runnable() { @Override public void run() { judge(own[0], other[0], spent[0], names); } });
         } });
     }
+    /** Bisher verbrauchte Prozessorzeit eines Prozesses in Hundertstelsekunden. */
+    private static long spent(int pid) {
+        try (BufferedReader r = new BufferedReader(new FileReader("/proc/" + pid + "/stat"))) {
+            String s = r.readLine();
+            String[] f = s.substring(s.lastIndexOf(')') + 2).split(" ");
+            return Long.parseLong(f[11]) + Long.parseLong(f[12]);
+        } catch (IOException | RuntimeException e) { return 0; }
+    }
 
-    private static void judge(boolean own, TreeSet<String> names) {
-        if (game == null || again) return;
+    private static void judge(boolean own, boolean other, long spent, TreeSet<String> names) {
+        if (game == null || between()) return;
         String n = game.optString("n");
-        if (own && seen == 0) { seen = now(); program = true; note("das Spiel ist gestartet"); }
+        long t = now();
+        if (own && seen == 0) { seen = active = t; note("das Spiel ist gestartet"); }
+        desk |= names.contains("explorer.exe");
+        if (own || other || names.isEmpty() || !desk && seen == 0) alive = t;   // erst wenn der Desktop da ist, muss auch ein Programm laufen
+        // mehr als fünf Prozent eines Kerns zählt als Arbeit, auch wenn ein Programm dazukam oder endete
+        if (spent < used || (spent - used) * 1000 > 5 * (t - counted)) { if (idle()) note("das Spiel arbeitet wieder"); active = t; }
+        else if (idle() && t - active < 122000) note("das Spiel tut nichts mehr");
+        used = spent;
+        counted = t;
         final float share = single() ? seen > 0 ? 1 : 0 : Split.share();
-        String t = "Programme " + names + ", Fenster " + Split.windows();
-        if (!t.equals(things)) { things = t; note(t); }
+        String list = "Programme " + names + ", Fenster " + Split.windows();
+        if (!list.equals(things)) { things = list; note(list); }
         if (seen == 0) say("Windows startet.");
         else if (any && share < .5f) say(n + " hat oben ein Fenster geöffnet.");
         else say(share < .5f ? n + " startet, noch ohne Bild." : n + " lädt, das Bild ist noch schwarz.");
@@ -193,7 +240,7 @@ final class Start {
 
     /** Ist auf dem oberen Bildschirm etwas zu sehen? Der Mauszeiger allein ist zu klein dafür. */
     private static void picture(Bitmap b, boolean big) {
-        if (game == null || again) return;
+        if (game == null || between()) return;
         int[] p = new int[WIDE * HIGH];
         b.getPixels(p, 0, WIDE, 0, 0, WIDE, HIGH);
         int n = 0;
@@ -209,16 +256,20 @@ final class Start {
     private static String span(long ms) { long s = ms / 1000; return s < 100 ? s + " Sekunden" : (s + 30) / 60 + " Minuten"; }
     private static String clock(long ms) { long s = Math.max(0, ms / 1000); return s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60; }
 
+    /** Ein Satz dazu, wie lange es dauern darf. */
+    static String hint() {
+        return game == null || between() || up == 0 || game.optInt("gid") != Engine.VEIN ? "" : "Code Vein braucht beim Starten lange, auch auf dem PC oft 5 bis 10 Minuten. Lass es einfach laufen.";
+    }
     /** Eine Zeile für das Titelbild oben. */
-    static String line() { return game == null ? "" : up == 0 || again ? said : said.replaceAll("\\.$", "") + " … " + clock(now() - up); }
+    static String line() { return game == null ? "" : up == 0 || between() ? said : said.replaceAll("\\.$", "") + " … " + clock(now() - up); }
 
     /** Der Stand für die Seite unten. */
     static JSONObject info() throws JSONException {
         if (game == null) return null;
-        JSONObject o = new JSONObject().put("t", again ? "Die App startet das Spiel mit der nächsten Grafikeinstellung." : said).put("weg", way + 1).put("wege", WAYS).put("vor", before).put("spaet", late);
-        if (up > 0 && !again) {
-            o.put("zeit", clock(now() - up)).put("s", (now() - up) / 1000);
-            if (!late && way + 1 < WAYS && !worked()) o.put("rest", clock(limit() - (now() - up)));
+        JSONObject o = new JSONObject().put("t", again ? "Die App startet das Spiel mit der nächsten Grafikeinstellung." : ending != null ? "Das Spiel wird beendet." : said).put("weg", way + 1).put("wege", WAYS).put("vor", before).put("spaet", late);
+        if (up > 0 && !between()) {
+            o.put("zeit", clock(now() - up)).put("s", (now() - up) / 1000).put("lang", hint()).put("still", idle());
+            if (!late && way + 1 < WAYS && !worked()) { o.put("mehr", true); if (left() < 120000 || idle()) o.put("rest", clock(left())); }
         }
         return o;
     }

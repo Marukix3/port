@@ -130,9 +130,9 @@ function lage() {
   const i = S.start || {}, x = g();
   return [esc(i.t || 'Das Spiel wird vorbereitet.') + (i.zeit ? ` Das läuft seit ${i.zeit}.` : ''),
     i.spaet ? 'Es ist immer noch kein Bild da. Du kannst noch warten. Sonst speichere einen Bericht, damit sich der Fehler finden lässt, und tippe dann auf „Abbrechen“.'
-      : (i.vor ? esc(i.vor) + ` Jetzt läuft Grafikeinstellung ${i.weg} von ${i.wege}. ` : '') + (i.s > 45 && i.rest ? `Ist in ${i.rest} noch kein Bild da, probiert die App von selbst die nächste Grafikeinstellung.`
-        : i.vor ? '' : 'Beim ersten Mal lädt die App den Windows-Teil herunter und richtet ihn ein. Das dauert einige Minuten.'),
-    '<button data-a="quit">Abbrechen</button>' + (i.s > 90 && i.rest ? '<button data-a="next">Gleich die nächste probieren</button>' : '') + (i.spaet || i.s > 150 ? `<button data-a="bericht" ${schreibt ? 'disabled' : ''}>${schreibt ? 'Bericht wird geschrieben …' : 'Bericht speichern'}</button>` : '')];
+      : (i.vor ? esc(i.vor) + ` Jetzt läuft Grafikeinstellung ${i.weg} von ${i.wege}. ` : '') + (i.rest ? `${i.still ? 'Das Spiel tut gerade nichts. ' : ''}Kommt in ${i.rest} kein Bild, probiert die App von selbst die nächste Grafikeinstellung.`
+        : i.lang ? esc(i.lang) : i.vor ? '' : 'Beim ersten Mal lädt die App den Windows-Teil herunter und richtet ihn ein. Das dauert einige Minuten.'),
+    '<button data-a="quit">Abbrechen</button>' + (i.mehr && (i.still || i.s > (i.lang ? 900 : 90)) ? '<button data-a="next">Nächste Einstellung probieren</button>' : '') + (i.spaet || i.s > 300 ? `<button data-a="bericht" ${schreibt ? 'disabled' : ''}>${schreibt ? 'Bericht wird geschrieben …' : 'Bericht speichern'}</button>` : '')];
 }
 function stand() { if (!$('lage')) return; const [a, b, c] = lage(); $('lage').innerHTML = a; $('lage2').innerHTML = b; if ($('lage3').dataset.t !== c) { $('lage3').dataset.t = c; $('lage3').innerHTML = c } }
 /** Alle Versuche sind durch, ohne dass ein Bild kam */

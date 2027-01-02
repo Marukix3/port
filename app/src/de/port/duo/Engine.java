@@ -39,6 +39,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -93,7 +95,7 @@ final class Engine {
 
     /** leer, start, boot, laden (das Spiel läuft, zeigt aber noch kein Bild), spiel, pause oder laufzeit (deren eigene Oberfläche ist offen) */
     static String phase() {
-        if (Start.again()) return "start";
+        if (Start.between()) return "start";
         if (running()) {
             if (PluviaApp.Companion.isBootingSplashShowing()) return "boot";
             return PluviaApp.Companion.isOverlayPaused() ? "pause" : Start.waiting() ? "laden" : "spiel";
@@ -201,7 +203,9 @@ final class Engine {
         } });
     }
 
-    private static final int VEIN = 678960;
+    static final int VEIN = 678960;
+    /** Die Prozessor-Übersetzung, die GameNative 1.4.3 neuen Spielen gibt. */
+    private static final String FEX = "2611-gn-15";
     /** Die Anmeldung bei Steam ist offen. Sobald sie geklappt hat, geht es zurück zur Startseite. */
     static boolean login;
     static void login(Activity from) { login = true; library(from); }
@@ -259,6 +263,7 @@ final class Engine {
         c.setExternalDisplaySwap(false);
         EnvVars e = new EnvVars(c.getEnvVars());                    // Meldungen der Grafikübersetzung, nur beim Start, für den Bericht
         if (e.get("DXVK_LOG_LEVEL").isEmpty()) { e.put("DXVK_LOG_LEVEL", "info"); e.put("DXVK_LOG_PATH", "none"); }
+        if (vein(g)) e.put("FEX_HIDEHYBRID", "1");
         int video = video(g);
         String dxvk = e.get("DXVK_CONFIG").replaceAll("\\s*dxgi\\.max(Device|Shared)Memory\\s*=\\s*\\d+\\s*(;|$)", "").replaceAll(";\\s*$", "");
         e.put("DXVK_CONFIG", (dxvk.isEmpty() ? "" : dxvk + "; ") + "dxgi.maxDeviceMemory = " + video + "; dxgi.maxSharedMemory = " + video);
@@ -287,7 +292,12 @@ final class Engine {
         c.setExecArgs(c.getExecArgs().replaceAll("(?i)\\s*-notexturestreaming\\b", "").trim());
         // Denuvo ändert sein Programm beim Laufen. Dafür hat die Laufzeit eine eigene Voreinstellung der Prozessor-Übersetzung. Nur wenn das Spiel bei
         // anderen mit einer bestimmten lief, gilt beim ersten Versuch die.
-        c.setDXWrapper("dxvk");
+        if (!c.getDXWrapper().matches("dxvk|vkd3d")) c.setDXWrapper("dxvk");   // beide bringen Direct3D 11 über DXVK mit
+        // Die Laufzeit würde vor dem ersten Start versuchen, einen Steam-Schutz aus der EXE zu entfernen. Am Spiel ändert diese App nichts
+        c.setNeedsUnpacking(false);
+        // Ältere Fassungen zeigen dem Spiel, dass der Chip verschiedene Kerne hat. Denuvo hält die für verschiedene Computer
+        Matcher fex = Pattern.compile("^(\\d{4})(?!.*217d039)").matcher(c.getFEXCoreVersion());
+        if (fex.find() && Integer.parseInt(fex.group(1)) < 2603) c.setFEXCoreVersion(FEX);
         c.setFEXCorePreset(way == Start.PLAIN && "known".equals(c.getConfigSource()) && !c.getExtra("port_fex").isEmpty() ? c.getExtra("port_fex") : "DENUVO");
     }
 
