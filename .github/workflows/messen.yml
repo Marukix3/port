@@ -29,6 +29,7 @@ jobs:
           mkdir -p out /tmp/vk && cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vk/
           x86_64-w64-mingw32-gcc -O2 -I/tmp/vk -mwindows -static -o CodeVein.exe werkzeuge/probe/probe.c -ldxguid -luuid
           x86_64-w64-mingw32-gcc -O2 -static -s -o messen.exe werkzeuge/messen/messen.c werkzeuge/messen/direkt.S werkzeuge/messen/selbst.S werkzeuge/messen/schleifen.S werkzeuge/messen/dauer.S -lntdll
+          x86_64-w64-mingw32-gcc -O2 -static -s -Wl,--image-base,0x140000000 -Wl,--disable-dynamicbase -Wl,--section-start=.vm=0x150000000 -o zufall.exe werkzeuge/messen/zufall.c werkzeuge/messen/zufall.S
           curl -sfL -o Port.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/CodeVeinPort.apk"
           python3 werkzeuge/messen/messen.py
       - name: Ergebnis ablegen

@@ -16,8 +16,9 @@ def vorbereiten():
     ZWEI.extend(sorted(set(warte(lambda: [x for x in re.findall(r'mDisplayId=(\d+)', shell('dumpsys display')) if x != '0'], 20))))
     shell(f'pm grant {APP} android.permission.POST_NOTIFICATIONS; pm grant {APP} android.permission.READ_EXTERNAL_STORAGE; pm grant {APP} android.permission.WRITE_EXTERNAL_STORAGE')
     adb('push', 'CodeVein.exe', '/data/local/tmp/CodeVein.exe')
-    adb('push', 'messen.exe', '/data/local/tmp/messen.exe')
-    root(f'''d="{D}/CustomGames/CODE VEIN"; mkdir -p "$d/CodeVein/Content/Paks" "$d/CodeVein/Binaries/Win64"; cp /data/local/tmp/CodeVein.exe /data/local/tmp/messen.exe "$d/"; echo x > "$d/CodeVein/Content/Paks/a.pak"
+    for x in ('messen.exe', 'zufall.exe', 'werkzeuge/messen/soll.bin'):
+        adb('push', x, '/data/local/tmp/' + x.split('/')[-1])
+    root(f'''d="{D}/CustomGames/CODE VEIN"; mkdir -p "$d/CodeVein/Content/Paks" "$d/CodeVein/Binaries/Win64"; cp /data/local/tmp/CodeVein.exe /data/local/tmp/messen.exe /data/local/tmp/zufall.exe /data/local/tmp/soll.bin "$d/"; echo x > "$d/CodeVein/Content/Paks/a.pak"
         u=$(stat -c %u {D}); chown -R $u:$u {D}/CustomGames; chmod -R u+rwX {D}/CustomGames''')
     shell('logcat -G 16M; logcat -c')
     symbol()
@@ -110,6 +111,29 @@ def lauf(name, env, uid, exe, mehr={}, args='', t=150):
     return erg
 
 
+def zufall(name, env, uid, exe, mehr, sek=100, n=4, folgen=12500):
+    """Zufallsprogramme, mehrere nebeneinander, gegen die Ergebnisse eines echten PC-Prozessors"""
+    e = dict(env, **mehr)
+    for weg in ('WINELOADERNOEXEC', 'WINEPRELOADRESERVE', 'WINESERVERSOCKET'):
+        e.pop(weg, None)
+    pr = []
+    for k in range(n):
+        pathlib.Path('lauf.sh').write_text('#!/system/bin/sh\n' + ''.join(f'export {a}={shlex.quote(v)}\n' for a, v in e.items() if re.fullmatch(r'\w+', a)) + f'cd {shlex.quote(SPIEL)}\nexec {shlex.quote(exe)} "A:\\\\zufall.exe" pruefe {folgen} {sek} {k + 1} zufall{k}.txt\n')
+        adb('push', 'lauf.sh', f'/data/local/tmp/lauf{k}.sh')
+        root(f'chmod 755 /data/local/tmp/lauf{k}.sh')
+        pr.append(subprocess.Popen(['sudo', 'docker', 'exec', '-u', f'{uid}:{uid}', 'a13', 'sh', f'/data/local/tmp/lauf{k}.sh'], stdout=open(f'out/zufall{k}.aus', 'w'), stderr=subprocess.STDOUT))
+    t0, enden = time.time(), []
+    for p in pr:
+        try: enden.append(p.wait(max(1, sek * 2 + 200 - (time.time() - t0))))
+        except subprocess.TimeoutExpired: enden.append('Zeit um')
+    if 'Zeit um' in enden:
+        root('pkill -9 -f zufall.exe')
+    for k in range(n):
+        erg = root(f'cat "{D}/CustomGames/CODE VEIN/zufall{k}.txt"; rm -f "{D}/CustomGames/CODE VEIN/zufall{k}.txt"')
+        sag(f'ZUFALL {name} {k}: Ende {enden[k]}\n' + erg[:6000])
+        sag('Ausgabe', open(f'out/zufall{k}.aus', errors='replace').read()[-400:])
+
+
 THOR = {'FEX_TSOENABLED': '1', 'FEX_VECTORTSOENABLED': '0', 'FEX_MEMCPYSETTSOENABLED': '0', 'FEX_HALFBARRIERTSOENABLED': '1', 'FEX_MULTIBLOCK': '1', 'FEX_X87REDUCEDPRECISION': '1', 'FEX_HIDEHYBRID': '1'}
 
 if vorbereiten():
@@ -123,11 +147,13 @@ if vorbereiten():
     def dauer(name, e, s=100):
         x = lauf(name, env, uid, exe, e, f'dauer {s}', s + 90)
         sag('ERGEBNIS', name, '|', len(re.findall('FALSCH', x)), 'falsche Werte |', len(re.findall('^dauer', x, re.M)), 'von 10 fertig')
-    dauer('veroeffentlicht, geprueft', GEPRUEFT)
-    dauer('veroeffentlicht, genau', EXAKT)
+    zufall('veroeffentlicht, geprueft', env, uid, exe, GEPRUEFT)
+    zufall('veroeffentlicht, genau', env, uid, exe, EXAKT)
     for neu in sorted(pathlib.Path('werkzeuge/messen').glob('fex-*.dll')):
         adb('push', str(neu), '/data/local/tmp/neu.dll')
         root(f'cp -p {fex} {fex}.alt; cp /data/local/tmp/neu.dll {fex}.neu; chown {uid}:{uid} {fex}.neu; chmod 700 {fex}.neu; mv {fex}.neu {fex}')
+        zufall(neu.stem + ', geprueft', env, uid, exe, GEPRUEFT)
+        zufall(neu.stem + ', genau', env, uid, exe, EXAKT)
         dauer(neu.stem + ', geprueft', GEPRUEFT)
         dauer(neu.stem + ', genau', EXAKT)
         leser = subprocess.Popen(['sudo', 'python3', 'werkzeuge/messen/lies.py', 'messen.exe'], stdout=open('out/zaehler.txt', 'w'), stderr=subprocess.STDOUT)
