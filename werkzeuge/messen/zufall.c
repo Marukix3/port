@@ -367,7 +367,7 @@ int main(int argc, char **argv) {
         laufen(&z, f, ort(beginn[f]), fahnen[f]);
         if (summe(&z) != soll[f]) {
             int wieder = 0; for (int k = 0; k < 3; k++) { laufen(&y, f, ort(beginn[f]), fahnen[f]); wieder += summe(&y) != soll[f]; }
-            if (wieder == 3) { if (immer++ < 300) SAG("IMMER FALSCH: Folge %u, Lauf %llu\n", f, (unsigned long long)laeufe); soll[f] = summe(&y); }
+            if (wieder == 3) { if (immer++ < 12) SAG("IMMER FALSCH: Folge %u, Lauf %llu\n", f, (unsigned long long)laeufe); soll[f] = summe(&y); }
             else { selten++; if (gemeldet++ < 12) { SAG("SELTEN FALSCH: Folge %u, Lauf %llu, %.1f s, wieder %d\n", f, (unsigned long long)laeufe, jetzt() - t1, wieder); for (int k = 0; k < 4; k++) { laufen(&y, f, ort(beginn[f]), fahnen[f]); if (summe(&y) == soll[f]) break; } unterschied(&z, &y); } }
         }
     }
