@@ -111,14 +111,14 @@ def lauf(name, env, uid, exe, mehr={}, args='', t=150, befehl=None):
     return erg
 
 
-def zufall(name, env, uid, exe, mehr, sek=100, n=4, folgen=12500):
+def zufall(name, env, uid, exe, mehr, sek=100, n=4, folgen=12500, stoer=''):
     """Zufallsprogramme, mehrere nebeneinander, gegen die Ergebnisse eines echten PC-Prozessors"""
     e = dict(env, **mehr)
     for weg in ('WINELOADERNOEXEC', 'WINEPRELOADRESERVE', 'WINESERVERSOCKET'):
         e.pop(weg, None)
     pr = []
     for k in range(n):
-        pathlib.Path('lauf.sh').write_text('#!/system/bin/sh\n' + ''.join(f'export {a}={shlex.quote(v)}\n' for a, v in e.items() if re.fullmatch(r'\w+', a)) + f'cd {shlex.quote(SPIEL)}\nexec {shlex.quote(exe)} "A:\\\\zufall.exe" pruefe {folgen} {sek} {k + 1} zufall{k}.txt\n')
+        pathlib.Path('lauf.sh').write_text('#!/system/bin/sh\n' + ''.join(f'export {a}={shlex.quote(v)}\n' for a, v in e.items() if re.fullmatch(r'\w+', a)) + f'cd {shlex.quote(SPIEL)}\nexec {shlex.quote(exe)} "A:\\\\zufall.exe" pruefe {folgen} {sek} {k + 1} zufall{k}.txt {stoer}\n')
         adb('push', 'lauf.sh', f'/data/local/tmp/lauf{k}.sh')
         root(f'chmod 755 /data/local/tmp/lauf{k}.sh')
         pr.append(subprocess.Popen(['sudo', 'docker', 'exec', '-u', f'{uid}:{uid}', 'a13', 'sh', f'/data/local/tmp/lauf{k}.sh'], stdout=open(f'out/zufall{k}.aus', 'w'), stderr=subprocess.STDOUT))
@@ -150,13 +150,11 @@ if vorbereiten():
     for neu in sorted(pathlib.Path('werkzeuge/messen').glob('fex-*.dll')):
         adb('push', str(neu), '/data/local/tmp/neu.dll')
         root(f'cp -p {fex} {fex}.alt; cp /data/local/tmp/neu.dll {fex}.neu; chown {uid}:{uid} {fex}.neu; chmod 700 {fex}.neu; mv {fex}.neu {fex}')
-        zufall(neu.stem + ', geprueft', env, uid, exe, GEPRUEFT, 30, 1)
-        falsch = re.findall(r'IMMER FALSCH: Folge (\d+)', (AUS / 'ablauf.txt').read_text())[:40]
-        sag('falsch sind', falsch)
-        for f in falsch:
-            lauf(f'zeige {f}', env, uid, exe, GEPRUEFT, '', 60, f'"A:\\\\zufall.exe" zeige {f} 0 0 zeige.txt')
-            root(f'mv "{D}/CustomGames/CODE VEIN/zeige.txt" /data/local/tmp/zeige{f}.txt; chmod 644 /data/local/tmp/zeige{f}.txt')
-            adb('pull', f'/data/local/tmp/zeige{f}.txt', f'out/zeige{f}.txt')
+        zufall(neu.stem + ', geprueft', env, uid, exe, GEPRUEFT, 40)
+        zufall(neu.stem + ', geprueft, angehalten', env, uid, exe, GEPRUEFT, 40, 3, stoer='1')
+        zufall(neu.stem + ', geprueft, angehalten und gesetzt', env, uid, exe, GEPRUEFT, 40, 3, stoer='2')
+        zufall(neu.stem + ', alter Weg, angehalten', env, uid, exe, dict(GEPRUEFT, FEX_SPLITLOCKCALLS='0'), 40, 3, stoer='1')
+        zufall(neu.stem + ', genau, angehalten', env, uid, exe, EXAKT, 40, 3, stoer='1')
         continue
         leser = subprocess.Popen(['sudo', 'python3', 'werkzeuge/messen/lies.py', 'messen.exe'], stdout=open('out/zaehler.txt', 'w'), stderr=subprocess.STDOUT)
         lauf(neu.stem + ' geprueft, Schleifen', env, uid, exe, GEPRUEFT, 'schleifen', 90)

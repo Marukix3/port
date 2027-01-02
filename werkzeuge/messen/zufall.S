@@ -35,6 +35,9 @@ vm_start:
     .irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
     movups xmm\n, [rax+144+16*\n]
     .endr
+    .irp n,0,1,2,3,4,5,6,7
+    movq mm\n, [rax+400+8*\n]
+    .endr
     mov rcx, [rax+8]
     mov rdx, [rax+16]
     mov rbx, [rax+24]
@@ -83,6 +86,10 @@ vm_ende:
     .irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
     movups [rax+144+16*\n], xmm\n
     .endr
+    .irp n,0,1,2,3,4,5,6,7
+    movq [rax+400+8*\n], mm\n
+    .endr
+    emms
     movups xmm6, [rsp]
     movups xmm7, [rsp+16]
     movups xmm8, [rsp+32]

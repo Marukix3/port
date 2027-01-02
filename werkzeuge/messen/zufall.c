@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 
-struct zustand { uint64_t r[16], f, platz; uint64_t x[32]; unsigned char ctx[0xC00]; };
+struct zustand { uint64_t r[16], f, platz; uint64_t x[32], mm[8]; unsigned char ctx[0xC00]; };
 extern void vm_start(void *, struct zustand *), vm_ende(void);
 extern unsigned char vm[];
 enum { FELD = 0x15000000, ZELLE = 1024, ZELLEN = FELD / ZELLE, CTX = 0xC00 };
@@ -94,14 +94,19 @@ static void mitcf(G *g) { if (!(g->D & CF)) { b(g, Z(g, 2) ? 0xF8 : 0xF9); g->D 
 static int frei(G *g, int menge) { return !(menge >> g->cb & 1); }        /* liegt die Basis in keinem dieser Register? */
 /* Seltenere Befehle */
 static void befehl2(G *g) {
-    int sz = groesse(g), r = R(g), r2 = R(g), v = sz == 1 ? 0 : 1, k = Z(g, 30), op, x; struct M m, s0 = {RSP, -1, 0, 0};
+    int sz = groesse(g), r = R(g), r2 = R(g), v = sz == 1 ? 0 : 1, k = Z(g, 32), op, x; struct M m, s0 = {RSP, -1, 0, 0};
+    if (k > 29) {                                                       /* die alten 64-Bit-Register */
+        op = Z(g, 5); x = Z(g, 8); int y = Z(g, 8); static const int o[] = {0xEF, 0xD4, 0xEB, 0xFD};
+        if (op < 2) ins(g, 0, 8, 0, x, r, 0, 0, 0, 0x0F, op ? 0x6E : 0x7E, -1); else if (op < 4) { m = platz(g, -1); ins(g, 0, 4, 0, x, 0, &m, 0, 0, 0x0F, op == 2 ? 0x6F : 0x7F, -1); } else ins(g, 0, 4, 0, x, y, 0, 0, 0, 0x0F, o[Z(g, 4)], -1);
+        return;
+    }
     if (k < 4) {                                                        /* ah, ch, dh, bh */
         int a = Z(g, 4), c = Z(g, 4); if (!frei(g, 1 << a) || !frei(g, 1 << c)) return; a |= Z(g, 2) << 2; c |= 4; op = Z(g, 10);
         if (op < 8) { if (op == 2 || op == 3) mitcf(g); b(g, op * 8 + (Z(g, 2) ? 2 : 0)); b(g, 0xC0 | c << 3 | a); g->D = op == 1 || op == 4 || op == 6 ? ALLE & ~AF : ALLE; }
         else if (op == 8) { b(g, Z(g, 2) ? 0x86 : 0x88); b(g, 0xC0 | c << 3 | a); } else { b(g, 0x0F); b(g, Z(g, 2) ? 0xB6 : 0xBE); b(g, 0xC0 | (a & 3) << 3 | c); }
     } else if (k == 4) {                                                /* 16 Bit über den Stapel */
         b(g, 0x66); push(g, r); b(g, 0x66); pop(g, r2);
-        b(g, 0x66); b(g, 0x9C); b(g, 0x66); pop(g, r); I1(g, 8, 4, r, 0, 4, 0x81); d4(g, 0xFFFF0000u | g->D); g->D = ALLE & ~AF;
+        b(g, 0x66); b(g, 0x9C); b(g, 0x66); pop(g, r); I1(g, 8, 4, r, 0, 4, 0x81); d4(g, 0xFFFF0000u | g->D); g->D = ALLE & ~AF; s0.d = -2; I1(g, 2, r, 0, &s0, 0, 0x89);
     } else if (k < 7) {                                                 /* mul, imul, div mit einem Operanden */
         if (!frei(g, 1 << RAX | 1 << RDX)) return;
         int mem = Z(g, 3) == 0, d = Z(g, 3) == 0; do x = R(g); while (x == RAX || x == RDX);
@@ -219,7 +224,7 @@ static void befehl1(G *g) {
     } else if (k < 88) {                                                /* lea mit allem */
         m = (struct M){R(g), Rn(g, -1), Z(g, 4), (int32_t)Z32(g)}; ins(g, 0, sz < 4 ? 8 : sz, 0, r, 0, &m, 0, 0, 0x8D, -1, -1);
     } else if (k < 91) {                                                /* Fahnen retten, rechnen, zurückholen */
-        b(g, 0x9C); pop(g, r); I1(g, 8, 4, r, 0, 4, 0x81); d4(g, g->D); g->D = ALLE & ~AF;
+        struct M u = {RSP, -1, 0, -8}; b(g, 0x9C); pop(g, r); I1(g, 8, 4, r, 0, 4, 0x81); d4(g, g->D); g->D = ALLE & ~AF; I1(g, 8, r, 0, &u, 0, 0x89);
         if (Z(g, 2)) { I1(g, 8, 4, r2, 0, 4, 0x81); d4(g, ALLE); push(g, r2); b(g, 0x9D); g->D = ALLE; }
     } else if (k < 92) {                                                /* lahf, sahf */
         if (g->cb != RAX) { if (Z(g, 2)) { b(g, 0x9F); I1(g, 4, 4, RAX, 0, 4, 0x81); d4(g, 0xFFFF0000u | (g->D & 0xD5) << 8 | 0xFF); g->D = ALLE & ~AF; } else { b(g, 0x9E); g->D |= CF | PF | AF | ZF | SF; } }
@@ -301,6 +306,7 @@ static void fuelle(struct zustand *z, uint32_t f) {
     memset(z, 0, sizeof *z);
     for (int k = 0; k < 16; k++) z->r[k] = zz(&s);
     for (int k = 0; k < 32; k++) z->x[k] = zz(&s);
+    for (int k = 0; k < 8; k++) z->mm[k] = zz(&s);
     z->f = (zz(&s) & ALLE) | 0x202;
     z->r[cbvon(f)] = STAPEL + 0x30000 + schief(f); z->r[RSP] = STAPEL + 0x20000 - (f % 4 == 1 ? (zz(&s) >> 61) : 0);
     memset((void *)(STAPEL + 0x20000 - 2048), 0xA5, 2048);
@@ -318,7 +324,18 @@ static void unterschied(const struct zustand *a, const struct zustand *b_) {
     static const char *n[] = {"rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "fahnen", "platz"}; int k = 0;
     const uint64_t *u = (const uint64_t *)a, *v = (const uint64_t *)b_; for (int i = 0; i < 18; i++) if (u[i] != v[i] && k++ < 24) SAG("    %s %llx statt %llx\n", n[i], (unsigned long long)u[i], (unsigned long long)v[i]);
     for (int i = 0; i < 32; i++) if (a->x[i] != b_->x[i] && k++ < 24) SAG("    xmm%d.%d %llx statt %llx\n", i / 2, i & 1, (unsigned long long)a->x[i], (unsigned long long)b_->x[i]);
+    for (int i = 0; i < 8; i++) if (a->mm[i] != b_->mm[i] && k++ < 24) SAG("    mm%d %llx statt %llx\n", i, (unsigned long long)a->mm[i], (unsigned long long)b_->mm[i]);
     for (int i = 0; i < CTX; i++) if (a->ctx[i] != b_->ctx[i]) { int e = i; while (e < CTX && e < i + 16 && a->ctx[e] != b_->ctx[e]) e++; if (k++ < 24) { SAG("    Platz %x:", i); for (int q = i; q < e; q++) SAG(" %02x", a->ctx[q]); SAG(" statt"); for (int q = i; q < e; q++) SAG(" %02x", b_->ctx[q]); SAG("\n"); } i = e; }
+}
+/* Ein anderer Thread hält das Programm dauernd an, sieht hinein und lässt es weiterlaufen. Davon darf es nichts merken */
+static volatile LONG angehalten; static int stoerart;
+static DWORD WINAPI stoeren(void *p) {
+    static _Alignas(16) CONTEXT c; uint64_t s = 12345;
+    for (;;) {
+        SuspendThread(p); c.ContextFlags = CONTEXT_FULL; if (GetThreadContext(p, &c) && stoerart == 2) SetThreadContext(p, &c);
+        ResumeThread(p); angehalten++; for (volatile int i = (int)(zz(&s) >> 50); i > 0; i--) { } if (!(angehalten & 15)) Sleep(1);
+    }
+    return 0;
 }
 int main(int argc, char **argv) {
     char pfad[MAX_PATH]; GetModuleFileNameA(0, pfad, MAX_PATH); char *ende = strrchr(pfad, '\\') + 1;
@@ -344,6 +361,7 @@ int main(int argc, char **argv) {
     FILE *d = fopen(pfad, "rb"); if (!d || fread(soll, 8, n, d) != n) { SAG("soll.bin fehlt\n"); return 1; } fclose(d);
     int sek = atoi(argv[3]); uint64_t s = strtoull(argv[4], 0, 0) * 0x9E3779B97F4A7C15ull | 1, laeufe = 0; int immer = 0, selten = 0, gemeldet = 0; double t1 = jetzt(), te = 0;
     SAG("gebaut in %.1f s\n", t1 - t0);
+    if (argc > 6) { stoerart = atoi(argv[6]); HANDLE ich; DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &ich, 0, 0, DUPLICATE_SAME_ACCESS); CreateThread(0, 0, stoeren, ich, 0, 0); }
     while (jetzt() - t1 < sek) {
         uint32_t f = laeufe < n ? (uint32_t)laeufe : (uint32_t)((zz(&s) >> 32) % n); if (laeufe == n) te = jetzt() - t1; laeufe++;
         laufen(&z, f, ort(beginn[f]), fahnen[f]);
@@ -353,6 +371,6 @@ int main(int argc, char **argv) {
             else { selten++; if (gemeldet++ < 12) { SAG("SELTEN FALSCH: Folge %u, Lauf %llu, %.1f s, wieder %d\n", f, (unsigned long long)laeufe, jetzt() - t1, wieder); for (int k = 0; k < 4; k++) { laufen(&y, f, ort(beginn[f]), fahnen[f]); if (summe(&y) == soll[f]) break; } unterschied(&z, &y); } }
         }
     }
-    SAG("zufall %s: %llu Laeufe, erster Durchgang %.1f s, immer falsch %d, selten falsch %d\n", argv[4], (unsigned long long)laeufe, te, immer, selten);
+    SAG("zufall %s: %llu Laeufe, erster Durchgang %.1f s, immer falsch %d, selten falsch %d, angehalten %ld\n", argv[4], (unsigned long long)laeufe, te, immer, selten, angehalten);
     return selten ? 3 : immer ? 2 : 0;
 }
