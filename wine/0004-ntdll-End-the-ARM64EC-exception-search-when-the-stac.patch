@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: port <port@localhost>
 Date: Sat, 2 Jan 2027 14:34:22 +0000
-Subject: [PATCH 4/5] ntdll: End the ARM64EC exception search when the stack
+Subject: [PATCH 4/6] ntdll: End the ARM64EC exception search when the stack
  cannot be walked any further
 
 A walk through frames without unwind data can end up in a frame that does not

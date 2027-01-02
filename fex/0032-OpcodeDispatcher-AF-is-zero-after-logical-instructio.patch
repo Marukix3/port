@@ -1,0 +1,109 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: port <port@localhost>
+Date: Sat, 2 Jan 2027 18:14:59 +0000
+Subject: [PATCH 32/33] OpcodeDispatcher: AF is zero after logical instructions
+
+Officially it is undefined after AND, OR, XOR and TEST, but every processor
+clears it, and programs can see that with PUSHF and LAHF. Until now it was what
+an unrelated instruction had left.
+---
+ .../Source/Interface/Core/OpcodeDispatcher.cpp | 18 +++++++++---------
+ .../Source/Interface/Core/OpcodeDispatcher.h   |  1 +
+ .../Interface/Core/OpcodeDispatcher/Flags.cpp  |  8 +++++++-
+ 3 files changed, 17 insertions(+), 10 deletions(-)
+
+diff --git a/FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp b/FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp
+index 42f4f25..b728dc6 100644
+--- a/FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp
++++ b/FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp
+@@ -1006,18 +1006,19 @@ void OpDispatchBuilder::TESTOp(OpcodeArgs, uint32_t SrcIndex, bool DestRAX) {
+   if (Dest == Src) {
+     // Optimize out the AND.
+     SetNZP_ZeroCV(Size, Src);
++    ZeroAFLogical(Src);
+   } else if (Size < OpSize::i32Bit && AlwaysNonnegative) {
+     // If we know the result is always nonnegative, we can use a 32-bit test.
+     auto Res = _And(OpSize::i32Bit, Dest, Src);
+     CalculatePF(Res);
+     SetNZ_ZeroCV(OpSize::i32Bit, Res);
++    ZeroAFLogical(Res);
+   } else {
+     HandleNZ00Write();
+-    CalculatePF(_AndWithFlags(Size, Dest, Src));
++    Ref Res = _AndWithFlags(Size, Dest, Src);
++    CalculatePF(Res);
++    ZeroAFLogical(Res);
+   }
+-
+-  InvalidateAF();
+-  AcidTestFlags(X86State::RFLAG_AF_RAW_LOC);
+ }
+ 
+ void OpDispatchBuilder::ARPLOp(OpcodeArgs) {
+@@ -4825,8 +4826,9 @@ void OpDispatchBuilder::ALUOp(OpcodeArgs, FEXCore::IR::IROps ALUIROp, FEXCore::I
+     // encodable. This is optimal and works regardless of the opsize.
+     auto Zero = LoadGPR(Op->Dest.Data.GPR.GPR);
+     HandleNZ00Write();
+-    InvalidateAF();
+-    CalculatePF(SubWithFlags(OpSize::i32Bit, Zero, Zero));
++    Ref Result = SubWithFlags(OpSize::i32Bit, Zero, Zero);
++    CalculatePF(Result);
++    ZeroAFLogical(Result);
+     CFInverted = true;
+     FlushRegisterCache();
+ 
+@@ -4904,14 +4906,12 @@ void OpDispatchBuilder::ALUOp(OpcodeArgs, FEXCore::IR::IROps ALUIROp, FEXCore::I
+   case FEXCore::IR::IROps::OP_AND:
+   case FEXCore::IR::IROps::OP_OR: {
+     CalculateFlags_Logical(Size, Result);
+-    AcidTestFlags(X86State::RFLAG_AF_RAW_LOC);
+     break;
+   }
+   case FEXCore::IR::IROps::OP_ANDWITHFLAGS: {
+     HandleNZ00Write();
+     CalculatePF(Result);
+-    InvalidateAF();
+-    AcidTestFlags(X86State::RFLAG_AF_RAW_LOC);
++    ZeroAFLogical(Result);
+     break;
+   }
+   default: break;
+diff --git a/FEXCore/Source/Interface/Core/OpcodeDispatcher.h b/FEXCore/Source/Interface/Core/OpcodeDispatcher.h
+index 2bc0003..2fd2ea8 100644
+--- a/FEXCore/Source/Interface/Core/OpcodeDispatcher.h
++++ b/FEXCore/Source/Interface/Core/OpcodeDispatcher.h
+@@ -2516,6 +2516,7 @@ private:
+   Ref CalculateAFForDecimal(Ref A);
+   void CalculatePF(Ref Res);
+   void CalculateAF(Ref Src1, Ref Src2);
++  void ZeroAFLogical(Ref Res);
+ 
+   Ref IncrementByCarry(OpSize OpSize, Ref Src);
+ 
+diff --git a/FEXCore/Source/Interface/Core/OpcodeDispatcher/Flags.cpp b/FEXCore/Source/Interface/Core/OpcodeDispatcher/Flags.cpp
+index 858e7a4..4b5f990 100644
+--- a/FEXCore/Source/Interface/Core/OpcodeDispatcher/Flags.cpp
++++ b/FEXCore/Source/Interface/Core/OpcodeDispatcher/Flags.cpp
+@@ -224,6 +224,12 @@ void OpDispatchBuilder::CalculatePF(Ref Res) {
+   SetRFLAG<FEXCore::X86State::RFLAG_PF_RAW_LOC>(Res);
+ }
+ 
++void OpDispatchBuilder::ZeroAFLogical(Ref Res) {
++  // After AND, OR, XOR and TEST, AF is officially undefined. But every processor clears it there, and programs see that with PUSHF and LAHF.
++  // It is read as the XOR with what PF has got, so the same value there means zero.
++  SetRFLAG<FEXCore::X86State::RFLAG_AF_RAW_LOC>(Res);
++}
++
+ void OpDispatchBuilder::CalculateAF(Ref Src1, Ref Src2) {
+   // We only care about bit 4 in the subsequent XOR. If we'll XOR with 0,
+   // there's no sense XOR'ing at all. If we'll XOR with 1, that's just
+@@ -428,8 +434,8 @@ void OpDispatchBuilder::CalculateFlags_UMUL(Ref High) {
+ }
+ 
+ void OpDispatchBuilder::CalculateFlags_Logical(IR::OpSize SrcSize, Ref Res) {
+-  InvalidateAF();
+   SetNZP_ZeroCV(SrcSize, Res);
++  ZeroAFLogical(Res);
+ }
+ 
+ void OpDispatchBuilder::CalculateFlags_ShiftLeftImmediate(IR::OpSize SrcSize, Ref UnmaskedRes, Ref Src1, uint64_t Shift, bool DoubleWide) {

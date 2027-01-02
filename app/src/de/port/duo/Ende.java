@@ -38,15 +38,42 @@ final class Ende {
     static void begin() {
         next = 0;
         for (int i = 0; i < KEEP; i++) file(i).delete();
+        for (File f : traces()) f.delete();
+        for (File f : written()) f.delete();
+    }
+
+    /** Was die Übersetzung bei einem verbotenen Zugriff aufschreibt: die letzten Codestücke mit allen Registern, den Stapel und die geladenen Dateien. */
+    private static final String TRACE = "duo_spur_";
+    private static File[] list(File dir) {
+        File[] l = dir == null ? null : dir.listFiles(new java.io.FilenameFilter() { @Override public boolean accept(File d, String n) { return n.startsWith(TRACE) && n.endsWith(".bin"); } });
+        return l == null ? new File[0] : l;
+    }
+    /** Aufgehobene, aus den letzten Versuchen. */
+    static File[] traces() { return list(Engine.app.getFilesDir()); }
+    /** Solche, die noch in Laufwerk C des Spiels liegen. */
+    private static File[] written() {
+        try {
+            Container c = Engine.game == null ? null : Engine.container(Engine.game);
+            return list(c == null ? null : new File(c.getRootDir(), ".wine/drive_c"));
+        } catch (Exception e) { return new File[0]; }
+    }
+    /** Hebt sie auf, damit der nächste Versuch sie nicht überschreibt. */
+    static synchronized void keep(String mark) {
+        for (File f : written()) {
+            File to = new File(Engine.app.getFilesDir(), TRACE + mark + "_" + f.getName().substring(TRACE.length()));
+            if (!f.renameTo(to)) Log.w(Second.TAG, "Spur bleibt liegen: " + f);
+        }
     }
 
     /** Das Spiel ist gerade weg. Sammelt im Hintergrund ein, was noch da ist. exe: der Name des Programms, das es war. */
     static void collect(final String exe, final String what, final JSONObject g) {
-        final File f = file(next++ % KEEP);
+        final int number = next++;
+        final File f = file(number % KEEP);
         new Thread("port-ende") { @Override public void run() {
             try (PrintWriter w = new PrintWriter(new OutputStreamWriter(new FileOutputStream(f), "UTF-8"))) {
                 w.println(new Date() + " " + what);
                 Trace.remains(exe, w);
+                keep("" + (number % KEEP + 1));
                 own(g, w);
                 w.println("-- Zuletzt gemeldet");
                 tail(new StringReaderLines(GuestOutputTail.INSTANCE.snapshot()), w, "(?s)info:    .*|evshim.*|_r_debug.*");

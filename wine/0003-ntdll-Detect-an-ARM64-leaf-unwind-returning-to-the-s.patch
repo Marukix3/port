@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: butilly <butilly@users.noreply.github.com>
 Date: Sat, 2 Jan 2027 14:33:54 +0000
-Subject: [PATCH 3/5] ntdll: Detect an ARM64 leaf unwind returning to the same
+Subject: [PATCH 3/6] ntdll: Detect an ARM64 leaf unwind returning to the same
  context PC
 
 Taken from GameNative/proton-wine, branch fix/code-vein-proton-unwind-fix (b32bc1d0e2).

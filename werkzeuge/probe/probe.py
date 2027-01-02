@@ -5,7 +5,7 @@ installieren, öffnen, Spielordner wählen (vom PC und aus einer App wie GameHub
 Das Spiel ist ein eigenes kleines Windows-Programm (probe.c) in einem Ordner, der wie ein Unreal-Spiel aufgebaut ist. Die Menüseiten werden
 über die Entwicklerschnittstelle von Androids WebView gelesen, getippt wird aber mit echten Berührungen auf dem jeweiligen Bildschirm.
 """
-import base64
+import base64, struct
 import hashlib
 import html
 import io
@@ -742,12 +742,16 @@ def halbtot(oben, unten):
     unten.js("A.bericht()")
     warte(lambda: unten.js('schreibt===false'), 90, 1)
     adb('pull', '/sdcard/Documents/Port-Bericht.zip', 'bericht3.zip')
-    x = zipfile.ZipFile('bericht3.zip').read('bericht.txt').decode(errors='replace')
+    z = zipfile.ZipFile('bericht3.zip')
+    x = z.read('bericht.txt').decode(errors='replace')
     (AUS / 'bericht-halbtot.txt').write_text(x[:200000])
+    spuren = {n: z.read(n) for n in z.namelist() if n.startswith('duo_spur_')}
+    mine = [b for n, b in spuren.items() if n.startswith('duo_spur_1_') and b[:8] == b'DUOSPUR1' and struct.unpack_from('<Q', b, 24)[0] == 0x1234]
+    pruefe('Was vor einem verbotenen Zugriff geschah, liegt als Spur dabei', len(mine) == 1 and b'CodeVein-Win64-Shipping.exe' in mine[0], {n: (b[:8], len(b), [hex(v) for v in struct.unpack_from('<8Q', b, 8)]) for n, b in spuren.items()})
     e = x[x.find('== Ende des Spiels'):].split('\n== ')[0]
     pruefe('Der Bericht hält fest, was beim Absturz noch da war', 'Von CodeVein-Win64-Shipping.exe sind noch' in e and 'ends with 3, called by the main thread' in e and '-- Android dazu' in e, e[:1800])
     v = x[x.find('== Verlauf des Starts'):].split('\n== ')[0]
-    pruefe('Er zeigt auch den Verlauf des Starts', 'CodeVein-Win64-Shipping.exe' in v and re.search(r'\n\d+:\d\d  \d+ \(\d+\) \d+ %', v) and 'zuletzt' in v, v[:1500])
+    pruefe('Er zeigt auch den Verlauf des Starts', 'CodeVein-Win64-Shipping.exe' in v and re.search(r'\n\d+:\d\d  \d+ \(\d+\) \d+ %', v) and 'zuletzt' in v and re.search(r'Systemaufrufe seit dem Start: Nt\w+ \d+x', v), v[:3000])
     unten.js('Native.quit()')
     warte(lambda: unten.js("S.phase==='leer'"), 60)
     root(ordner + '; rm -f "$d/CodeVein-Win64-Shipping.exe"')

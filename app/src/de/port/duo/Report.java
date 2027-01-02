@@ -63,6 +63,12 @@ final class Report {
             log(w);
             w.flush();
             z.closeEntry();
+            Ende.keep("jetzt");
+            for (File f : Ende.traces()) {
+                z.putNextEntry(new ZipEntry(f.getName()));
+                try (java.io.InputStream i = new java.io.FileInputStream(f)) { byte[] b = new byte[65536]; for (int n; (n = i.read(b)) > 0; ) z.write(b, 0, n); }
+                z.closeEntry();
+            }
             Bitmap hw = s == null ? null : s.picture(), b = hw == null ? null : hw.copy(Bitmap.Config.ARGB_8888, false);
             if (b != null) {
                 ByteArrayOutputStream o = new ByteArrayOutputStream();

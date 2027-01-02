@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 2 Jan 2027 17:40:00 +0000
+Subject: [PATCH 6/6] ntdll: Carry the aux carry flag in a cpsr bit that the
+ unix side keeps
+
+---
+ dlls/ntdll/unwind.h | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/dlls/ntdll/unwind.h b/dlls/ntdll/unwind.h
+index 8e2a088..a37b72e 100644
+--- a/dlls/ntdll/unwind.h
++++ b/dlls/ntdll/unwind.h
+@@ -67,7 +67,8 @@ static inline UINT eflags_to_cpsr( UINT eflags )
+     /* parity and aux carry have no AArch64 equivalent; carry them in RES0 bits 26/27 so the
+      * emulator gets them back on continue (only NZCV ever reaches the hardware) */
+     if (eflags & 0x0004) ret |= 0x04000000;  /* parity */
+-    if (eflags & 0x0010) ret |= 0x08000000;  /* aux carry */
++    /* the unix side drops bit 27, see cpsr_user_mask, so use one that it keeps and Linux ignores as well */
++    if (eflags & 0x0010) ret |= 0x08008000;  /* aux carry */
+     return ret;
+ }
+ 
+@@ -81,7 +82,7 @@ static inline UINT cpsr_to_eflags( UINT cpsr )
+     if (cpsr & 0x40000000) ret |= 0x0040;  /* zero */
+     if (cpsr & 0x80000000) ret |= 0x0080;  /* negative */
+     if (cpsr & 0x04000000) ret |= 0x0004;  /* parity */
+-    if (cpsr & 0x08000000) ret |= 0x0010;  /* aux carry */
++    if (cpsr & 0x08008000) ret |= 0x0010;  /* aux carry */
+     return ret;
+ }
+ 

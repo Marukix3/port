@@ -290,6 +290,12 @@ static DWORD WINAPI startbild(void *x) {
     for (MSG m; GetMessageW(&m, NULL, 0, 0) > 0; ) DispatchMessageW(&m);
     return 0;
 }
+/* Ein verbotener Zugriff, den das Programm selbst auffängt. Was davor geschah, soll danach im Bericht liegen */
+static LONG WINAPI hinweg(EXCEPTION_POINTERS *e) {
+    if (e->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || e->ExceptionRecord->ExceptionInformation[1] != 0x1234) return EXCEPTION_CONTINUE_SEARCH;
+    e->ContextRecord->Rip += 8;
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
 static void halbtot(const char *exe) {
     static char ziel[MAX_PATH], z[MAX_PATH + 20];
     STARTUPINFOA si = { .cb = sizeof si };
@@ -496,7 +502,9 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
     H = GetSystemMetrics(SM_CYSCREEN);
     if (strstr(GetCommandLineA(), "-halbtot")) {
         CreateThread(NULL, 0, startbild, NULL, 0, NULL);
-        Sleep(9000);
+        Sleep(13000);
+        AddVectoredExceptionHandler(1, hinweg);
+        __asm__ volatile(".byte 0x48, 0x8b, 0x04, 0x25, 0x34, 0x12, 0, 0" ::: "rax");
         ExitThread(3);
     }
     strcpy(strrchr(exe, '\\') + 1, "protokoll.txt");

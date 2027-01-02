@@ -92,6 +92,7 @@ final class Trace {
         Map<Long, Integer> sizes = new HashMap<>();
         Map<Long, int[]> total = new HashMap<>(), part = new HashMap<>();
         Map<Long, String> modules = new HashMap<>(), texts = new HashMap<>();
+        String calls = "";
         FileDescriptor mem = null;
         long stats = 0, began = SystemClock.elapsedRealtime(), mark = began;
         long[] old = new long[6];
@@ -119,13 +120,16 @@ final class Trace {
                 now[0] = Math.max(old[0], cpu("/proc/" + pid + "/task/" + pid + "/stat"));
                 now[1] = Math.max(old[1], cpu("/proc/" + pid + "/stat"));
                 long f = 1;
-                ByteBuffer head = stats == 0 ? null : get(mem, stats, 0x3000);
+                ByteBuffer head = stats == 0 ? null : get(mem, stats, ALL);
                 if (head != null) {
                     f = Math.max(1, head.getLong(8));
                     for (int i = 0; i < CALLS; i++) now[5] += head.getInt(0x1000 + i * 4) + head.getInt(0x2000 + i * 4);
+                    calls = "Systemaufrufe seit dem Start: " + counts(mem, head, head, 0x1000, 1, 80) + "\n";
                 }
                 if (slot >= 0) { now[2] = slots.getLong(slot + 24); now[3] = slots.getLong(slot + 32); now[4] = slots.getLong(slot + 40) | slots.getLong(slot + 88) << 32; }
-                lines.append(String.format(Locale.ROOT, "%d:%02d  %.0f (%s) %.0f %%, %.0f %%, %.0f %%, %d, %d, %d", (t - began) / 60000, (t - began) / 1000 % 60, (now[0] - old[0]) / s, core(pid), (now[1] - old[1]) / s, (now[2] - old[2]) * 100.0 / f / s,
+                // Ist das Spiel schon weg, sind auch seine Zähler weg, und die Unterschiede wären Unsinn
+                if (stats != 0 && (head == null || slot < 0)) lines.append(String.format(Locale.ROOT, "%d:%02d  nicht mehr lesbar", (t - began) / 60000, (t - began) / 1000 % 60));
+                else lines.append(String.format(Locale.ROOT, "%d:%02d  %.0f (%s) %.0f %%, %.0f %%, %.0f %%, %d, %d, %d", (t - began) / 60000, (t - began) / 1000 % 60, (now[0] - old[0]) / s, core(pid), (now[1] - old[1]) / s, (now[2] - old[2]) * 100.0 / f / s,
                     (now[3] - old[3]) * 100.0 / f / s, (now[4] & 0xffffffffL) - (old[4] & 0xffffffffL), (now[4] >>> 32) - (old[4] >>> 32), now[5] - old[5]));
                 old = now;
                 List<Map.Entry<Long, int[]>> most = most(part);
@@ -145,7 +149,7 @@ final class Trace {
                     for (long rip : recent) lines.append(' ').append(where(mem, rip, modules));
                     lines.append('\n');
                 }
-                synchronized (stories) { if (at < stories.size()) stories.set(at, lines + "insgesamt " + total.size() + " Stellen, die häufigsten:\n" + sum); }
+                synchronized (stories) { if (at < stories.size()) stories.set(at, lines + calls + "insgesamt " + total.size() + " Stellen, die häufigsten:\n" + sum); }
                 if (lines.length() > 60000) break;
             }
         } catch (ErrnoException e) { Log.w(Second.TAG, "Verlauf", e); }
@@ -379,15 +383,16 @@ final class Trace {
         for (int i = 0; i < l.size() && i < n; i++) o.append(i > 0 ? ", " : "").append(l.get(i).getKey()).append(' ').append(l.get(i).getValue()).append('x');
         return o.toString();
     }
-    private static String counts(FileDescriptor mem, ByteBuffer a, ByteBuffer b, int at, double s) {
+    private static String counts(FileDescriptor mem, ByteBuffer a, ByteBuffer b, int at, double s) { return counts(mem, a, b, at, s, 16); }
+    private static String counts(FileDescriptor mem, ByteBuffer a, ByteBuffer b, int at, double s, int most) {
         Map<String, Integer> m = new HashMap<>();
         for (int i = 0; i < CALLS; i++) {
             int n = b.getInt(at + i * 4), d = n - a.getInt(at + i * 4);
             if (n == 0) continue;
             ByteBuffer x = get(mem, b.getLong(NAMES + i * 8), 40);
-            m.put((x == null ? "Nr. " + i : text(x.array())) + " (" + Math.round(d / s) + "/s)", n);
+            m.put((x == null ? "Nr. " + i : text(x.array())) + (a == b ? "" : " (" + Math.round(d / s) + "/s)"), n);
         }
-        return m.isEmpty() ? "keine" : top(m, 16);
+        return m.isEmpty() ? "keine" : top(m, most);
     }
 
     // ---- Prozesse und Threads

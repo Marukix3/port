@@ -354,8 +354,9 @@ final class Engine {
         e.put("FEX_PORTSTATS", worked ? "0" : "1");                 // bis das Spiel einmal lief, misst die Übersetzung mit, womit es beschäftigt ist
         if (vein(g) && !worked) {                                   // und der Windows-Teil schreibt mit, woran ein Absturz lag
             e.put("WINEDEBUG", "+timestamp,+pid,+tid,+loaddll,+threadname");
-            e.put("FEX_SILENTLOG", "0");
-        } else for (String k : new String[] { "WINEDEBUG", "FEX_SILENTLOG" }) e.remove(k);
+            e.put("FEX_PORTTRACE", "16384");                        // und womit das Spiel zuletzt beschäftigt war, siehe Ende.traces
+        } else for (String k : new String[] { "WINEDEBUG", "FEX_PORTTRACE" }) e.remove(k);
+        e.remove("FEX_SILENTLOG");                                  // die Übersetzung selbst schreibt sonst bei jedem krummen Zugriff zwei Zeilen, das bremst
         int video = video(g);
         String dxvk = e.get("DXVK_CONFIG").replaceAll("\\s*dxgi\\.max(Device|Shared)Memory\\s*=\\s*\\d+\\s*(;|$)", "").replaceAll(";\\s*$", "");
         e.put("DXVK_CONFIG", (dxvk.isEmpty() ? "" : dxvk + "; ") + "dxgi.maxDeviceMemory = " + video + "; dxgi.maxSharedMemory = " + video);

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: x <x@x>
 Date: Sat, 2 Jan 2027 12:26:28 +0000
-Subject: [PATCH 29/29] Windows: code that checks itself instead of being
+Subject: [PATCH 29/33] Windows: code that checks itself instead of being
  write-protected
 
 Protected programs keep code and data side by side in one large section that is

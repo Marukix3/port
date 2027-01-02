@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Utkarsh Dalal <utkarsh.dalal@toptal.com>
 Date: Sat, 2 Jan 2027 14:33:54 +0000
-Subject: [PATCH 2/5] ntdll: leave the caller's stack alone on x64 syscall
+Subject: [PATCH 2/6] ntdll: leave the caller's stack alone on x64 syscall
  instructions
 
 On ARM64EC a syscall instruction in x64 code reaches invoke_arm64ec_syscall,

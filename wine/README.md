@@ -13,6 +13,7 @@ In Spielen mit Kopierschutz ist ein Teil des Codes verschleiert. Passiert dort e
 - **0003** erkennt eine Suche, die auf der Stelle tritt. Von GameNative für Code Vein geschrieben, noch nicht übernommen.
 - **0004** beendet die Suche, wenn es nicht weitergeht, so wie Windows das auch tut.
 - **0005** schreibt für den Bericht auf, an welchen Stellen Fehler auftraten und wer das Programm beendet hat.
+- **0006** reicht eine Fahne des Prozessors weiter, die sonst verloren geht, wenn ein Thread kurz angehalten wird. Gehört zu Patch 0031 in [`fex/`](../fex/README.md).
 
 Am Spiel und an seinem Kopierschutz ändert das nichts. Vier solche Fälle sind in `werkzeuge/probe/probe.c` (`fehler`) nachgestellt und laufen bei jeder Prüfung mit.
 
@@ -22,6 +23,6 @@ Am Spiel und an seinem Kopierschutz ändert das nichts. Vier solche Fälle sind 
 ./wine/bauen.sh
 ```
 
-Das Skript lädt die Quelltexte und den Compiler und legt `app/assets/duo/ntdll.dll` neu an. Gebraucht werden git, autoconf, flex, bison, gcc, make und python3. Ohne die fünf Patches kommt dabei bis auf den Zeitstempel genau die Datei heraus, die GameNative ausliefert.
+Das Skript lädt die Quelltexte und den Compiler und legt `app/assets/duo/ntdll.dll` neu an. Gebraucht werden git, autoconf, flex, bison, gcc, make und python3. Ohne die sechs Patches kommt dabei bis auf den Zeitstempel genau die Datei heraus, die GameNative ausliefert.
 
 Wine steht unter der LGPL 2.1 oder neuer.

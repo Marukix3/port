@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Utkarsh Dalal <utkarsh.dalal@toptal.com>
 Date: Sat, 2 Jan 2027 14:33:54 +0000
-Subject: [PATCH 1/5] ntdll: keep RtlIsEcCode inside the ARM64EC code bitmap
+Subject: [PATCH 1/6] ntdll: keep RtlIsEcCode inside the ARM64EC code bitmap
 
 RtlIsEcCode indexed the EC code bitmap without a range check. When an exception
 unwind walks through frames without unwind data it can pass a pointer past the

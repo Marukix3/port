@@ -63,7 +63,7 @@ Auf der Startseite stehen unter „Leistung“ vier Voreinstellungen. „Ausgewo
 
 Geprüft wird jede Fassung automatisch auf einem echten Android 13 mit ARM-Prozessor und zwei Bildschirmen, mit einem eigenen kleinen Windows-Programm als Testspiel: einrichten, starten, beide Bildschirme, Berührungen, Controller, anhalten, beenden, Spielstände.
 
-Mit Code Vein selbst klappen auf dem AYN Thor bisher das Einrichten, die Anmeldung und der Start bis zu seinem Startbild, mit Version 1.5 und dem echten Steam nach etwa zwei Minuten. Kurz danach stürzte es ab. Version 1.6 behebt einen Fehler im Windows-Teil, der genau dazu passt, aber mit dem echten Spiel ist das noch nicht bestätigt. Die Bildrate ist noch nicht gemessen. Die Positionen der Anzeigen sind in Spielbildern der PC-Version gemessen. Sitzt etwas daneben, lässt es sich unter „Mehr“ und „Ausschnitte anpassen“ verschieben.
+Mit Code Vein selbst klappen auf dem AYN Thor bisher das Einrichten, die Anmeldung und der Start: Mit Version 1.6 kam es über sein Startbild hinaus und lud 40 Sekunden lang seine eigenen Daten, dann stürzte es ab. Woran das liegt, ist noch nicht sicher. Version 1.7 lädt viel schneller, behebt mehrere Fehler in der Übersetzung und zeichnet die letzten Schritte vor einem Absturz auf. Die Bildrate ist noch nicht gemessen. Die Positionen der Anzeigen sind in Spielbildern der PC-Version gemessen. Sitzt etwas daneben, lässt es sich unter „Mehr“ und „Ausschnitte anpassen“ verschieben.
 
 Oben bleiben die kleinen Anzeigen des Spiels zu sehen, weil Code Vein sie fest im Bild hat.
 
@@ -85,8 +85,8 @@ Der eigene Code liegt in `app/`, die Werkzeuge und die Prüfung in `werkzeuge/`.
 ## Dank und Lizenz
 
 - Der Windows-Teil ist [GameNative 1.4.3](https://github.com/utkarshdalal/GameNative/tree/v1.4.3) (GPL-3.0) mit Wine, FEX, DXVK und weiteren Projekten. Geändert sind die Startseite, die Bildausgabe für den zweiten Bildschirm, Name und Symbol, dazu ein behobener Absturz beim Beenden. Update-Hinweis und Nutzungsstatistik sind abgeschaltet. Was genau geändert wird, steht in `werkzeuge/bauen.py`.
-- Die Prozessor-Übersetzung ist [FEX](https://github.com/FEX-Emu/FEX) (MIT) mit den [Änderungen von GameNative](https://github.com/GameNative/FEX) und zwei eigenen. Was die machen und wie man sie baut, steht in [`fex/`](fex/README.md).
-- Die `ntdll.dll` ist die aus [GameNatives Proton](https://github.com/GameNative/proton-wine) (LGPL 2.1 oder neuer) mit fünf Korrekturen, drei davon von den Entwicklern von GameNative. Mehr dazu in [`wine/`](wine/README.md).
+- Die Prozessor-Übersetzung ist [FEX](https://github.com/FEX-Emu/FEX) (MIT) mit den [Änderungen von GameNative](https://github.com/GameNative/FEX) und sechs eigenen. Was die machen und wie man sie baut, steht in [`fex/`](fex/README.md).
+- Die `ntdll.dll` ist die aus [GameNatives Proton](https://github.com/GameNative/proton-wine) (LGPL 2.1 oder neuer) mit sechs Korrekturen, drei davon von den Entwicklern von GameNative. Mehr dazu in [`wine/`](wine/README.md).
 - [SilksongAndroid](https://github.com/jakobkhansen/SilksongAndroid) (MIT) hat beschrieben, wie der AYN Thor Tasten zwischen den Bildschirmen verteilt.
 - Vorbild für die Aufteilung ist [Elden DS](https://github.com/Hargels/elden-DS).
 

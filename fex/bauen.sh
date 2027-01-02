@@ -1,5 +1,5 @@
 #!/bin/sh
-# Baut die Prozessor-Übersetzung der App: FEX mit den Änderungen von GameNative und dem Patch aus diesem Ordner.
+# Baut die Prozessor-Übersetzung der App: FEX mit den Änderungen von GameNative und den Patches aus diesem Ordner.
 set -e
 hier=$(cd "$(dirname "$0")" && pwd)
 ort=${1:-$hier/../teile/fex}
@@ -22,9 +22,10 @@ if [ ! -d src ]; then
   cd ..
 fi
 
+# Die Bezeichnung der Fassung bleibt gleich: Programme können sie abfragen, und für einen Kopierschutz wäre es sonst jedes Mal ein anderer Rechner
 for z in arm64ec aarch64; do
   cmake -S src -B "bau-$z" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=Data/CMake/toolchain_mingw.cmake -DMINGW_TRIPLE=$z-w64-mingw32 \
-    -DENABLE_LTO=False -DENABLE_ASSERTIONS=False -DENABLE_JEMALLOC_GLIBC_ALLOC=False -DBUILD_TESTING=False -DTUNE_ARCH=generic -DTUNE_CPU=none -DRANGES_NATIVE=OFF > /dev/null
+    -DENABLE_LTO=False -DENABLE_ASSERTIONS=False -DENABLE_JEMALLOC_GLIBC_ALLOC=False -DBUILD_TESTING=False -DOVERRIDE_VERSION=FEX-2611.1-27-gfd49c6f -DTUNE_ARCH=generic -DTUNE_CPU=none -DRANGES_NATIVE=OFF > /dev/null
   cmake --build "bau-$z"
 done
 

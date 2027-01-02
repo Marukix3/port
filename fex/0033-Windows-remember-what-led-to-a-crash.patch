@@ -1,0 +1,437 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: port <port@localhost>
+Date: Sat, 2 Jan 2027 18:14:59 +0000
+Subject: [PATCH 33/33] Windows: remember what led to a crash
+
+With FEX_PORTTRACE=<entries> each thread keeps the registers at the start of its
+last blocks of validated code and of its last calls into native code, and when
+it is suspended or goes on from a context. At an access violation they go to
+C:\duo_spur_<pid>_<n>.bin, together with the code of these blocks, the stack,
+and a list of the modules. With that, the way to the crash can be followed step
+by step afterwards.
+---
+ .../Source/Interface/Config/Config.json.in    |   8 +
+ FEXCore/Source/Interface/Context/Context.h    |   1 +
+ .../Core/ArchHelpers/Arm64Emitter.cpp         |  30 +++
+ .../Interface/Core/ArchHelpers/Arm64Emitter.h |   3 +
+ FEXCore/Source/Interface/Core/Core.cpp        |   3 +
+ .../Interface/Core/Dispatcher/Dispatcher.cpp  |   4 +
+ .../Source/Interface/Core/JIT/BranchOps.cpp   |   8 +
+ FEXCore/include/FEXCore/Core/CoreState.h      |   7 +
+ Source/Windows/ARM64EC/Module.cpp             |   9 +
+ Source/Windows/ARM64EC/PortTrace.h            | 185 ++++++++++++++++++
+ 10 files changed, 258 insertions(+)
+ create mode 100644 Source/Windows/ARM64EC/PortTrace.h
+
+diff --git a/FEXCore/Source/Interface/Config/Config.json.in b/FEXCore/Source/Interface/Config/Config.json.in
+index 97368e3..e1ea719 100644
+--- a/FEXCore/Source/Interface/Config/Config.json.in
++++ b/FEXCore/Source/Interface/Config/Config.json.in
+@@ -687,6 +687,14 @@
+           "This is required to ensure a split-lock doesn't tear inside the process"
+         ]
+       },
++      "PortTrace": {
++        "Type": "uint32",
++        "Default": "0",
++        "AffectsCodeGen": "true",
++        "Desc": [
++          "Blocks of validated code that each thread remembers with all registers, to find out what led to a crash"
++        ]
++      },
+       "SplitLockCalls": {
+         "Type": "bool",
+         "Default": "true",
+diff --git a/FEXCore/Source/Interface/Context/Context.h b/FEXCore/Source/Interface/Context/Context.h
+index d20f006..30c1f8c 100644
+--- a/FEXCore/Source/Interface/Context/Context.h
++++ b/FEXCore/Source/Interface/Context/Context.h
+@@ -428,6 +428,7 @@ public:
+     FEX_CONFIG_OPT(SoftwareRNG, SOFTWARERNG);
+     FEX_CONFIG_OPT(StrictInProcessSplitLocks, STRICTINPROCESSSPLITLOCKS);
+     FEX_CONFIG_OPT(SplitLockCalls, SPLITLOCKCALLS);
++    FEX_CONFIG_OPT(PortTrace, PORTTRACE);
+     FEX_CONFIG_OPT(MonoHacks, MONOHACKS);
+     FEX_CONFIG_OPT(JITFeatures, JITFEATURES);
+   } Config;
+diff --git a/FEXCore/Source/Interface/Core/ArchHelpers/Arm64Emitter.cpp b/FEXCore/Source/Interface/Core/ArchHelpers/Arm64Emitter.cpp
+index 12b8144..23b3afb 100644
+--- a/FEXCore/Source/Interface/Core/ArchHelpers/Arm64Emitter.cpp
++++ b/FEXCore/Source/Interface/Core/ArchHelpers/Arm64Emitter.cpp
+@@ -678,6 +678,36 @@ void Arm64Emitter::FillSpecialRegs(ARMEmitter::Register TmpReg, ARMEmitter::Regi
+   }
+ }
+ 
++void Arm64Emitter::EmitTraceEntry(ARMEmitter::XRegister RIP, bool Native) {
++  ARMEmitter::ForwardLabel l_Done, l_NotAtEnd;
++  ldr(TMP1, STATE.R(), offsetof(FEXCore::Core::CpuStateFrame, TraceCursor));
++  (void)cbz(ARMEmitter::Size::i64Bit, TMP1, &l_Done);
++
++  if (Native) {
++    orr(ARMEmitter::Size::i64Bit, TMP2, RIP, 1ULL << 63);
++    str(TMP2, TMP1, 0);
++  } else {
++    str(RIP, TMP1, 0);
++  }
++  mrs(TMP2, ARMEmitter::SystemRegister::NZCV);
++  str(TMP2, TMP1, 8);
++  stp<ARMEmitter::IndexType::OFFSET>(REG_PF.W(), REG_AF.W(), TMP1, 16);
++  mrs(TMP2, ARMEmitter::SystemRegister::CNTVCT_EL0);
++  str(TMP2, TMP1, 24);
++  for (size_t i = 0; i < 16; i += 2) {
++    stp<ARMEmitter::IndexType::OFFSET>(StaticRegisters[i].X(), StaticRegisters[i + 1].X(), TMP1, 32 + i * 8);
++  }
++
++  add(ARMEmitter::Size::i64Bit, TMP1, TMP1, FEXCore::Core::CpuStateFrame::TraceEntrySize);
++  ldr(TMP2, STATE.R(), offsetof(FEXCore::Core::CpuStateFrame, TraceEnd));
++  sub(ARMEmitter::Size::i64Bit, TMP2, TMP2, TMP1);
++  (void)cbnz(ARMEmitter::Size::i64Bit, TMP2, &l_NotAtEnd);
++  ldr(TMP1, STATE.R(), offsetof(FEXCore::Core::CpuStateFrame, TraceBegin));
++  (void)Bind(&l_NotAtEnd);
++  str(TMP1, STATE.R(), offsetof(FEXCore::Core::CpuStateFrame, TraceCursor));
++  (void)Bind(&l_Done);
++}
++
+ void Arm64Emitter::SpillStaticRegs(ARMEmitter::Register TmpReg, SpillStaticRegOptions Options) {
+ #ifndef VIXL_SIMULATOR
+   if (EmitterCTX->HostFeatures.SupportsAFP) {
+diff --git a/FEXCore/Source/Interface/Core/ArchHelpers/Arm64Emitter.h b/FEXCore/Source/Interface/Core/ArchHelpers/Arm64Emitter.h
+index 5ad6e7b..4890a51 100644
+--- a/FEXCore/Source/Interface/Core/ArchHelpers/Arm64Emitter.h
++++ b/FEXCore/Source/Interface/Core/ArchHelpers/Arm64Emitter.h
+@@ -166,6 +166,9 @@ protected:
+   };
+ 
+   void SpillStaticRegs(ARMEmitter::Register TmpReg, SpillStaticRegOptions Options);
++
++  // Writes an entry to the thread's trace, if it has one: RIP, the guest's registers and flags, and the time. Uses TMP1, TMP2 and nothing else.
++  void EmitTraceEntry(ARMEmitter::XRegister RIP, bool Native);
+   void FillStaticRegs(FillStaticRegOptions Options);
+ 
+ 
+diff --git a/FEXCore/Source/Interface/Core/Core.cpp b/FEXCore/Source/Interface/Core/Core.cpp
+index 9d997dd..24d3c01 100644
+--- a/FEXCore/Source/Interface/Core/Core.cpp
++++ b/FEXCore/Source/Interface/Core/Core.cpp
+@@ -1600,6 +1600,9 @@ ContextImpl::GenerateIR(FEXCore::Core::InternalThreadState* Thread, uint64_t Gue
+           return;
+         }
+ 
++        // The jump below does this anyway, but then a trace would see flags that are not in their final form
++        Thread->OpDispatcher->FlushRegisterCache();
++
+         const int64_t Offset = Block.DecodedInstructions[First].PC - GuestRIP;
+         auto CRC = Thread->OpDispatcher->Constant(FEXCore::Utils::crc32(Bytes.data(), Bytes.size()));
+         auto CodeChanged = Thread->OpDispatcher->_ValidateCode(CRC, Thread->OpDispatcher->_EntrypointOffset(GPRSize, Offset), Bytes.size());
+diff --git a/FEXCore/Source/Interface/Core/Dispatcher/Dispatcher.cpp b/FEXCore/Source/Interface/Core/Dispatcher/Dispatcher.cpp
+index b4cc9f3..4892866 100644
+--- a/FEXCore/Source/Interface/Core/Dispatcher/Dispatcher.cpp
++++ b/FEXCore/Source/Interface/Core/Dispatcher/Dispatcher.cpp
+@@ -195,6 +195,10 @@ void Dispatcher::EmitDispatcher() {
+   lsrv(ARMEmitter::Size::i64Bit, TMP1, TMP1, TMP2);
+   (void)tbz(TMP1, 0, &l_NotECCode);
+ 
++  if (CTX->Config.PortTrace) {
++    EmitTraceEntry(RipReg, true);
++  }
++
+   str(REG_CALLRET_SP, STATE_PTR(CpuStateFrame, State.callret_sp));
+ 
+   add(ARMEmitter::Size::i64Bit, ARMEmitter::Reg::rsp, StaticRegisters[X86State::REG_RSP], 0);
+diff --git a/FEXCore/Source/Interface/Core/JIT/BranchOps.cpp b/FEXCore/Source/Interface/Core/JIT/BranchOps.cpp
+index 65b3e21..be366df 100644
+--- a/FEXCore/Source/Interface/Core/JIT/BranchOps.cpp
++++ b/FEXCore/Source/Interface/Core/JIT/BranchOps.cpp
+@@ -82,6 +82,10 @@ DEF_OP(ExitFunction) {
+ #ifdef ARCHITECTURE_arm64ec
+     if (NewRIP < EC_CODE_BITMAP_MAX_ADDRESS && RtlIsEcCode(NewRIP)) {
+       str(REG_CALLRET_SP, STATE_PTR(CpuStateFrame, State.callret_sp));
++      if (CTX->Config.PortTrace) {
++        LoadConstant(ARMEmitter::Size::i64Bit, TMP3, NewRIP);
++        EmitTraceEntry(TMP3, true);
++      }
+       add(ARMEmitter::Size::i64Bit, ARMEmitter::Reg::rsp, StaticRegisters[X86State::REG_RSP], 0);
+       if (Op->PatchSiteAddress) {
+         InsertGuestPatchableMove(RelocationTypes::RELOC_GUEST_PATCHABLE_RIP_MOVE, EC_CALL_CHECKER_PC_REG, NewRIP, Op->PatchSiteAddress,
+@@ -332,6 +336,10 @@ DEF_OP(ValidateCode) {
+   const auto Dst = GetReg(Node);
+   const auto CRC32Reg = GetReg(Op->crc);
+ 
++  if (CTX->Config.PortTrace) {
++    EmitTraceEntry(Base, false);
++  }
++
+   // Changes to TMP1
+   auto WorkingReg = ARMEmitter::XReg::zr;
+   auto BaseReg = TMP2;
+diff --git a/FEXCore/include/FEXCore/Core/CoreState.h b/FEXCore/include/FEXCore/Core/CoreState.h
+index 9636e7a..66b6447 100644
+--- a/FEXCore/include/FEXCore/Core/CoreState.h
++++ b/FEXCore/include/FEXCore/Core/CoreState.h
+@@ -487,6 +487,12 @@ struct CpuStateFrame {
+   // Kept behind everything else, so that code from a disk cache of an older version still finds its pointers.
+   uint64_t SplitAtomicHandler {};
+   uint64_t SplitAtomicFunction {};
++
++  // The last blocks of this thread, see Arm64Emitter::EmitTraceEntry. TraceCursor is where the next entry goes.
++  static constexpr uint32_t TraceEntrySize = 160;
++  uint64_t TraceCursor {};
++  uint64_t TraceBegin {};
++  uint64_t TraceEnd {};
+ };
+ static_assert(offsetof(CpuStateFrame, State) == 0, "CPUState must be first member in CpuStateFrame");
+ static_assert(offsetof(CpuStateFrame, Pointers) % 8 == 0, "JITPointers need to be aligned to 8 bytes");
+@@ -496,6 +502,7 @@ static_assert(offsetof(CpuStateFrame, Pointers) + sizeof(CpuStateFrame::Pointers
+ static_assert(offsetof(CpuStateFrame, IndirectBranchSeen) <= 32760, "Indirect branch sampling fields need an ldr immediate offset");
+ static_assert(offsetof(CpuStateFrame, CodeMapBlockMarkerHandler) <= 32760, "The block marker handler needs an ldr immediate offset");
+ static_assert(offsetof(CpuStateFrame, SplitAtomicFunction) <= 32760, "The split atomic handler needs an ldr immediate offset");
++static_assert(offsetof(CpuStateFrame, TraceEnd) <= 32760, "The trace needs an ldr immediate offset");
+ static_assert(std::is_standard_layout<CpuStateFrame>::value, "This needs to be standard layout");
+ static_assert(sizeof(CpuStateFrame::SynchronousFaultData) == 16, "This needs to be 16 bytes");
+ static_assert(alignof(CpuStateFrame::SynchronousFaultDataStruct) == 8, "This needs to be 8 bytes");
+diff --git a/Source/Windows/ARM64EC/Module.cpp b/Source/Windows/ARM64EC/Module.cpp
+index 6af8d31..4e71b11 100644
+--- a/Source/Windows/ARM64EC/Module.cpp
++++ b/Source/Windows/ARM64EC/Module.cpp
+@@ -39,6 +39,7 @@ $end_info$
+ #include "Common/InvalidationTracker.h"
+ #include "Common/GeneratedCode.h"
+ #include "PortStats.h"
++#include "PortTrace.h"
+ #include "Common/Threads.h"
+ #include "Common/OvercommitTracker.h"
+ #include "Common/TSOHandlerConfig.h"
+@@ -772,6 +773,7 @@ static void RaiseException(FEXCore::Core::InternalThreadState* Thread, const EXC
+   BOOL FirstChance = TRUE;
+   EXCEPTION_RECORD GuestRec = FEX::Windows::HandleGuestException(Fault, Rec, GuestContext.Pc, GuestContext.X8, GuestContext.X0, FirstChance);
+   HandleGuardPage(GuestRec);
++  FEX::Windows::PortTrace::Write(Thread, GuestRec, Thread->CurrentFrame->State.gregs, GuestContext.Pc, EFlags, NtReadVirtualMemoryNative);
+   if (GuestRec.ExceptionCode == EXCEPTION_SINGLE_STEP) {
+     GuestContext.Cpsr &= ~(1 << 21); // PSTATE.SS
+   } else if (GuestRec.ExceptionCode == EXCEPTION_BREAKPOINT) {
+@@ -1323,6 +1325,7 @@ extern "C" void SyncThreadContext(CONTEXT* Context) {
+   const uint64_t PreviousRIP = Thread->CurrentFrame->State.rip;
+   Exception::LoadStateFromECContext(Thread, *Context);
+   RestoreBelowStack(Thread, Context->Rsp);
++  FEX::Windows::PortTrace::Note(Thread, FEX::Windows::PortTrace::Continued, Context->EFlags);
+ 
+   // Code map extension kind 2. A resume at the same RIP (thread suspend and resume) is not a new entry, and a context
+   // that continues in native code does not enter the JIT here.
+@@ -1554,6 +1557,7 @@ bool ResetToConsistentStateImpl(const ThreadCPUArea CPUArea, EXCEPTION_RECORD* E
+     *NativeContext = Exception::StoreStateToPackedECContext(Thread, NativeContext->Fpcr, NativeContext->Fpsr);
+     LogMan::Msg::DFmt("Suspending: RIP: {:X} SP: {:X}", NativeContext->Pc, NativeContext->Sp);
+     SaveBelowStack(Thread, NativeContext->Sp);
++    FEX::Windows::PortTrace::Note(Thread, FEX::Windows::PortTrace::Suspended, CTX->ReconstructCompactedEFLAGS(Thread, false, nullptr, 0));
+     CPUArea.Area->InSimulation = 0;
+     *CPUArea.Area->SuspendDoorbell = 0;
+     return true;
+@@ -1905,6 +1909,10 @@ NTSTATUS ThreadInit() {
+   Exception::LoadStateFromECContext(Thread, CPUArea.ContextAmd64().AMD64_Context);
+ 
+   Thread->FrontendPtr = new FrontendThreadData();
++  {
++    FEX_CONFIG_OPT(PortTrace, PORTTRACE);
++    FEX::Windows::PortTrace::InitializeThread(Thread, PortTrace());
++  }
+ 
+   {
+     auto ThreadTID = GetCurrentThreadId();
+@@ -1994,6 +2002,7 @@ NTSTATUS ThreadTerm(HANDLE Thread, LONG ExitCode) {
+   delete[] ThreadState->CurrentFrame->State.segment_arrays[FEXCore::Core::CPUState::SEGMENT_ARRAY_INDEX_GDT];
+ 
+   FEX::Windows::CallRetStack::DestroyThread(ThreadState);
++  FEX::Windows::PortTrace::DestroyThread(ThreadState);
+   CTX->DestroyThread(ThreadState);
+   ::VirtualFree(reinterpret_cast<void*>(CPUArea.EmulatorStackLimit()), 0, MEM_RELEASE);
+   if (ThreadTID == GetCurrentThreadId()) {
+diff --git a/Source/Windows/ARM64EC/PortTrace.h b/Source/Windows/ARM64EC/PortTrace.h
+new file mode 100644
+index 0000000..d4d7496
+--- /dev/null
++++ b/Source/Windows/ARM64EC/PortTrace.h
+@@ -0,0 +1,185 @@
++// SPDX-License-Identifier: MIT
++#pragma once
++// Writes down what led to an access violation: with FEX_PORTTRACE=<entries> every thread keeps the registers at the start of its last blocks of
++// validated code and of its last calls into native code. When one faults, its entries go to C:\duo_spur_<pid>_<n>.bin, oldest first, together with
++// the code it ran, the stack and the modules. See Arm64Emitter::EmitTraceEntry for the entries.
++
++#include <FEXCore/Core/CoreState.h>
++#include <FEXCore/Debug/InternalThreadState.h>
++#include <FEXCore/fextl/fmt.h>
++#include <FEXCore/fextl/vector.h>
++
++#include <algorithm>
++#include <atomic>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++
++namespace FEX::Windows::PortTrace {
++struct Entry {
++  uint64_t RIP; // With one of the bits below, or the start of a block
++  uint64_t NZCV; // For Suspended and Continued the guest's flags instead
++  uint32_t PF, AF;
++  uint64_t Time;
++  uint64_t GPRs[16];
++};
++static_assert(sizeof(Entry) == FEXCore::Core::CpuStateFrame::TraceEntrySize);
++
++// A call from guest code to this native address; the thread stops here, because another one suspends it; it goes on from a context
++constexpr uint64_t Call = 1ULL << 63, Suspended = 1ULL << 62, Continued = 1ULL << 61;
++
++constexpr uint64_t SmallRing = 64, ShortFile = 4096;
++inline std::atomic<uint32_t> Threads {}, Files {}, SmallFiles {};
++
++static inline void InitializeThread(FEXCore::Core::InternalThreadState* Thread, uint32_t Entries) {
++  if (!Entries) {
++    return;
++  }
++  // It is mostly the main thread that runs the protection, so that one remembers the most
++  switch (Threads.fetch_add(1)) {
++  case 0: Entries *= 4; break;
++  case 1: break;
++  default: Entries = SmallRing;
++  }
++  auto* Frame = Thread->CurrentFrame;
++  const auto Base = reinterpret_cast<uint64_t>(::VirtualAlloc(nullptr, Entries * sizeof(Entry), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
++  if (!Base) {
++    return;
++  }
++  Frame->TraceBegin = Frame->TraceCursor = Base;
++  Frame->TraceEnd = Base + Entries * sizeof(Entry);
++}
++
++static inline void DestroyThread(FEXCore::Core::InternalThreadState* Thread) {
++  if (Thread->CurrentFrame->TraceBegin) {
++    ::VirtualFree(reinterpret_cast<void*>(Thread->CurrentFrame->TraceBegin), 0, MEM_RELEASE);
++    Thread->CurrentFrame->TraceBegin = Thread->CurrentFrame->TraceCursor = 0;
++  }
++}
++
++static inline void Note(FEXCore::Core::InternalThreadState* Thread, uint64_t What, uint32_t EFlags) {
++  auto* Frame = Thread->CurrentFrame;
++  if (!Frame->TraceCursor) {
++    return;
++  }
++  auto* Item = reinterpret_cast<Entry*>(Frame->TraceCursor);
++  Item->RIP = Frame->State.rip | What;
++  Item->NZCV = EFlags;
++  Item->PF = Item->AF = 0;
++  __asm volatile("mrs %0, cntvct_el0" : "=r"(Item->Time));
++  memcpy(Item->GPRs, Frame->State.gregs, sizeof(Item->GPRs));
++  const uint64_t Next = Frame->TraceCursor + sizeof(Entry);
++  Frame->TraceCursor = Next == Frame->TraceEnd ? Frame->TraceBegin : Next;
++}
++
++using ReadFn = NTSTATUS (*)(HANDLE, const void*, void*, SIZE_T, SIZE_T*);
++
++// Kind, address, size, data
++static inline void WriteMemory(FILE* File, ReadFn Read, uint64_t Kind, uint64_t Address, uint64_t Size) {
++  static uint8_t Buffer[0x1000];
++  // Page by page, and only those that can be read
++  while (Size) {
++    const uint64_t Part = std::min<uint64_t>(Size, 0x1000 - (Address & 0xfff));
++    SIZE_T Done {};
++    if (!Read(NtCurrentProcess(), reinterpret_cast<const void*>(Address), Buffer, Part, &Done) && Done == Part) {
++      const uint64_t Head[3] = {Kind, Address, Part};
++      fwrite(Head, 1, sizeof(Head), File);
++      fwrite(Buffer, 1, Part, File);
++    }
++    Address += Part;
++    Size -= Part;
++  }
++}
++
++static inline void Write(FEXCore::Core::InternalThreadState* Thread, const EXCEPTION_RECORD& Rec, const uint64_t* GPRs, uint64_t RIP, uint32_t EFlags, ReadFn Read) {
++  const auto* Frame = Thread->CurrentFrame;
++  if (!Frame->TraceBegin || Rec.ExceptionCode != STATUS_ACCESS_VIOLATION) {
++    return;
++  }
++  const uint64_t RingSize = (Frame->TraceEnd - Frame->TraceBegin) / sizeof(Entry);
++  const bool Small = RingSize <= SmallRing;
++  auto& Number = Small ? SmallFiles : Files;
++  static std::atomic<uint32_t> Busy {};
++  if (Number.load() >= 3 || Busy.exchange(1)) {
++    return;
++  }
++  const auto Index = Number.fetch_add(1);
++  const auto Path = fextl::fmt::format("C:\\duo_spur_{}_{}{}.bin", GetCurrentProcessId(), Small ? "k" : "", Index);
++  if (FILE* File = fopen(Path.c_str(), "wb")) {
++    // The first one has everything, it is the one that matters in most cases
++    const uint64_t Count = Index ? std::min(RingSize, ShortFile) : RingSize;
++    const auto* Ring = reinterpret_cast<const Entry*>(Frame->TraceBegin);
++    const uint64_t Oldest = ((Frame->TraceCursor - Frame->TraceBegin) / sizeof(Entry) + RingSize - Count) % RingSize;
++    fextl::vector<Entry> Entries(Count);
++    for (uint64_t i = 0; i < Count; ++i) {
++      Entries[i] = Ring[(Oldest + i) % RingSize];
++    }
++    uint64_t Head[32] = {0x31525550534f5544ULL /* DUOSPUR1 */,
++                         Rec.ExceptionCode,
++                         Rec.ExceptionInformation[0],
++                         Rec.ExceptionInformation[1],
++                         RIP,
++                         EFlags,
++                         GetCurrentThreadId(),
++                         Count,
++                         0,
++                         sizeof(Entry)};
++    memcpy(&Head[10], GPRs, 16 * sizeof(uint64_t));
++    Head[26] = reinterpret_cast<uint64_t>(NtCurrentTeb());
++    const uint64_t PEB = *reinterpret_cast<const uint64_t*>(reinterpret_cast<uint64_t>(NtCurrentTeb()) + 0x60);
++    Head[27] = PEB;
++    __asm volatile("mrs %0, cntvct_el0" : "=r"(Head[28]));
++    __asm volatile("mrs %0, cntfrq_el0" : "=r"(Head[29]));
++    fwrite(Head, 1, sizeof(Head), File);
++    fwrite(Entries.data(), sizeof(Entry), Count, File);
++
++    // The code of all these blocks, each once
++    fextl::vector<uint64_t> Blocks;
++    Blocks.reserve(Count);
++    for (uint64_t i = 0; i < Count; ++i) {
++      if (Entries[i].RIP && !(Entries[i].RIP & (Call | Suspended | Continued))) {
++        Blocks.push_back(Entries[i].RIP);
++      }
++    }
++    Blocks.push_back(RIP);
++    std::sort(Blocks.begin(), Blocks.end());
++    Blocks.erase(std::unique(Blocks.begin(), Blocks.end()), Blocks.end());
++    uint64_t Written {};
++    for (const uint64_t Block : Blocks) {
++      const uint64_t Begin = std::max(Block, Written), End = Block + 320;
++      if (Begin < End) {
++        WriteMemory(File, Read, 1, Begin, End - Begin);
++        Written = End;
++      }
++    }
++
++    const uint64_t StackPointer = GPRs[FEXCore::X86State::REG_RSP];
++    WriteMemory(File, Read, 2, StackPointer - 0x1000, 0x5000);
++    WriteMemory(File, Read, 3, reinterpret_cast<uint64_t>(NtCurrentTeb()), 0x1000);
++    WriteMemory(File, Read, 3, PEB, 0x800);
++    WriteMemory(File, Read, 3, 0x7ffe0000, 0x1000);
++    // What the registers point to
++    for (size_t i = 0; i < 16; ++i) {
++      WriteMemory(File, Read, 4, (GPRs[i] & ~0xfULL) - 0x80, 0x200);
++    }
++
++    // Modules: kind 5, base, size, then the length of the name and the name
++    // These structures are not in every header, but their layout is fixed: PEB->Ldr, its InLoadOrderModuleList, and there DllBase, SizeOfImage, BaseDllName
++    const auto Get = [](uint64_t Address) { return *reinterpret_cast<const uint64_t*>(Address); };
++    const uint64_t List = Get(PEB + 0x18) + 0x10;
++    uint32_t Modules {};
++    for (uint64_t Item = Get(List); Item != List && Modules < 300; Item = Get(Item), ++Modules) {
++      char Name[64] {};
++      const auto* Text = reinterpret_cast<const wchar_t*>(Get(Item + 0x60));
++      for (size_t i = 0; i < std::min<size_t>(static_cast<uint16_t>(Get(Item + 0x58)) / 2, 63); ++i) {
++        Name[i] = static_cast<char>(Text[i]);
++      }
++      const uint64_t Head5[4] = {5, Get(Item + 0x30), sizeof(uint64_t) + sizeof(Name), static_cast<uint32_t>(Get(Item + 0x40))};
++      fwrite(Head5, 1, sizeof(Head5), File);
++      fwrite(Name, 1, sizeof(Name), File);
++    }
++    fclose(File);
++  }
++  Busy.store(0);
++}
++} // namespace FEX::Windows::PortTrace
