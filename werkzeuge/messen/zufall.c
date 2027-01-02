@@ -361,7 +361,7 @@ int main(int argc, char **argv) {
     FILE *d = fopen(pfad, "rb"); if (!d || fread(soll, 8, n, d) != n) { SAG("soll.bin fehlt\n"); return 1; } fclose(d);
     int sek = atoi(argv[3]); uint64_t s = strtoull(argv[4], 0, 0) * 0x9E3779B97F4A7C15ull | 1, laeufe = 0; int immer = 0, selten = 0, gemeldet = 0; double t1 = jetzt(), te = 0;
     SAG("gebaut in %.1f s\n", t1 - t0); HANDLE stoerer = 0;
-    if (argc > 6) { stoerart = atoi(argv[6]); HANDLE ich; DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &ich, 0, 0, DUPLICATE_SAME_ACCESS); stoerer = CreateThread(0, 0, stoeren, ich, 0, 0); }
+    if (argc > 6 && atoi(argv[6])) { stoerart = atoi(argv[6]); HANDLE ich; DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &ich, 0, 0, DUPLICATE_SAME_ACCESS); stoerer = CreateThread(0, 0, stoeren, ich, 0, 0); }
     while (jetzt() - t1 < sek) {
         uint32_t f = laeufe < n ? (uint32_t)laeufe : (uint32_t)((zz(&s) >> 32) % n); if (laeufe == n) te = jetzt() - t1; laeufe++;
         laufen(&z, f, ort(beginn[f]), fahnen[f]);
@@ -373,5 +373,8 @@ int main(int argc, char **argv) {
     }
     genug = 1; if (stoerer) WaitForSingleObject(stoerer, 5000);
     SAG("zufall %s: %llu Laeufe, erster Durchgang %.1f s, immer falsch %d, selten falsch %d, angehalten %ld\n", argv[4], (unsigned long long)laeufe, te, immer, selten, angehalten);
+    if (argc > 7) {                                                     /* zum Schluss ein Absturz, für den Fahrtenschreiber */
+        unsigned char *c = ort(ZELLEN - 1); static const unsigned char b_[] = {0x48, 0x31, 0xC0, 0x48, 0x8B, 0x80, 0x34, 0x12, 0, 0}; memcpy(c, b_, sizeof b_); fuelle(&z, 1); vm_start(c, &z);
+    }
     return selten ? 3 : immer ? 2 : 0;
 }
