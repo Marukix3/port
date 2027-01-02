@@ -123,7 +123,7 @@ if vorbereiten():
         adb('push', str(neu), '/data/local/tmp/neu.dll')
         root(f'cp -p {fex} {fex}.alt; cp /data/local/tmp/neu.dll {fex}.neu; chown {uid}:{uid} {fex}.neu; chmod 700 {fex}.neu; mv {fex}.neu {fex}')
         leser = subprocess.Popen(['sudo', 'python3', 'werkzeuge/messen/lies.py', 'messen.exe'], stdout=open('out/zaehler.txt', 'w'), stderr=subprocess.STDOUT)
-        lauf(neu.stem, env, uid, exe, THOR)
+        lauf(neu.stem, env, uid, exe, dict(THOR, FEX_PORTSTATS='1'))
         subprocess.run(['sudo', 'pkill', '-f', 'lies.py'])
         z = open('out/zaehler.txt').read().splitlines()
         sag('Zähler\n' + '\n'.join(x[:900] for x in z[:2] + z[-3:]))
