@@ -29,8 +29,8 @@ Inoffizielles Fanprojekt, nicht von Bandai Namco, Valve, AYN oder GameNative. Sp
 | nur in deinem Steam-Konto | Tippe auf „Über Steam laden“, melde dich an und lade Code Vein in der Bibliothek herunter. |
 
 4. Tippe auf „In die App kopieren“. Das dauert einige Minuten. Das Original bleibt liegen, du kannst es danach selbst löschen.
-5. Tippe auf „Bei Steam anmelden“. Das Spiel hat einen Kopierschutz und startet ohne dein Konto nicht. Danach kommst du von selbst zurück.
-6. Tippe auf „Starten“. Beim ersten Mal lädt die App den Windows-Teil herunter, das dauert einige Minuten. Unten steht die ganze Zeit, was gerade passiert.
+5. Tippe auf „Starten“. Beim ersten Mal erscheint ein QR-Code: Öffne die Steam-App auf deinem Handy, tippe dort auf „Steam Guard“ und scanne ihn. Das Spiel hat einen Kopierschutz und fragt bei Steam nach, ob es dir gehört. Das ist nur einmal nötig.
+6. Danach startet das Spiel von selbst. Beim ersten Mal lädt die App den Windows-Teil herunter, das dauert einige Minuten. Unten steht die ganze Zeit, was gerade passiert.
 
 Eine neue Fassung installierst du einfach über die alte, Spiel und Spielstände bleiben erhalten.
 
@@ -45,11 +45,13 @@ Eine neue Fassung installierst du einfach über die alte, Spiel und Spielstände
 | Ganze Karte | Die Karte des Gebiets aus dem Menü, groß. |
 | Mehr | Bildrate, Anhalten, Beenden, Ausschnitte verschieben, Tastatur und Maus, Bericht. |
 
+Für Online-Koop gibt es auf der Startseite einen Schalter, der das echte Steam im Hintergrund mitstartet. Mit Code Vein ist das noch nicht getestet.
+
 Mit zwei Fingern kannst du Menü und Karte vergrößern und schieben. Code Vein läuft weiter, während sein Menü offen ist. Öffne es also nur an sicheren Stellen.
 
 ## Wenn kein Bild kommt
 
-Code Vein startet sehr langsam. Auch auf dem PC [berichten Spieler von 5 bis 10 Minuten](https://steamcommunity.com/app/678960/discussions/0/599656544865368205/), bis überhaupt etwas zu sehen ist. So lange bleibt oben das Titelbild stehen, und unten steht, ob das Spiel noch arbeitet. Lass es einfach laufen, am besten am Ladegerät.
+Code Vein startet manchmal langsam. Auch auf dem PC [berichten Spieler von 5 bis 10 Minuten](https://steamcommunity.com/app/678960/discussions/0/599656544865368205/), bis überhaupt etwas zu sehen ist. So lange bleibt oben das Titelbild stehen, und unten steht, ob das Spiel noch arbeitet. Bleib solange in der App, sonst hält das Spiel an.
 
 Tut das Spiel nichts mehr oder beendet es sich vorher selbst, startet die App es von selbst mit der nächsten Grafikeinstellung, insgesamt gibt es drei. Die, mit der ein Bild kam, behält sie. Hilft keine, tippe auf „Bericht speichern“. Der Bericht liegt danach unter „Dokumente“.
 
@@ -67,7 +69,7 @@ Oben bleiben die kleinen Anzeigen des Spiels zu sehen, weil Code Vein sie fest i
 
 ## Fehler melden
 
-Spiele kurz und tippe dann auf „Mehr“ und „Bericht speichern“. Der Bericht liegt danach unter `Dokumente/Port-Bericht.zip`. Er enthält technische Angaben, ein Bild des Spiels, den Aufbau der Spieldaten und die Gründe früherer Abstürze. Zeilen zu Konten lässt die App weg.
+Spiele kurz und tippe dann auf „Mehr“ und „Bericht speichern“. Der Bericht liegt danach unter `Dokumente/Port-Bericht.zip`. Er enthält technische Angaben, ein Bild des Spiels, den Aufbau der Spieldaten, die Gründe früherer Abstürze und eine kurze Messung, womit das Spiel gerade beschäftigt ist. Zeilen zu Konten lässt die App weg.
 
 ## Selbst bauen
 
@@ -83,6 +85,7 @@ Der eigene Code liegt in `app/`, die Werkzeuge und die Prüfung in `werkzeuge/`.
 ## Dank und Lizenz
 
 - Der Windows-Teil ist [GameNative 1.4.3](https://github.com/utkarshdalal/GameNative/tree/v1.4.3) (GPL-3.0) mit Wine, FEX, DXVK und weiteren Projekten. Geändert sind die Startseite, die Bildausgabe für den zweiten Bildschirm, Name und Symbol. Update-Hinweis und Nutzungsstatistik sind abgeschaltet. Was genau geändert wird, steht in `werkzeuge/bauen.py`.
+- Die Prozessor-Übersetzung ist [FEX](https://github.com/FEX-Emu/FEX) (MIT) mit den [Änderungen von GameNative](https://github.com/GameNative/FEX) und einer eigenen. Was die macht und wie man sie baut, steht in [`fex/`](fex/README.md).
 - [SilksongAndroid](https://github.com/jakobkhansen/SilksongAndroid) (MIT) hat beschrieben, wie der AYN Thor Tasten zwischen den Bildschirmen verteilt.
 - Vorbild für die Aufteilung ist [Elden DS](https://github.com/Hargels/elden-DS).
 

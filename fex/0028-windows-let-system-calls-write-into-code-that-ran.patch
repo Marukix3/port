@@ -1,0 +1,604 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 2 Jan 2027 11:28:02 +0000
+Subject: [PATCH] Windows: let system calls write into code that already ran
+
+Pages with translated code are write-protected to notice self-modifying
+code. A store from the guest takes the fault, drops the translations and
+gets its page back. A system call that copies into such a page fails
+instead: the kernel side returns STATUS_ACCESS_VIOLATION, or
+STATUS_PARTIAL_COPY for NtWriteVirtualMemory, and the guest's code keeps
+its old bytes. Protected programs repair their code at startup by reading
+pieces of it from a named pipe, right into pages that ran before, so they
+hang or run into the placeholders. Until now only P5R.exe was handled, by
+holding two locks during the whole read.
+
+Make the pages writable before NtReadFile, NtReadVirtualMemory and
+NtWriteVirtualMemory, leave them untrapped until the call returns, and drop
+what was translated meanwhile. No lock is held during the call, so a read
+that blocks forever does not stop other threads.
+
+Also:
+- Report PAGE_EXECUTE_WRITECOPY for trapped pages of a writable code section
+  in an image. Only PAGE_EXECUTE_READWRITE was restored in what
+  NtQueryVirtualMemory reports.
+- Point x4 past the return address when the x64 caller left rsp only 8-byte
+  aligned, entry thunks read the fifth argument and up from [x4, #0x20]
+  (FEX-Emu/FEX#6015).
+- PortStats: counters at a fixed address that the launcher reads from
+  outside to tell what a program is busy with.
+---
+ Source/Windows/ARM64EC/Module.S               |  36 +++-
+ Source/Windows/ARM64EC/Module.cpp             | 159 +++++++++++++++---
+ Source/Windows/ARM64EC/PortStats.h            |  45 +++++
+ Source/Windows/Common/InvalidationTracker.cpp |  64 ++++++-
+ Source/Windows/Common/InvalidationTracker.h   |  16 +-
+ 5 files changed, 286 insertions(+), 34 deletions(-)
+ create mode 100644 Source/Windows/ARM64EC/PortStats.h
+
+diff --git a/Source/Windows/ARM64EC/Module.S b/Source/Windows/ARM64EC/Module.S
+index 0ceed51..aa3b4ab 100644
+--- a/Source/Windows/ARM64EC/Module.S
++++ b/Source/Windows/ARM64EC/Module.S
+@@ -92,6 +92,8 @@ ret_sp_misaligned:
+   // In the case of the x64 caller leaving sp only 8-byte aligned, leave the return address on the stack to keep 16-byte
+   // alignment and have the callee return to an x86 ret instruction. FEX can then return to the actual caller keeping
+   // the misaligned RSP.
++  // The entry thunk expects x4 past the return address and reads the fifth argument and up from [x4, #0x20], so skip it.
++  add x4, x4, #0x8
+   adrp lr, X64ReturnInstr
+   ldr lr, [lr, #:lo12:X64ReturnInstr]
+   br x17
+@@ -148,14 +150,26 @@ DIRECT_SYSCALL_WRAPPER("#NtRaiseExceptionNative", WineNtRaiseExceptionSyscallId)
+ DIRECT_SYSCALL_WRAPPER("#NtAllocateVirtualMemoryNative", WineNtAllocateVirtualMemorySyscallId)
+ DIRECT_SYSCALL_WRAPPER("#NtProtectVirtualMemoryNative", WineNtProtectVirtualMemorySyscallId)
+ DIRECT_SYSCALL_WRAPPER("#NtQueryVirtualMemoryNative", WineNtQueryVirtualMemorySyscallId)
++DIRECT_SYSCALL_WRAPPER("#NtReadVirtualMemoryNative", HookReadVirtualMemoryId)
++DIRECT_SYSCALL_WRAPPER("#NtWriteVirtualMemoryNative", HookWriteVirtualMemoryId)
+ 
+   // Installed into ntdll's __wine_syscall_dispatcher pointer. Wine's syscall stubs enter here with the syscall number
+-  // in x8, the stub's caller's return address in x9 and x30 pointing at the stub's own ret. Every syscall but the two
+-  // below goes straight on to Wine's dispatcher with all registers untouched. Those two branch to a C++ wrapper with
+-  // x30 set to the original caller, as if the caller had called the wrapper, and the wrapper issues the real syscall
+-  // through the saved dispatcher (the *Native wrappers above).
++  // in x8, the stub's caller's return address in x9 and x30 pointing at the stub's own ret. Every syscall but the four
++  // below goes straight on to Wine's dispatcher with all registers but x16 and x17 untouched. Those four branch to a C++
++  // wrapper with x30 set to the original caller, as if the caller had called the wrapper, and the wrapper issues the real
++  // syscall through the saved dispatcher (the *Native wrappers above).
+ .global SyscallDispatcherHook
+ SyscallDispatcherHook:
++  adrp x16, PortStatsPtr
++  ldr x16, [x16, #:lo12:PortStatsPtr]
++  cbz x16, 5f
++  cmp x8, #1024
++  b.hs 5f
++  add x16, x16, #1, lsl #12 // PortStats::NativeSyscalls
++  ldr w17, [x16, x8, lsl #2]
++  add w17, w17, #1
++  str w17, [x16, x8, lsl #2]
++5:
+   adrp x16, HookQueryVirtualMemoryId
+   ldr x16, [x16, #:lo12:HookQueryVirtualMemoryId]
+   cmp x8, x16
+@@ -164,6 +178,14 @@ SyscallDispatcherHook:
+   ldr x16, [x16, #:lo12:HookProtectVirtualMemoryId]
+   cmp x8, x16
+   b.eq 2f
++  adrp x16, HookReadVirtualMemoryId
++  ldr x16, [x16, #:lo12:HookReadVirtualMemoryId]
++  cmp x8, x16
++  b.eq 3f
++  adrp x16, HookWriteVirtualMemoryId
++  ldr x16, [x16, #:lo12:HookWriteVirtualMemoryId]
++  cmp x8, x16
++  b.eq 4f
+   adrp x16, WineSyscallDispatcher
+   ldr x16, [x16, #:lo12:WineSyscallDispatcher]
+   br x16
+@@ -173,6 +195,12 @@ SyscallDispatcherHook:
+ 2:
+   mov x30, x9
+   b "#NtProtectVirtualMemoryHooked"
++3:
++  mov x30, x9
++  b "#NtReadVirtualMemoryHooked"
++4:
++  mov x30, x9
++  b "#NtWriteVirtualMemoryHooked"
+ 
+   // A replacement for the standard ARM64EC call checker that ignores any FFS patches and always redirects to a function's
+   // native implementation. As the only library FEX calls into is NTDLL, this is done using a LUT generated at init time.
+diff --git a/Source/Windows/ARM64EC/Module.cpp b/Source/Windows/ARM64EC/Module.cpp
+index 6f289bb..c15368a 100644
+--- a/Source/Windows/ARM64EC/Module.cpp
++++ b/Source/Windows/ARM64EC/Module.cpp
+@@ -38,6 +38,7 @@ $end_info$
+ #include "Common/ImageTracker.h"
+ #include "Common/InvalidationTracker.h"
+ #include "Common/GeneratedCode.h"
++#include "PortStats.h"
+ #include "Common/Threads.h"
+ #include "Common/OvercommitTracker.h"
+ #include "Common/TSOHandlerConfig.h"
+@@ -65,6 +66,8 @@ $end_info$
+ #include <winnt.h>
+ #include <wine/debug.h>
+ 
++using FEX::Windows::PortStats;
++
+ namespace Exception {
+ class ECSyscallHandler;
+ }
+@@ -100,6 +103,10 @@ uint64_t WineNtQueryVirtualMemorySyscallId = ~0ULL;
+ void** WineSyscallDispatcherPtr;
+ uint64_t HookQueryVirtualMemoryId = ~0ULL;
+ uint64_t HookProtectVirtualMemoryId = ~0ULL;
++uint64_t HookReadVirtualMemoryId = ~0ULL;
++uint64_t HookWriteVirtualMemoryId = ~0ULL;
++std::array<const char*, 0x200> WineSyscallNames {};
++FEX::Windows::PortStats* PortStatsPtr;
+ // Counters that show, from outside the process, that the filter is live in it and how often it changed a result.
+ // Marker is "SMCHIDE1" in memory, so the block can also be found by scanning.
+ struct {
+@@ -116,6 +123,8 @@ NTSTATUS NtQueryVirtualMemoryNative(HANDLE, LPCVOID, MEMORY_INFORMATION_CLASS, P
+ NTSTATUS NtAllocateVirtualMemoryNative(HANDLE, PVOID*, ULONG_PTR, SIZE_T*, ULONG, ULONG);
+ NTSTATUS NtProtectVirtualMemoryNative(HANDLE, PVOID*, SIZE_T*, ULONG, ULONG*);
+ NTSTATUS NtRaiseExceptionNative(EXCEPTION_RECORD*, ARM64_NT_CONTEXT*, BOOL);
++NTSTATUS NtReadVirtualMemoryNative(HANDLE, const void*, void*, SIZE_T, SIZE_T*);
++NTSTATUS NtWriteVirtualMemoryNative(HANDLE, void*, const void*, SIZE_T, SIZE_T*);
+ static fextl::string AppConfigName {};
+ 
+ [[noreturn]]
+@@ -161,7 +170,7 @@ struct ThreadCPUArea {
+ };
+ 
+ struct FrontendThreadData {
+-  bool InLockedRWXRead {};
++  bool GuestWrite {}; // The system call this thread is in writes to RWX memory
+ };
+ 
+ namespace {
+@@ -282,6 +291,7 @@ void ParseWineSyscallNumbers(HMODULE NtDll) {
+ 
+   for (auto it = SyscallTable.begin(); it != SyscallTableEnd; it++) {
+     uint32_t CurSyscallId = static_cast<uint32_t>(std::distance(SyscallTable.begin(), it));
++    WineSyscallNames[CurSyscallId] = it->Name;
+     if (strcmp(it->Name, "NtContinue") == 0) {
+       WineNtContinueSyscallId = CurSyscallId;
+     } else if (strcmp(it->Name, "NtAllocateVirtualMemory") == 0) {
+@@ -292,6 +302,10 @@ void ParseWineSyscallNumbers(HMODULE NtDll) {
+       WineNtRaiseExceptionSyscallId = CurSyscallId;
+     } else if (strcmp(it->Name, "NtQueryVirtualMemory") == 0) {
+       WineNtQueryVirtualMemorySyscallId = CurSyscallId;
++    } else if (strcmp(it->Name, "NtReadVirtualMemory") == 0) {
++      HookReadVirtualMemoryId = CurSyscallId;
++    } else if (strcmp(it->Name, "NtWriteVirtualMemory") == 0) {
++      HookWriteVirtualMemoryId = CurSyscallId;
+     }
+   }
+ }
+@@ -706,6 +720,9 @@ static void FastRaiseTo(EXCEPTION_RECORD& GuestRec, ARM64_NT_CONTEXT& GuestConte
+ }
+ 
+ static void RaiseException(FEXCore::Core::InternalThreadState* Thread, const EXCEPTION_RECORD& Rec, ARM64_NT_CONTEXT& GuestContext) {
++  if (PortStatsPtr) {
++    PortStatsPtr->Exceptions.fetch_add(1, std::memory_order_relaxed);
++  }
+   auto& Fault = Thread->CurrentFrame->SynchronousFaultData;
+ 
+   // X64 Windows always clears TF, DF and AF when handling an exception, restoring after.
+@@ -898,6 +915,9 @@ public:
+ 
+   void HandleSyscall(FEXCore::Core::CpuStateFrame* Frame) override {
+     ProcessPendingCrossProcessEmulatorWork();
++    if (const uint64_t Number = Frame->State.gregs[FEXCore::X86State::REG_RAX]; PortStatsPtr && Number < PortStats::SYSCALLS) {
++      __atomic_fetch_add(&PortStatsPtr->DirectSyscalls[Number], 1, __ATOMIC_RELAXED);
++    }
+ 
+     // Manually raise an exeption with the current JIT state packed into a native context, ntdll handles this and
+     // reenters the JIT (see dlls/ntdll/signal_arm64ec.c in wine).
+@@ -1013,8 +1033,9 @@ bool FixupBasicInformation(MEMORY_BASIC_INFORMATION* Info) {
+ 
+   // A trapped page splits the guest's region in two. Merge following pages that look the same to the guest, so the
+   // region boundaries match what the guest would see without the trap.
++  // A code section in an image can have thousands of them, there the boundaries are not worth a query for each.
+   uint64_t Next = Base + Info->RegionSize;
+-  for (int i = 0; i < 256; i++) {
++  for (int i = 0; i < (Info->Type == MEM_IMAGE ? 8 : 256); i++) {
+     if (!AnyFixed && !InvalidationTracker->IsTrapped(Next)) {
+       break;
+     }
+@@ -1161,6 +1182,57 @@ extern "C" NTSTATUS NtProtectVirtualMemoryHooked(HANDLE Process, PVOID* AddressP
+   return Status;
+ }
+ 
++// Like BTCpu64NotifyReadFile, for the other system calls that copy into memory of the program itself.
++class ScopedGuestWrite {
++public:
++  ScopedGuestWrite(const void* Address, SIZE_T Size)
++    : Address {reinterpret_cast<uint64_t>(Address)}
++    , Size {static_cast<uint64_t>(Size)} {
++    const auto CPUArea = GetCPUArea();
++    if (!InvalidationTracker || !CPUArea.ThreadState() || CPUArea.Area->InSyscallCallback ||
++        !InvalidationTracker->NeedsGuestWrite(this->Address, this->Size)) {
++      return;
++    }
++    CPUArea.Area->InSyscallCallback = true;
++    {
++      std::scoped_lock Lock(ThreadCreationMutex);
++      Active = InvalidationTracker->BeginGuestWrite(this->Address, this->Size);
++    }
++    CPUArea.Area->InSyscallCallback = false;
++    if (Active && PortStatsPtr) {
++      PortStatsPtr->CodeCopies.fetch_add(1, std::memory_order_relaxed);
++    }
++  }
++
++  ~ScopedGuestWrite() {
++    if (!Active) {
++      return;
++    }
++    const auto CPUArea = GetCPUArea();
++    CPUArea.Area->InSyscallCallback = true;
++    {
++      std::scoped_lock Lock(ThreadCreationMutex);
++      InvalidationTracker->EndGuestWrite(Address, Size);
++    }
++    CPUArea.Area->InSyscallCallback = false;
++  }
++
++private:
++  const uint64_t Address, Size;
++  bool Active {};
++};
++
++extern "C" NTSTATUS NtReadVirtualMemoryHooked(HANDLE Process, const void* Address, void* Buffer, SIZE_T Size, SIZE_T* Read) {
++  ScopedGuestWrite Write(Buffer, Size);
++  return NtReadVirtualMemoryNative(Process, Address, Buffer, Size, Read);
++}
++
++extern "C" NTSTATUS NtWriteVirtualMemoryHooked(HANDLE Process, void* Address, const void* Buffer, SIZE_T Size, SIZE_T* Written) {
++  const bool Self = IsCurrentProcess(Process);
++  ScopedGuestWrite Write(Address, Self ? Size : 0);
++  return NtWriteVirtualMemoryNative(Process, Address, Buffer, Size, Written);
++}
++
+ extern "C" void SyncThreadContext(CONTEXT* Context) {
+   ProcessPendingCrossProcessEmulatorWork();
+   auto* Thread = GetCPUArea().ThreadState();
+@@ -1235,6 +1307,19 @@ NTSTATUS ProcessInit() {
+   InvalidationTracker.emplace(*CTX, Threads);
+   ImageTracker.emplace(*CTX, false);
+ 
++  for (uint64_t i = 0; IsWine && i < PortStats::TRIES && !PortStatsPtr; i++) {
++    void* Base = reinterpret_cast<void*>(PortStats::BASE + i * PortStats::STEP);
++    SIZE_T Size = PortStats::SIZE;
++    if (!NtAllocateVirtualMemoryNative(NtCurrentProcess(), &Base, 0, &Size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE)) {
++      PortStatsPtr = static_cast<PortStats*>(Base);
++      __asm volatile("mrs %[Freq], CNTFRQ_EL0" : [Freq] "=r"(PortStatsPtr->CounterFrequency));
++      for (size_t Id = 0; Id < WineSyscallNames.size(); Id++) {
++        PortStatsPtr->SyscallNames[Id] = reinterpret_cast<uint64_t>(WineSyscallNames[Id]);
++      }
++      PortStatsPtr->Marker = PortStats::MARKER;
++    }
++  }
++
+   auto MainModule = reinterpret_cast<__TEB*>(NtCurrentTeb())->Peb->ImageBaseAddress;
+   HandleImageMap(reinterpret_cast<uint64_t>(MainModule), true);
+ 
+@@ -1351,6 +1436,9 @@ bool ResetToConsistentStateImpl(const ThreadCPUArea CPUArea, EXCEPTION_RECORD* E
+     std::scoped_lock Lock(ThreadCreationMutex);
+     if (InvalidationTracker && InvalidationTracker->HandleRWXAccessViolation(Thread, NativeContext->Pc, FaultAddress)) {
+       FEXCORE_PROFILE_INSTANT_INCREMENT(Thread, AccumulatedSMCCount, 1);
++      if (PortStatsPtr) {
++        PortStatsPtr->CodeWriteFaults.fetch_add(1, std::memory_order_relaxed);
++      }
+       if (CTX->IsAddressInCodeBuffer(Thread, NativeContext->Pc) && !CTX->IsCurrentBlockSingleInst(CPUArea.ThreadState()) &&
+           CTX->IsAddressInCurrentBlock(Thread, FaultAddress & FEXCore::Utils::FEX_PAGE_MASK, FEXCore::Utils::FEX_PAGE_SIZE)) {
+         // If we are not patching ourself (single inst block case) and potentially patching the current block, this is inline SMC. Reconstruct the current context (before the SMC write) then single step the write to reduce it to regular SMC.
+@@ -1660,30 +1748,25 @@ void BTCpu64NotifyReadFile(HANDLE Handle, void* Address, SIZE_T Size, BOOL After
+   //
+   // Additionally, async reads are still completely untracked with invalidation, which never worked before anyway.
+ 
+-  if (AppConfigName == "P5R.exe") {
+-    // Use the locking mechanism for (Persona 5 Royal AppID 1687950) which does exactly the problem described above.
+-    auto& InLockedRWXRead = GetFrontendThreadData(ThreadState)->InLockedRWXRead;
+-    if (!After) {
+-      ThreadCreationMutex.lock();
+-      CTX->GetCodeInvalidationMutex().lock();
+-      if (InvalidationTracker->BeginUntrackedWriteLocked(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size))) {
+-        InLockedRWXRead = true;
+-      } else {
+-        CTX->GetCodeInvalidationMutex().unlock();
+-        ThreadCreationMutex.unlock();
+-      }
+-    } else {
+-      if (InLockedRWXRead) {
+-        InLockedRWXRead = false;
+-        CTX->GetCodeInvalidationMutex().unlock();
+-        ThreadCreationMutex.unlock();
+-      }
++  // The pages are therefore made writable up front, for any RWX memory and without keeping a lock during the read. Protected programs depend on it:
++  // they repair their code at startup by reading pieces of it from a named pipe, right into pages that ran before.
++  auto& GuestWrite = GetFrontendThreadData(ThreadState)->GuestWrite;
++  if (!After) {
++    if (InvalidationTracker->NeedsGuestWrite(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size))) {
++      std::scoped_lock Lock(ThreadCreationMutex);
++      GuestWrite = InvalidationTracker->BeginGuestWrite(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size));
++    }
++  } else if (GuestWrite) {
++    GuestWrite = false;
++    if (PortStatsPtr) {
++      auto& Counter = Status == STATUS_SUCCESS ? PortStatsPtr->CodeReads :
++                      Status == STATUS_PENDING ? PortStatsPtr->CodeReadsPending :
++                                                 PortStatsPtr->CodeReadsFailed;
++      Counter.fetch_add(1, std::memory_order_relaxed);
+     }
+-
+-    return;
+-  }
+-
+-  if (After && Status == STATUS_SUCCESS) {
++    std::scoped_lock Lock(ThreadCreationMutex);
++    InvalidationTracker->EndGuestWrite(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size));
++  } else if (Status == STATUS_SUCCESS) {
+     std::scoped_lock Lock(ThreadCreationMutex);
+     InvalidationTracker->InvalidateAlignedInterval(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), false);
+   }
+@@ -1751,6 +1834,24 @@ NTSTATUS ThreadInit() {
+     Threads.emplace(ThreadTID, Thread);
+     if (StatAllocHandler) {
+       Thread->ThreadStats = StatAllocHandler->AllocateSlot(ThreadTID);
++    } else if (PortStatsPtr) {
++      for (auto& Slot : PortStatsPtr->Threads) {
++        if (!Slot.Used.load(std::memory_order_relaxed)) {
++          memset(&Slot, 0, sizeof(Slot));
++          Slot.Frame = reinterpret_cast<uint64_t>(Thread->CurrentFrame);
++          Slot.TID = ThreadTID;
++          // The counters only exist under Wine, so this is a system call of the Linux kernel: gettid
++          register uint64_t Number asm("x8") = 178;
++          register uint64_t Result asm("x0");
++          __asm volatile("svc #0" : "=r"(Result) : "r"(Number) : "memory", "cc");
++          Slot.Stats.TID.store(static_cast<uint32_t>(Result), std::memory_order_relaxed);
++          Slot.Used.store(1, std::memory_order_release);
++          // These take the time at every translation and lookup, so only on request
++          static const bool Timed = [] { const char* Value = getenv("FEX_PORTSTATS"); return Value && Value[0] == '1'; }();
++          Thread->ThreadStats = Timed ? &Slot.Stats : nullptr;
++          break;
++        }
++      }
+     }
+   }
+ 
+@@ -1798,6 +1899,14 @@ NTSTATUS ThreadTerm(HANDLE Thread, LONG ExitCode) {
+     Threads.erase(it);
+     if (StatAllocHandler) {
+       StatAllocHandler->DeallocateSlot(CPUArea.ThreadState()->ThreadStats);
++    } else if (PortStatsPtr) {
++      for (auto& Slot : PortStatsPtr->Threads) {
++        if (Slot.Used.load(std::memory_order_relaxed) && Slot.TID == ThreadTID) {
++          // The thread may still count until it is gone. Its slot only has to look free.
++          Slot.Used.store(0, std::memory_order_release);
++          break;
++        }
++      }
+     }
+   }
+   auto ThreadState = CPUArea.ThreadState();
+diff --git a/Source/Windows/ARM64EC/PortStats.h b/Source/Windows/ARM64EC/PortStats.h
+new file mode 100644
+index 0000000..fd1cf64
+--- /dev/null
++++ b/Source/Windows/ARM64EC/PortStats.h
+@@ -0,0 +1,45 @@
++// SPDX-License-Identifier: MIT
++#pragma once
++// Counters that another process of the same user can read from /proc/<pid>/mem while the program runs. They sit at a
++// fixed address, so nobody has to search for them. Nothing in here changes what the program does or sees. The times per
++// thread are only kept with FEX_PORTSTATS=1.
++
++#include <FEXCore/Utils/SHMStats.h>
++
++#include <atomic>
++#include <cstddef>
++#include <cstdint>
++
++namespace FEX::Windows {
++struct PortStats {
++  static constexpr uint64_t MARKER = 0x3158454654524F50ULL; // "PORTFEX1"
++  static constexpr uint64_t BASE = 0x450000000ULL, STEP = 0x10000000ULL, TRIES = 8, SIZE = 0x10000;
++  static constexpr size_t SYSCALLS = 1024, THREADS = 256;
++
++  struct Thread {
++    uint64_t Frame; // CpuStateFrame, starts with the header of the block that runs
++    uint32_t TID;
++    std::atomic<uint32_t> Used;
++    FEXCore::SHMStats::ThreadStats Stats; // its TID is the one of the host kernel
++  };
++
++  uint64_t Marker;
++  uint64_t CounterFrequency;
++  std::atomic<uint64_t> CodeWriteFaults;   // stores to pages that hold translated code
++  std::atomic<uint64_t> CodeReads;         // NtReadFile into RWX memory
++  std::atomic<uint64_t> CodeReadsFailed;
++  std::atomic<uint64_t> CodeReadsPending;  // finish later, see BTCpu64NotifyReadFile
++  std::atomic<uint64_t> CodeCopies;        // NtReadVirtualMemory and NtWriteVirtualMemory into RWX memory
++  std::atomic<uint64_t> Exceptions;        // exceptions the program got to see
++  uint64_t Pad[0x200 - 8];
++  uint32_t NativeSyscalls[SYSCALLS];       // at 0x1000, see SyscallDispatcherHook
++  uint32_t DirectSyscalls[SYSCALLS];       // by syscall instructions in the program itself
++  Thread Threads[THREADS];
++  uint64_t SyscallNames[SYSCALLS];         // addresses of their names in ntdll
++};
++static_assert(offsetof(PortStats, NativeSyscalls) == 0x1000);
++static_assert(offsetof(PortStats, Threads) == 0x3000);
++static_assert(sizeof(PortStats::Thread) == 128);
++static_assert(offsetof(PortStats, SyscallNames) == 0xB000);
++static_assert(sizeof(PortStats) <= PortStats::SIZE);
++} // namespace FEX::Windows
+diff --git a/Source/Windows/Common/InvalidationTracker.cpp b/Source/Windows/Common/InvalidationTracker.cpp
+index d519f83..f8c2600 100644
+--- a/Source/Windows/Common/InvalidationTracker.cpp
++++ b/Source/Windows/Common/InvalidationTracker.cpp
+@@ -335,6 +335,50 @@ bool InvalidationTracker::BeginUntrackedWriteLocked(uint64_t Address, uint64_t S
+   return ProtectRWXIntervalsInternal(Address, Size, true);
+ }
+ 
++static FEXCore::IntervalList<uint64_t>::Interval PageInterval(uint64_t Address, uint64_t Size) {
++  return {Address & FEXCore::Utils::FEX_PAGE_MASK, (Address + Size + FEXCore::Utils::FEX_PAGE_SIZE - 1) & FEXCore::Utils::FEX_PAGE_MASK};
++}
++
++bool InvalidationTracker::NeedsGuestWrite(uint64_t Address, uint64_t Size) {
++  if (!Address || !Size || Address + Size < Address) {
++    return false;
++  }
++  std::shared_lock Lock(IntervalsLock);
++  return !SMCDetectionDisabled && RWXIntervals.Intersect(PageInterval(Address, Size));
++}
++
++bool InvalidationTracker::BeginGuestWrite(uint64_t Address, uint64_t Size) {
++  if (!NeedsGuestWrite(Address, Size)) {
++    return false;
++  }
++
++  // From here on, code translated from these pages no longer protects them.
++  const auto Pages = PageInterval(Address, Size);
++  {
++    std::unique_lock Lock(IntervalsLock);
++    GuestWrites.push_back(Pages);
++  }
++
++  std::scoped_lock CodeLock(CTX.GetCodeInvalidationMutex());
++  ProtectRWXIntervalsInternal(Pages.Offset, Pages.End - Pages.Offset, true);
++  return true;
++}
++
++void InvalidationTracker::EndGuestWrite(uint64_t Address, uint64_t Size) {
++  const auto Pages = PageInterval(Address, Size);
++  {
++    std::unique_lock Lock(IntervalsLock);
++    const auto It = std::find_if(GuestWrites.begin(), GuestWrites.end(),
++                                 [&](const auto& Write) { return Write.Offset == Pages.Offset && Write.End == Pages.End; });
++    if (It != GuestWrites.end()) {
++      GuestWrites.erase(It);
++    }
++  }
++
++  // What was translated meanwhile may be from before the write, and nothing watches its pages.
++  InvalidateIntervalInternal(Pages.Offset, Pages.End - Pages.Offset);
++}
++
+ // Clamps an interval-list answer to the OS region containing Address. The interval lists describe what was
+ // mapped or protected as executable at notification time, at region granularity; they say nothing about whether
+ // a page can be read right now. A decrypt-on-demand protector keeps the pages it has not yet decrypted at
+@@ -497,6 +541,7 @@ void InvalidationTracker::DisableSMCDetection() {
+ 
+   std::scoped_lock TLock(TrappedLock);
+   TrappedIntervals.Clear();
++  TrappedCopyIntervals.Clear();
+ }
+ 
+ ULONG InvalidationTracker::GetTrapProt(uint64_t Address) const {
+@@ -560,7 +605,8 @@ bool InvalidationTracker::ProtectRWXIntervalsInternal(uint64_t Address, uint64_t
+         // Trap page by page: the old protection NtProtectVirtualMemory reports is that of the first page only, and a
+         // page is only recorded as trapped if the guest really had it writable (it may have set it read-only since).
+         for (uint64_t Page = Address & FEXCore::Utils::FEX_PAGE_MASK; Page < RangeEnd; Page += FEXCore::Utils::FEX_PAGE_SIZE) {
+-          if (CTX.IsVolatileCode(Page)) {
++          if (CTX.IsVolatileCode(Page) ||
++              std::any_of(GuestWrites.begin(), GuestWrites.end(), [&](const auto& Write) { return Page >= Write.Offset && Page < Write.End; })) {
+             continue;
+           }
+           void* TmpAddress = reinterpret_cast<void*>(Page);
+@@ -568,8 +614,8 @@ bool InvalidationTracker::ProtectRWXIntervalsInternal(uint64_t Address, uint64_t
+           ULONG TmpProt = 0;
+           const ULONG TrapProt = GetTrapProt(Page);
+           if (!NtProtectVirtualMemory(NtCurrentProcess(), &TmpAddress, &TmpSize, TrapProt, &TmpProt) && (TmpProt & 0xff) != TrapProt &&
+-              (TmpProt & 0xff) == GetUntrapProt(Page)) {
+-            RecordTrapped(Page, FEXCore::Utils::FEX_PAGE_SIZE);
++              ((TmpProt & 0xff) == GetUntrapProt(Page) || (TmpProt & 0xff) == PAGE_EXECUTE_WRITECOPY)) {
++            RecordTrapped(Page, FEXCore::Utils::FEX_PAGE_SIZE, (TmpProt & 0xff) == PAGE_EXECUTE_WRITECOPY);
+           }
+         }
+       }
+@@ -584,14 +630,18 @@ bool InvalidationTracker::ProtectRWXIntervalsInternal(uint64_t Address, uint64_t
+   return HitRWXInterval;
+ }
+ 
+-void InvalidationTracker::RecordTrapped(uint64_t Address, uint64_t Size) {
++void InvalidationTracker::RecordTrapped(uint64_t Address, uint64_t Size, bool WriteCopy) {
+   std::scoped_lock TLock(TrappedLock);
+   TrappedIntervals.Insert({Address, Address + Size});
++  if (WriteCopy) {
++    TrappedCopyIntervals.Insert({Address, Address + Size});
++  }
+ }
+ 
+ void InvalidationTracker::ForgetTrapped(uint64_t Address, uint64_t Size) {
+   std::scoped_lock TLock(TrappedLock);
+   TrappedIntervals.Remove({Address, Address + Size});
++  TrappedCopyIntervals.Remove({Address, Address + Size});
+ }
+ 
+ bool InvalidationTracker::IsTrapped(uint64_t Address) {
+@@ -608,6 +658,12 @@ ULONG InvalidationTracker::GuestVisibleProtection(uint64_t Address, ULONG Prot)
+   if (!Lock.owns_lock() || (Prot & 0xff) != GetTrapProt(Address)) {
+     return Prot;
+   }
++  {
++    std::unique_lock TLock(TrappedLock, std::try_to_lock);
++    if (TLock.owns_lock() && TrappedCopyIntervals.Query(Address).Enclosed) {
++      return (Prot & ~0xffUL) | PAGE_EXECUTE_WRITECOPY;
++    }
++  }
+   return (Prot & ~0xffUL) | GetUntrapProt(Address);
+ }
+ 
+diff --git a/Source/Windows/Common/InvalidationTracker.h b/Source/Windows/Common/InvalidationTracker.h
+index 7b00dff..5aef092 100644
+--- a/Source/Windows/Common/InvalidationTracker.h
++++ b/Source/Windows/Common/InvalidationTracker.h
+@@ -3,6 +3,7 @@
+ 
+ #include <FEXCore/Utils/IntervalList.h>
+ #include <FEXCore/HLE/SyscallHandler.h>
++#include <FEXCore/fextl/vector.h>
+ #include <mutex>
+ #include <shared_mutex>
+ #include <unordered_map>
+@@ -39,6 +40,16 @@ public:
+   // NOTE: CodeInvalidationMutex must be locked when calling this, and if true is returned, kept locked until the write ends.
+   bool BeginUntrackedWriteLocked(uint64_t Address, uint64_t Size);
+ 
++  // A system call is about to write to this range for the guest. Pages that hold translated code are write-protected, and
++  // the kernel side of the call would fail on them instead of reaching HandleRWXAccessViolation. Drops the translations,
++  // makes the pages writable and keeps them that way until EndGuestWrite. No lock is held in between: such a call may
++  // block for as long as it likes, and other threads have to be able to translate code meanwhile.
++  // Returns false when no RWX memory is in the range, then there is nothing to end.
++  // NOTE: The caller must keep the thread list from changing. NeedsGuestWrite tells without that whether it is worth it.
++  bool NeedsGuestWrite(uint64_t Address, uint64_t Size);
++  bool BeginGuestWrite(uint64_t Address, uint64_t Size);
++  void EndGuestWrite(uint64_t Address, uint64_t Size);
++
+   FEXCore::HLE::ExecutableRangeInfo QueryExecutableRange(uint64_t Address);
+ 
+   // The SMC write trap changes the protection of guest pages behind the guest's back. These two report what the
+@@ -67,6 +78,7 @@ private:
+   FEXCore::IntervalList<uint64_t> XIntervals;
+   FEXCore::IntervalList<uint64_t> RWXIntervals;
+   std::shared_mutex IntervalsLock;
++  fextl::vector<FEXCore::IntervalList<uint64_t>::Interval> GuestWrites; // Protected by IntervalsLock, page aligned
+   FEXCore::Context::Context& CTX;
+   const std::unordered_map<DWORD, FEXCore::Core::InternalThreadState*>& Threads;
+   bool SMCDetectionDisabled {false};                    // Protected by IntervalsLock
+@@ -76,8 +88,10 @@ private:
+   // Pages whose write permission FEX itself removed (and has not restored), recorded only when the page really was
+   // writable before the trap. Any guest protection change, untrap or free removes the record.
+   FEXCore::IntervalList<uint64_t> TrappedIntervals; // Protected by TrappedLock
++  // Those of them that were PAGE_EXECUTE_WRITECOPY, as the pages of a writable code section in an image are until they are written.
++  FEXCore::IntervalList<uint64_t> TrappedCopyIntervals; // Protected by TrappedLock
+   std::mutex TrappedLock;
+-  void RecordTrapped(uint64_t Address, uint64_t Size);
++  void RecordTrapped(uint64_t Address, uint64_t Size, bool WriteCopy);
+   void ForgetTrapped(uint64_t Address, uint64_t Size);
+ 
+   // Volatile code region detection (FEX_EXP_VOLATILE). NOTE: called with CodeInvalidationMutex held.

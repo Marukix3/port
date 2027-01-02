@@ -94,7 +94,7 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
     @Override public void onActivityStopped(Activity a) { if (a == owner && !away) close(); }
     @Override public void onActivityDestroyed(Activity a) {
         if (a == main) { main = null; Engine.starting = null; if (cover != null) { cover.close(); } }
-        if (a == owner) { close(); owner = null; }
+        if (a == owner) { close(); owner = null; Login.cancel(); }
         if (cover != null && cover.closed()) cover = null;
     }
     @Override public void onActivityStarted(Activity a) {}
@@ -178,6 +178,7 @@ final class Second implements Application.ActivityLifecycleCallbacks, DisplayMan
         String p = main == null ? "leer" : Engine.phase();
         Start.tick(p);
         signed(p);
+        Login.tick(p);
         boolean load = p.equals("laden"), on = load || p.equals("spiel") || p.equals("pause");
         if (main != null && cover == null && Start.waiting() && !Start.visible() && (load || p.equals("boot"))) cover = new Cover(main);
         Split.check(on && !Start.single());

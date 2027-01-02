@@ -38,7 +38,8 @@ final class Folder {
     /** So heißt die Dateifreigabe in GameHub Lite, und dort liegen die Spiele aus Steam. */
     private static final String SHARE = ".MTDataFilesProvider", STEAM = "/data/files/Steam/steamapps";
     /** Code Vein: Startdatei, Ordnername und Nummer bei Steam. An Name und Nummer erkennt die Laufzeit später das Steam-Spiel. */
-    private static final String VEIN = "CodeVein.exe", VEIN_DIR = "CODE VEIN";
+    private static final String VEIN = "CodeVein.exe";
+    static final String VEIN_DIR = "CODE VEIN";                     // so heißt der Ordner bei Steam
     private static final int VEIN_ID = 678960;
 
     /** Eine Datei oder ein Ordner. */
@@ -272,7 +273,7 @@ final class Folder {
         if (l != null) for (File f : l) if (f.getName().startsWith(".kopie-") && f.lastModified() < System.currentTimeMillis() - 7 * 86400000L) remove(f);
     }
     /** Nur für Ordner, die die App selbst angelegt hat. */
-    private static void remove(File f) {
+    static void remove(File f) {
         File[] l = f.listFiles();
         if (l != null) for (File x : l) remove(x);
         f.delete();

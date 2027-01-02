@@ -195,6 +195,26 @@ static void bild(int n) {
     if (innen) anzeigen(n); else anzeigen_aussen(n);
 }
 
+/* ---- Geschützte Spiele reparieren beim Start ihren eigenen Code. Die fehlenden Bytes kommen durch ein Rohr direkt auf Seiten, die schon gelaufen sind.
+   Im Windows-Teil von GameNative scheitert das, deshalb bringt die App eine geänderte Übersetzung mit, siehe fex/. */
+__asm__(".section .schutz,\"wx\"\n.balign 4096\n.globl luecken\nluecken: .zero 262144\n.text\n");
+extern unsigned char luecken[];
+static void reparieren(void) {
+    HANDLE lesen, schreiben;
+    int falsch = 0, vorher = 0, selbst = 0;
+    DWORD n, t = GetTickCount();
+    if (!CreatePipe(&lesen, &schreiben, NULL, 0)) { SAG("rohr %lu\n", GetLastError()); return; }
+    for (int i = 0; i < 64; i++) { unsigned char *c = luecken + i * 4096; c[0] = 0xb8; *(int *)(c + 1) = -1; c[5] = 0xc3; vorher += ((int (*)(void))c)() == -1; }
+    for (int i = 0; i < 2000; i++) {                                 /* mov eax, i ; ret – nur das i fehlt */
+        unsigned char *c = luecken + i % 64 * 4096;
+        if (!WriteFile(schreiben, &i, 4, &n, NULL) || !ReadFile(lesen, c + 1, 4, &n, NULL)) { falsch++; SAG("lesen in Code %lu\n", GetLastError()); break; }
+        falsch += ((int (*)(void))c)() != i;
+    }
+    for (int i = 0; i < 64; i++) { unsigned char *c = luecken + i * 4096; *(volatile int *)(c + 1) = i * 3; selbst += ((int (*)(void))c)() == i * 3; }
+    SAG("reparieren vorher %d falsch %d selbst %d in %lu ms\n", vorher, falsch, selbst, GetTickCount() - t);
+    CloseHandle(lesen); CloseHandle(schreiben);
+}
+
 /* ---- Nachgebaute Unreal-Daten im Speicher, damit die Prüfung auch das Auslesen für den Bericht abdeckt. Aufbau wie bei Unreal 4.18. */
 typedef struct Obj { void *vt; int flags, index; struct Obj *cls; int name, nummer; struct Obj *outer; } Obj;
 typedef struct { Obj o; void *next, *super, *kinder; int size, align; char rest[0x60]; } Klasse;
@@ -397,6 +417,7 @@ int WINAPI WinMain(HINSTANCE ich, HINSTANCE a, LPSTR b, int c) {
     if (schwarz) SAG("bleibt schwarz\n");
     einstellungen();
     unreal();
+    reparieren();
     WNDCLASSW k = { .lpfnWndProc = ereignis, .hInstance = ich, .lpszClassName = L"Probe", .hCursor = LoadCursor(NULL, IDC_ARROW) };
     RegisterClassW(&k);
     fenster = CreateWindowExW(0, L"Probe", L"Probe", WS_POPUP | WS_VISIBLE, 0, 0, B, H, NULL, NULL, ich, NULL);

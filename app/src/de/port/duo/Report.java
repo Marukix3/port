@@ -18,6 +18,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.util.Date;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -32,9 +33,17 @@ final class Report {
 
     private Report() {}
 
+    private static final Pattern HEX = Pattern.compile("path=((?:[0-9A-F]{2}){8,})");
+
     static String clean(String s) {
+        Matcher m = HEX.matcher(s);                                  // Pfade mit Leerzeichen stehen im Protokoll als Zahlen
+        if (m.find()) {
+            StringBuilder b = new StringBuilder();
+            for (int i = m.start(1); i < m.end(1); i += 2) b.append((char) Integer.parseInt(s.substring(i, i + 2), 16));
+            s = s.substring(0, m.start(1)) + b + s.substring(m.end(1));
+        }
         if (PRIVATE.matcher(s).find()) return null;
-        return s.replaceAll("\\b7656\\d{13}\\b", "…").replaceAll("\\b\\d{1,3}(\\.\\d{1,3}){3}\\b", "…").replaceAll("[\\w.+-]+@[\\w-]+\\.[\\w.]+", "…");
+        return s.replaceAll("(?i)(userdata|SaveGames)([/\\\\])\\d+", "$1$2…").replaceAll("(?i)(client ?id\\W+)-?\\d+", "$1…").replaceAll("\\[U:1:\\d+\\]", "…").replaceAll("\\b7656\\d{13}\\b", "…").replaceAll("\\b\\d{1,3}(\\.\\d{1,3}){3}\\b", "…").replaceAll("[\\w.+-]+@[\\w-]+\\.[\\w.]+", "…");
     }
 
     static File write(Context c) throws Exception {
@@ -42,6 +51,7 @@ final class Report {
         if (!dir.isDirectory() && !dir.mkdirs()) throw new Engine.Say("Der Ordner Dokumente ist nicht beschreibbar.");
         JSONObject g = Engine.game;
         Split s = Split.now;
+        if (Engine.running()) Trace.now();
         try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(zip))) {
             PrintWriter w = new PrintWriter(new OutputStreamWriter(z, "UTF-8"));
             z.putNextEntry(new ZipEntry("bericht.txt"));

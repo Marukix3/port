@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -32,15 +34,20 @@ import com.winlator.xserver.Pointer;
 import com.winlator.xserver.XKeycode;
 import com.winlator.xserver.XServer;
 import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.concurrent.TimeUnit;
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.CoroutineContext;
+import kotlin.coroutines.EmptyCoroutineContext;
+import kotlin.coroutines.intrinsics.IntrinsicsKt;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -93,8 +100,10 @@ final class Engine {
     static boolean running() { return server() != null || env() != null; }
     static boolean booting() { return PluviaApp.Companion.isBootingSplashShowing() || running(); }
 
-    /** leer, start, boot, laden (das Spiel läuft, zeigt aber noch kein Bild), spiel, pause oder laufzeit (deren eigene Oberfläche ist offen) */
+    /** leer, anmelden (der QR-Code für Steam ist zu sehen), start, boot, laden (das Spiel läuft, zeigt aber noch kein Bild), spiel, pause oder
+     *  laufzeit (deren eigene Oberfläche ist offen) */
     static String phase() {
+        if (Login.open()) return "anmelden";
         if (Start.between()) return "start";
         if (running()) {
             if (PluviaApp.Companion.isBootingSplashShowing()) return "boot";
@@ -132,6 +141,7 @@ final class Engine {
         if (s != null) o.put("startet", s.optString("id"));
         if (Start.waiting()) o.put("start", Start.info());
         if (login) o.put("login", true);
+        if (Login.open()) o.put("qr", Login.info());
         if (running() && Start.single()) o.put("einzeln", true);
         if (!"spiel".equals(p) && !"laden".equals(p)) return;
         float[] f = frames(System.nanoTime() - 2000000000L);
@@ -179,7 +189,9 @@ final class Engine {
 
     /** Bereitet das Spiel vor und startet es dort, wo die Aktivität zu sehen ist. */
     static void play(final JSONObject g) {
-        if (starting != null || env() != null) return;
+        if (starting != null || env() != null || Login.open()) return;
+        // konto 2: Die Anmeldung ist gewünscht, auch wenn das Spiel ohne sie starten könnte
+        if (g.optInt("konto") == 2 || !account() && ("steam".equals(g.optString("t")) || vein(g) && g.optInt("drm") > 0)) { Login.begin(g); return; }
         starting = game = g;
         Start.begin(g);
         Crash.step(app, "spiel");
@@ -205,8 +217,6 @@ final class Engine {
     }
 
     static final int VEIN = 678960;
-    /** Die Prozessor-Übersetzung, die GameNative 1.4.3 neuen Spielen gibt. */
-    private static final String FEX = "2611-gn-15";
     /** Die Anmeldung bei Steam ist offen. Sobald sie geklappt hat und Steam das Spiel kennt, geht es zurück zur Startseite. */
     static volatile boolean login, known;
     static void login(Activity from, int gid) { login = true; known = gid == 0; wanted = gid; library(from); }
@@ -218,6 +228,40 @@ final class Engine {
         } });
     }
 
+    /** Startet den Steam-Dienst der Laufzeit, falls er nicht läuft. Sonst käme er erst mit ihrer eigenen Oberfläche. */
+    static void steam() {
+        if (SteamService.Companion.getInstance$app_legacyRelease() == null) app.startForegroundService(new Intent(app, SteamService.class));
+    }
+
+    /**
+     * Steam erkennt das Spiel am Namen seines Ordners. Heißt der anders, zeigt ein Verweis mit dem richtigen Namen dorthin. Am Ordner selbst ändert
+     * sich nichts.
+     */
+    private static String named(String path) throws Exception {
+        if (new File(path).getName().equalsIgnoreCase(Folder.VEIN_DIR)) return path;
+        File link = new File(app.getFilesDir(), "duo_ordner/" + Folder.VEIN_DIR);
+        link.getParentFile().mkdirs();
+        try {
+            if (Os.readlink(link.getPath()).equals(path)) return link.getPath();
+            link.delete();
+        } catch (ErrnoException e) { Log.i(Second.TAG, "noch kein Verweis"); }
+        Os.symlink(path, link.getPath());
+        return link.getPath();
+    }
+
+    /** Die Laufzeit merkt sich, wo ein Steam-Spiel liegt. Liegt es inzwischen woanders, vergisst sie den alten Ort. */
+    private static void moved(String path) throws InterruptedException {
+        AppInfo a = SteamService.Companion.getInstalledApp(VEIN);
+        SteamService s = SteamService.Companion.getInstance$app_legacyRelease();
+        if (a == null || s == null || a.getCustomInstallPath().isEmpty() || a.getCustomInstallPath().equals(path)) return;
+        final CountDownLatch done = new CountDownLatch(1);
+        Object r = s.getAppInfoDao().deleteApp(VEIN, new Continuation() {
+            @Override public CoroutineContext getContext() { return EmptyCoroutineContext.INSTANCE; }
+            @Override public void resumeWith(Object o) { done.countDown(); }
+        });
+        if (r == IntrinsicsKt.getCOROUTINE_SUSPENDED()) done.await(5, TimeUnit.SECONDS);
+    }
+
     /** Das Spiel, das auch ohne erkanntes Steam-Konto starten soll. */
     private static String anyway = "";
     /**
@@ -225,7 +269,7 @@ final class Engine {
      * läuft. Der startet sonst erst mit ihrer eigenen Oberfläche. Gleich nach dem Anmelden lädt Steam die Spieleliste noch, das kann dauern.
      */
     private static boolean owned(String path, int seconds) {
-        if (SteamService.Companion.getInstance$app_legacyRelease() == null) app.startForegroundService(new Intent(app, SteamService.class));
+        steam();
         for (int i = 0; i < seconds * 4 && Start.waiting(); i++) {
             if (i == 8) Start.say("Steam lädt deine Spieleliste.");
             List<SteamApp> l = SteamService.Companion.findSteamAppWithInstallDir(new File(path).getName());
@@ -235,15 +279,30 @@ final class Engine {
         return false;
     }
 
+    private static boolean measured;
+    /**
+     * Die Laufzeit richtet sich sonst erst ein, wenn ihre eigene Oberfläche aufgeht, und die sieht man hier nicht mehr. Ohne ihren Dienst lädt sie nichts
+     * herunter, und ohne die Vorgaben für dieses Gerät legt sie das Spiel mit dem falschen Windows-Teil an.
+     */
+    private static void base() throws Say {
+        steam();
+        if (!measured) { ContainerUtils.INSTANCE.setContainerDefaults(app); measured = true; }
+        for (int i = 0; i < 80 && SteamService.Companion.getInstance$app_legacyRelease() == null; i++) SystemClock.sleep(250);
+        if (SteamService.Companion.getInstance$app_legacyRelease() == null) throw new Say("Der Windows-Teil ist noch nicht bereit. Tippe noch einmal auf „Starten“.");
+    }
+
     private static String prepare(JSONObject g) throws Exception {
         String id, me = g.optString("id");
+        base();
         if ("exe".equals(g.optString("t"))) {
             String path = g.getString("path");
             if (!new File(path).isDirectory()) throw new Say("Der Spielordner ist nicht mehr da. Wähle ihn neu aus.");
-            if (g.optInt("gid") == VEIN && g.optInt("drm") > 0) {   // Ohne Steam-Konto kann Code Vein nicht starten, dafür sorgt sein Kopierschutz
+            if (vein(g)) path = named(path);
+            if (vein(g) && g.optInt("drm") > 0) {                   // Ohne Steam-Konto kann Code Vein nicht starten, dafür sorgt sein Kopierschutz
                 if (!account()) throw new Say("Melde dich zuerst bei Steam an.");
-                if (!owned(path, 180)) throw new Say(signedIn() ? "Steam zeigt Code Vein in deinem Konto nicht an. Öffne die Steam-Bibliothek und schau nach, ob es dort steht."
+                if (!owned(path, 180)) throw new Say(signedIn() ? "In diesem Steam-Konto fehlt Code Vein. Hast du noch ein anderes? Dann tippe auf „Optionen“, „Steam abmelden“ und starte noch einmal."
                     : "Steam ist gerade nicht erreichbar. Prüfe die Internetverbindung und tippe noch einmal auf „Starten“.");
+                moved(path);
             } else if (g.optInt("gid") > 0 && g.optInt("konto") > 0 && !me.equals(anyway) && !owned(path, 25)) {
                 anyway = me;
                 throw new Say("Steam kennt dieses Spiel noch nicht. Öffne kurz die Steam-Bibliothek, bis du es dort siehst. Oder tippe noch einmal auf „Starten“, um es ohne Steam zu versuchen.");
@@ -260,6 +319,11 @@ final class Engine {
         int[] size = size(g);
         c.setScreenSize(size[0] + "x" + size[1]);
         graphics(c, Start.way(), vein(g));
+        if (vein(g)) {                                              // Online-Koop läuft über Steam. Dafür bringt die Laufzeit das echte Steam ohne Oberfläche mit
+            boolean online = g.optInt("online") == 1;
+            c.setLaunchRealSteam(online);
+            if (online) { c.setSteamType("headless"); c.setLaunchBionicSteam(false); c.setSteamOfflineMode(false); }
+        }
         c.setDisplayRenderer("vulkan");
         if (g.has("cap")) {
             int cap = g.optInt("cap");
@@ -272,6 +336,7 @@ final class Engine {
         EnvVars e = new EnvVars(c.getEnvVars());                    // Meldungen der Grafikübersetzung, nur beim Start, für den Bericht
         if (e.get("DXVK_LOG_LEVEL").isEmpty()) { e.put("DXVK_LOG_LEVEL", "info"); e.put("DXVK_LOG_PATH", "none"); }
         if (vein(g)) e.put("FEX_HIDEHYBRID", "1");
+        e.put("FEX_PORTSTATS", Start.worked() ? "0" : "1");         // bis das Spiel einmal lief, misst die Übersetzung mit, womit es beschäftigt ist
         int video = video(g);
         String dxvk = e.get("DXVK_CONFIG").replaceAll("\\s*dxgi\\.max(Device|Shared)Memory\\s*=\\s*\\d+\\s*(;|$)", "").replaceAll(";\\s*$", "");
         e.put("DXVK_CONFIG", (dxvk.isEmpty() ? "" : dxvk + "; ") + "dxgi.maxDeviceMemory = " + video + "; dxgi.maxSharedMemory = " + video);
@@ -285,7 +350,7 @@ final class Engine {
      * Stellt Treiber, Direct3D und Bildausgabe für diesen Startversuch ein. Beim ersten gilt, was die Laufzeit vorgesehen hat. Sie fragt dafür ihre Liste
      * ab, womit das Spiel bei anderen lief.
      */
-    private static void graphics(Container c, int way, boolean vein) {
+    private static void graphics(Container c, int way, boolean vein) throws IOException {
         KeyValueSet dx = new KeyValueSet(c.getDXWrapperConfig()), gpu = new KeyValueSet(c.getGraphicsDriverConfig());
         if (c.getExtra("port_dxvk").isEmpty()) { c.putExtra("port_dxvk", dx.get("version")); c.putExtra("port_treiber", gpu.get("version")); c.putExtra("port_fex", c.getFEXCorePreset()); }
         String dxvk = c.getExtra("port_dxvk"), driver = c.getExtra("port_treiber");
@@ -295,18 +360,17 @@ final class Engine {
         c.setDXWrapperConfig(dx.toString());
         c.setGraphicsDriverConfig(gpu.toString());
         c.setDisplayServer(way == Start.SINGLE ? "gamescope" : "x11");   // nur x11 liefert die zweite Bildausgabe für unten
+        if (vein || c.getFEXCoreVersion().matches("2611-(gn|port)-.*")) c.setFEXCoreVersion(Fex.install(app));
         if (!vein) return;
         // Andere Spieler schalten das Nachladen der Texturen ab. Dann liegen alle gleichzeitig im Speicher, und der reicht hier nicht für beides
         c.setExecArgs(c.getExecArgs().replaceAll("(?i)\\s*-notexturestreaming\\b", "").trim());
-        // Denuvo ändert sein Programm beim Laufen. Dafür hat die Laufzeit eine eigene Voreinstellung der Prozessor-Übersetzung. Nur wenn das Spiel bei
-        // anderen mit einer bestimmten lief, gilt beim ersten Versuch die.
         if (!c.getDXWrapper().matches("dxvk|vkd3d")) c.setDXWrapper("dxvk");   // beide bringen Direct3D 11 über DXVK mit
         // Die Laufzeit würde vor dem ersten Start versuchen, einen Steam-Schutz aus der EXE zu entfernen. Am Spiel ändert diese App nichts
         c.setNeedsUnpacking(false);
-        // Ältere Fassungen zeigen dem Spiel, dass der Chip verschiedene Kerne hat. Denuvo hält die für verschiedene Computer
-        Matcher fex = Pattern.compile("^(\\d{4})(?!.*217d039)").matcher(c.getFEXCoreVersion());
-        if (fex.find() && Integer.parseInt(fex.group(1)) < 2603) c.setFEXCoreVersion(FEX);
-        c.setFEXCorePreset(way == Start.PLAIN && "known".equals(c.getConfigSource()) && !c.getExtra("port_fex").isEmpty() ? c.getExtra("port_fex") : "DENUVO");
+        // Beim ersten Versuch gilt die Einstellung der Übersetzung, mit der das Spiel bei anderen lief, sonst die ausgewogene. Die Laufzeit hat auch eine
+        // für Spiele mit Denuvo. Die prüft jeden Befehl einzeln, damit dauert der Start ein Vielfaches
+        String fex = c.getExtra("port_fex");
+        c.setFEXCorePreset(way == Start.PLAIN && "known".equals(c.getConfigSource()) && !fex.isEmpty() && !fex.equals("DENUVO") ? fex : "INTERMEDIATE");
     }
 
     /**

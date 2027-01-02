@@ -576,17 +576,9 @@ def ablauf():
     steam_zuordnung(oben, unten)
     if os.environ.get('KURZ') == 'true':                            # nur das Einrichten prüfen
         return
-    pruefe('Ohne Steam-Konto bietet die App kein Starten an, nur die Anmeldung', unten.js("!document.querySelector('[data-a=play]')&&!!document.querySelector('[data-a=login]')"), unten.text()[:200].replace('\n', ' | '))
-    unten.tipp('text=Bei Steam anmelden', 8)
-    warte(lambda: unten.js("S.phase==='laufzeit'"), 20)
-    foto('steam', (unten,))
-    pruefe('Steam-Anmeldung öffnet sich, unten bleibt die App', vorn() == 'Laufzeit' and unten.js('S.phase') == 'laufzeit' and 'Melde dich oben' in unten.text(), vorn() + ' ' + str(unten.js('S.phase')))
-    unten.tipp('text=Abbrechen', 3)
-    pruefe('Zurück zur Startseite', vorn() == 'Startseite' and warte(lambda: unten.js("S.phase==='leer'"), 10), vorn())
-    oben.js('bild[678960]=0;draw()')
-    root(f'rm -f /data/data/{APP}/files/duo_bild_*')
-
+    # Ab hier wie auf einem frischen Gerät: Die Oberfläche der Laufzeit war noch nie offen, und der erste Download misslingt auch noch
     unten.js('g().drm=0;save()')                                 # das Prüfprogramm braucht kein Steam
+    root('cp /system/etc/hosts /data/local/tmp/hosts; for h in downloads.gamenative.app pub-9fcd5294bd0d4b85a9d73615bf98f3b5.r2.dev; do echo "127.0.0.1 $h" >> /system/etc/hosts; done')
     speicher('vor dem Start')
     start(oben, unten, 'erster', 1500)
     speicher('im Spiel')
@@ -607,6 +599,7 @@ def ablauf():
     unten.tipp('text=Jetzt sichern', 3)
     l = root('ls -la /data/media/0/Documents/Port-Spielstände/CodeVein')
     pruefe('Spielstand lässt sich sichern', '.zip' in l, l)
+    anmeldung(oben, unten)
     # Jetzt wie ein anderes Spiel, das seine Anzeigen im hohen Bild in die Ecken rückt
     ordner = f'd=$(dirname "$(find /data/data/{APP} -name protokoll.txt 2>/dev/null | head -1)")'
     root(ordner + '; touch "$d/aussen.txt"; chmod 666 "$d/aussen.txt"')
@@ -731,6 +724,33 @@ def einzeln(oben, unten):
     sag('Starts\n' + '\n'.join(gemerkt('startversuche').replace('&#10;', '\n').splitlines()[-8:]))
 
 
+def qr_code():
+    """Liest den QR-Code vom oberen Bildschirm. Das Foto dafür wird nicht veröffentlicht."""
+    pathlib.Path('/tmp/qr.png').write_bytes(adb('exec-out', 'screencap', '-p').stdout)
+    return subprocess.run(['zbarimg', '-q', '--raw', '/tmp/qr.png'], capture_output=True, timeout=60).stdout.decode(errors='replace').strip()
+
+
+def anmeldung(oben, unten):
+    """Der erste Start von Code Vein ohne Steam-Konto: Die App zeigt selbst den QR-Code, den Steam schickt. Bestätigen kann ihn hier niemand."""
+    unten.js('g().drm=1;save()')
+    pruefe('„Starten“ gibt es bei Code Vein auch ohne Steam-Konto', unten.js("!!document.querySelector('[data-a=play]')") and 'QR-Code' in unten.text(), unten.text()[:260].replace('\n', ' | '))
+    unten.tipp('text=Starten', 1)
+    ok = warte(lambda: unten.js("S.phase==='anmelden'&&!!(S.qr&&S.qr.code)"), 120, 1)
+    url = warte(qr_code, 20, 2) or ''
+    pruefe('Beim ersten Mal erscheint oben der QR-Code von Steam', ok and url.startswith('https://s.team/q/') and vorn() == 'Startseite', f"{url[:18]} {vorn()} {unten.js('S.phase')}")
+    pruefe('Unten steht, was damit zu tun ist', 'Steam-App' in unten.text() and 'Abbrechen' in unten.text(), unten.text()[:300].replace('\n', ' | '))
+    unten.tipp('text=Abbrechen', 3)
+    pruefe('Abbrechen führt zurück zur Startseite', warte(lambda: unten.js("S.phase==='leer'"), 10) and not warte(qr_code, 1), unten.js('S.phase'))
+    unten.tipp('text=Starten', 3)
+    unten.tipp('text=Mit Name und Passwort', 8)
+    warte(lambda: unten.js("S.phase==='laufzeit'"), 20)
+    pruefe('Name und Passwort gehen auch, dafür öffnet sich die Seite der Laufzeit', vorn() == 'Laufzeit' and 'Melde dich oben' in unten.text(), f"{vorn()} {unten.text()[:160]!r}")
+    unten.tipp('text=Abbrechen', 3)
+    pruefe('Auch von dort geht es zurück', vorn() == 'Startseite' and warte(lambda: unten.js("S.phase==='leer'"), 10), vorn())
+    oben.js('bild[678960]=0;draw()')
+    unten.js('g().drm=0;save()')
+
+
 def ueber_steam(oben, unten):
     """Der Weg, den Code Vein mit angemeldetem Konto nimmt. Die Verbindung zu Steam ist hier gesperrt, die Laufzeit startet das Spiel dann offline."""
     merkwerte(frist=120, weg_codevein=None, lief_codevein=None)
@@ -751,7 +771,7 @@ def ueber_steam(oben, unten):
     symbol()
     warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 60)
     unten.js('g().drm=1;save();konto();draw()')
-    pruefe('Mit gespeichertem Konto gibt es „Starten“', 'Bei Steam angemeldet' in unten.text() and unten.js("!!document.querySelector('[data-a=play]')&&!document.querySelector('[data-a=login]')"), unten.text()[:200].replace('\n', ' | '))
+    pruefe('Mit gespeichertem Konto steht dort, dass du angemeldet bist', 'Bei Steam angemeldet' in unten.text() and 'Noch nicht' not in unten.text() and unten.js("!!document.querySelector('[data-a=play]')"), unten.text()[:200].replace('\n', ' | '))
     laeufe = protokoll().count('start ')
     unten.tipp('text=Starten')
     alt, t = None, time.time()
@@ -776,6 +796,12 @@ def ueber_steam(oben, unten):
     pruefe('Die App lässt den Kopierschutz der EXE in Ruhe', 'CodeVein.exe' in n and 'Steamless' not in n and not root(f'find /data/data/{APP}/CustomGames -name "*.unpacked.exe" -o -name "*.original.exe"'), root(f'ls "/data/data/{APP}/CustomGames/CODE VEIN"').replace('\n', ' '))
     unten.js('Native.quit()')
     warte(lambda: unten.js("S.phase==='leer'"), 60)
+    time.sleep(3)
+    unten.tipp('[data-a=opt]', 1)
+    unten.tipp('text=Steam abmelden', 1)
+    unten.tipp('text=Wirklich abmelden', 1)
+    ok = warte(lambda: unten.js("!JSON.parse(Native.steam()).konto"), 60, 1)
+    pruefe('Das Steam-Konto lässt sich wieder abmelden', ok and warte(lambda: unten.js("view='start',draw(),1") and 'Noch nicht bei Steam angemeldet' in unten.text(), 10), unten.text()[:200].replace('\n', ' | '))
 
 
 def letzter():
@@ -790,7 +816,7 @@ def start(oben, unten, name, bis):
         knopf_am_controller('BTN_SOUTH')
     else:
         unten.tipp('text=Starten')
-    t, alt, foto_t = time.time(), None, 0
+    t, alt, foto_t, gesperrt = time.time(), None, 0, True
     while time.time() - t < bis:
         try:
             p = unten.js('Native.status()&&JSON.parse(Native.status()).phase')
@@ -800,6 +826,10 @@ def start(oben, unten, name, bis):
             sag(f'Phase {p} nach {time.time() - t:.0f} s')
             alt = p
             foto_t = 0
+        if name == 'erster' and gesperrt and gemerkt('Vorbereiten misslungen'):
+            gesperrt = False
+            root('cat /data/local/tmp/hosts > /system/etc/hosts')
+            pruefe('Misslingt der Download, sagt die App das und fängt von selbst noch einmal an', warte(lambda: 'versucht es gleich noch einmal' in unten.text(), 5, .2), unten.text()[:200].replace('\n', ' | '))
         if time.time() - foto_t > 45:
             foto(f'{name}-start-{p if len(p) < 9 else "x"}')
             foto_t = time.time()
@@ -816,6 +846,10 @@ def start(oben, unten, name, bis):
     if name == 'erster' and gut:
         pruefe('Code Vein bekommt ein scharfes 16:9-Bild', letzter().startswith('1920x1080'), letzter()[:20])
         pruefe('Grafikwerte landen dort, wo Unreal-Spiele sie lesen', 'ini| r.VolumetricFog=0' in b and 'ini| r.ScreenPercentage=70' in b and 'ini| r.Streaming.PoolSize=2048' in b)
+        pruefe('Der Download hat beim zweiten Anlauf geklappt', not gesperrt, gemerkt('startversuche')[-700:])
+        pruefe('Das Spiel darf seinen eigenen, schon gelaufenen Code reparieren', 'reparieren vorher 64 falsch 0 selbst 64' in b, re.findall(r'reparieren.*|lesen in Code.*', b))
+        k = root(f'cat /data/data/{APP}/files/imagefs/home/xuser-CUSTOM*/.container | grep -oE "fexcore(Version|Preset)[^,}}]*"; ls /data/data/{APP}/files/contents/FEXCore')
+        pruefe('Dafür läuft die mitgelieferte Übersetzung', 'fexcoreVersion":"2611-port-' in k and 'INTERMEDIATE' in k, k)
         u = root('for p in $(pidof -x CodeVein.exe 2>/dev/null) $(grep -l "CodeVein.exe" /proc/[0-9]*/cmdline 2>/dev/null | cut -d/ -f3); do tr "\\0" "\\n" < /proc/$p/environ 2>/dev/null | grep DXVK_CONFIG; done | sort -u')
         pruefe('Das Spiel bekommt eine Grenze für den Grafikspeicher', 'dxgi.maxDeviceMemory = 4096' in u, u[:300])
         pruefe('Das Spiel zeichnet über Vulkan wie Direct3D-Spiele mit DXVK', 'ausgabe vulkan 0' in b and 'ausgabe gdi' not in letzter(), re.findall(r'bild holen.*|present.*|kette.*|swapchain.*', letzter())[:8])
@@ -948,6 +982,8 @@ def bericht(unten):
     txt, spiel = teile.get('bericht.txt', b'').decode(errors='replace'), teile.get('spiel.txt', b'').decode(errors='replace')
     pruefe('Bericht lässt sich speichern', ok and len(txt) > 2000 and len(teile.get('bild.jpg', b'')) > 20000, {k: len(v) for k, v in teile.items()})
     pruefe('Er nennt den Aufbau der Spieldaten', '218 ItemCount Int' in spiel and 'K CVItemSlot < Widget' in spiel and 'W CVItemSlot ItemSlot_0 in WB_HUD' in spiel, spiel[:900])
+    a = txt[txt.find('== Auslastung'):].split('\n== ')[0]
+    pruefe('Er sagt, womit das Spiel beschäftigt ist', re.search(r'Spiel CodeVein\S*\n', a) and 'Prozess CodeVein.exe' in a and 'Übersetzung seit dem Start' in a and 'NtReadFile' in a and re.search(r'\d+x (EXE|\S+\.(dll|exe))\+', a), a[:1800])
     pruefe('Er enthält nichts über Konten', not re.search(r'7656\d{13}|refresh.?token|password', txt, re.I))
     (AUS / 'bericht.txt').write_text(txt[:60000])
     (AUS / 'spiel.txt').write_text(spiel[:20000])

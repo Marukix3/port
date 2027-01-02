@@ -18,7 +18,7 @@ jobs:
       - name: Werkzeuge
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq adb openjdk-21-jdk-headless dalvik-exchange apksigner aapt gcc-mingw-w64-x86-64 python3-websocket python3-evdev python3-pil libvulkan-dev tesseract-ocr > /tmp/apt.txt 2>&1 || { tail -30 /tmp/apt.txt; exit 1; }
+          sudo apt-get install -y -qq adb openjdk-21-jdk-headless dalvik-exchange apksigner aapt gcc-mingw-w64-x86-64 python3-websocket python3-evdev python3-pil libvulkan-dev tesseract-ocr zbar-tools > /tmp/apt.txt 2>&1 || { tail -30 /tmp/apt.txt; exit 1; }
           # Andere Java-Fassungen übersetzen leicht anders, dann passt die Signatur nicht
           ls -d /usr/lib/jvm/java-21-openjdk-*/bin >> "$GITHUB_PATH"
       - name: Bauteile holen
@@ -34,7 +34,7 @@ jobs:
       - name: Gibt es die Bausteine online
         run: |
           mkdir -p out
-          for f in proton-12.0-3-arm64ec-12.wcp proton-11.0-3-arm64ec-12.wcp FEXCore-2611-gn-15.wcp component-manifest.json; do
+          for f in proton-12.0-3-arm64ec-12.wcp proton-11.0-3-arm64ec-12.wcp experimental-drm-20261029.tzst steamhost-20261228.tzst steam-token.tzst; do
             echo "$f $(curl -sIL -o /dev/null -w '%{http_code} %header{content-length} %header{last-modified}' https://downloads.gamenative.app/$f)"; done | tee out/netz.txt
           for f in library_hero.jpg logo.png; do for h in https://shared.steamstatic.com/store_item_assets/steam/apps https://cdn.cloudflare.steamstatic.com/steam/apps; do
             echo "$f $(curl -sIL -o /dev/null -w '%{http_code} %header{content-length}' $h/678960/$f) $h"; done; done | tee -a out/netz.txt
