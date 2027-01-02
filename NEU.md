@@ -1,6 +1,6 @@
 Neu in dieser Fassung:
 
-- **Code Vein hing beim Start wahrscheinlich an einem Fehler im Windows-Teil, und der ist behoben.** Spiele mit Kopierschutz reparieren beim Start ihren eigenen Code. Im Windows-Teil schlug das fehl, in einem nachgestellten Test geht es jetzt. Ob Code Vein damit durchstartet, zeigt sich erst auf deinem Gerät.
+- **Der Fehler, an dem Code Vein beim Start wahrscheinlich hängen blieb, ist behoben.** In Spielen mit Kopierschutz liegen Code und Daten gemischt. Dort durfte Windows bisher nichts ablegen, und jedes Schreiben war zehntausendmal langsamer als nötig. Ein nachgestelltes Programm blieb damit genauso stehen wie Code Vein, jetzt läuft es durch. Ob das auch für Code Vein reicht, zeigt sich erst auf deinem Gerät.
 - **Kein Umweg mehr über GameNative.** Du tippst auf „Starten“. Nur beim ersten Mal zeigt die App einen QR-Code, den scannst du mit der Steam-App auf deinem Handy. Danach startet das Spiel von selbst.
 - **Der allererste Start klappt zuverlässiger.** Auf einem frischen Gerät konnte er hängen bleiben. Bricht ein Download ab, macht die App jetzt von selbst weiter.
 - **Online-Koop zum Ausprobieren:** Auf der Startseite gibt es dafür einen Schalter. Mit Code Vein ist das noch nicht getestet.

@@ -215,7 +215,7 @@ function added(o) {
   let x = st.games.find(q => gid ? q.gid === gid : q.n === f.name) || (fertig(g()) || g().gid ? null : g()); const neu = !x || !fertig(x);
   if (!x) st.games.push(x = gid === CV.gid ? { ...CV, runs: [] } : NEU(f.name)); if (x.n === 'Neues Spiel') x.n = f.name;
   Object.assign(x, { t: 'exe', path: o.path, exe: f.exe, proj: o.proj, drm: f.drm ? 1 : 0, gid }); if (neu) Object.assign(x, art('mitte', x));
-  st.sel = x.id; fund = null; view = 'start'; toast(kopiert ? 'Fertig kopiert.' : 'Der Ordner ist eingerichtet.'); save();
+  st.sel = x.id; fund = absturz = null; view = 'start'; toast(kopiert ? 'Fertig kopiert.' : 'Der Ordner ist eingerichtet.'); save();
 }
 function backedUp(n) { if (role !== 'oben') { toast('Gesichert: ' + n); draw() } }
 function reported(n) { schreibt = false; if (n) absturz = null; if (role !== 'oben') { if (n) toast('Fertig: Dokumente/' + n); draw() } }

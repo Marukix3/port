@@ -208,6 +208,12 @@ def knopf(muster):
     return bool(m)
 
 
+def netz(an):
+    """Trennt Android vom Internet oder verbindet es wieder. Auch bestehende Verbindungen reißen dabei ab."""
+    r = subprocess.run(['sudo', 'iptables', '-D' if an else '-I', 'DOCKER-USER', '-p', 'tcp', '--dport', '443', '-j', 'REJECT', '--reject-with', 'tcp-reset'], capture_output=True, timeout=30)
+    return r.stderr.decode().strip() or 'getrennt'
+
+
 def protokoll():
     return root(f'cat "$(find /data/data/{APP} /data/media/0 -name protokoll.txt 2>/dev/null | head -1)" 2>/dev/null')
 
@@ -454,6 +460,7 @@ def einrichten(oben, unten):
     danach = puffer()
     # Beim Kopieren über den Dateipuffer kämen hier 1400 MB dazu. Auf dem AYN Thor hat das den ganzen Arbeitsspeicher gefüllt
     pruefe('Das Kopieren füllt den Arbeitsspeicher nicht', danach['Cached'] - davor['Cached'] < 400, {k: f'{davor[k]} -> {danach[k]}' for k in ('MemFree', 'Cached', 'Dirty')})
+    pruefe('Der Hinweis auf die Unterbrechung ist danach weg', 'unterbrochen' not in unten.text(), unten.text()[:160].replace('\n', ' | '))
     pruefe('Das Spiel ist in die App kopiert und eingerichtet', ok and unten.js("st.games.length===1&&g().gid===678960&&g().exe==='CodeVein.exe'&&g().proj==='CodeVein'&&g().breit===1920"), unten.js('JSON.stringify(st.games)'))
     speicher('nach dem Kopieren')
     foto('kopiert', (unten,))
@@ -578,7 +585,7 @@ def ablauf():
         return
     # Ab hier wie auf einem frischen Gerät: Die Oberfläche der Laufzeit war noch nie offen, und der erste Download misslingt auch noch
     unten.js('g().drm=0;save()')                                 # das Prüfprogramm braucht kein Steam
-    root('cp /system/etc/hosts /data/local/tmp/hosts; for h in downloads.gamenative.app pub-9fcd5294bd0d4b85a9d73615bf98f3b5.r2.dev; do echo "127.0.0.1 $h" >> /system/etc/hosts; done')
+    sag('Ohne Internet', netz(False))
     speicher('vor dem Start')
     start(oben, unten, 'erster', 1500)
     speicher('im Spiel')
@@ -750,6 +757,7 @@ def anmeldung(oben, unten):
     pruefe('Auch von dort geht es zurück', vorn() == 'Startseite' and warte(lambda: unten.js("S.phase==='leer'"), 10), vorn())
     oben.js('bild[678960]=0;draw()')
     unten.js('g().drm=0;save()')
+    time.sleep(2)                                                    # die nächste Prüfung beendet die App hart, bis dahin muss das gespeichert sein
 
 
 def ueber_steam(oben, unten):
@@ -829,9 +837,9 @@ def start(oben, unten, name, bis):
             foto_t = 0
         if name == 'erster' and gesperrt and gemerkt('Vorbereiten misslungen'):
             gesperrt = False
-            root('cat /data/local/tmp/hosts > /system/etc/hosts')
+            netz(True)
             pruefe('Misslingt der Download, sagt die App das und fängt von selbst noch einmal an', warte(lambda: 'versucht es gleich noch einmal' in unten.text(), 5, .2), unten.text()[:200].replace('\n', ' | '))
-        if time.time() - foto_t > 45:
+        if time.time() - foto_t > 45 and p != 'anmelden':
             foto(f'{name}-start-{p if len(p) < 9 else "x"}')
             foto_t = time.time()
         if p == 'spiel' and 'bilder' in letzter():
