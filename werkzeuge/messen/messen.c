@@ -286,6 +286,36 @@ static void schleifen(void) {
     }
 }
 
+/* Sperrbefehle, die in eine gesperrte Seite reichen: Die Ausnahme muss beim richtigen Befehl kommen, nichts darf schon geändert sein, und danach geht es weiter */
+typedef uint64_t (*kreuz_t)(void *, uint64_t, uint64_t, uint64_t *);
+#define K(n) extern uint64_t n(void *, uint64_t, uint64_t, uint64_t *); extern char n##_stelle[];
+K(kreuz_tausch) K(kreuz_plus) K(kreuz_wenn) K(kreuz_oder) K(kreuz_tausch4) K(kreuz_tausch2)
+static unsigned char *kseite; static int kzahl; static uint64_t krip, krdx, krcx, kcode, kart, kwo, kdavor;
+static LONG WINAPI kfang(EXCEPTION_POINTERS *e) {
+    DWORD c = e->ExceptionRecord->ExceptionCode, alt; if (!kseite || (c != EXCEPTION_ACCESS_VIOLATION && c != EXCEPTION_GUARD_PAGE)) return EXCEPTION_CONTINUE_SEARCH;
+    if (kzahl++ > 4) { SAG("kreuz immer wieder %lx bei %llx\n", c, (unsigned long long)e->ContextRecord->Rip); ExitProcess(5); }
+    krip = e->ContextRecord->Rip; krdx = e->ContextRecord->Rdx; krcx = e->ContextRecord->Rcx; kcode = c; kart = e->ExceptionRecord->ExceptionInformation[0]; kwo = e->ExceptionRecord->ExceptionInformation[1];
+    memcpy(&kdavor, kseite + 4096 - 8, 8); if (c != EXCEPTION_GUARD_PAGE) VirtualProtect(kseite + 4096, 4096, PAGE_READWRITE, &alt); return EXCEPTION_CONTINUE_EXECUTION;
+}
+static void kreuz(void) {
+    static const struct { const char *n; kreuz_t f; char *stelle; int breit, art; } k[] = {{"xchg 8", kreuz_tausch, kreuz_tausch_stelle, 8, 0}, {"xadd 8", kreuz_plus, kreuz_plus_stelle, 8, 1}, {"cmpxchg 8", kreuz_wenn, kreuz_wenn_stelle, 8, 2}, {"or 8", kreuz_oder, kreuz_oder_stelle, 8, 3}, {"xchg 4", kreuz_tausch4, kreuz_tausch4_stelle, 4, 0}, {"xchg 2", kreuz_tausch2, kreuz_tausch2_stelle, 2, 0}};
+    static const struct { const char *n; DWORD p, code; } s[] = {{"frei", PAGE_READWRITE, 0}, {"gesperrt", PAGE_NOACCESS, EXCEPTION_ACCESS_VIOLATION}, {"nur lesen", PAGE_READONLY, EXCEPTION_ACCESS_VIOLATION}, {"Waechter", PAGE_READWRITE | PAGE_GUARD, EXCEPTION_GUARD_PAGE}};
+    void *h = AddVectoredExceptionHandler(1, kfang); unsigned char *m = VirtualAlloc(0, 8192, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE); int gut = 0, schlecht = 0; DWORD alt;
+    for (int i = 0; i < 6; i++) for (int j = 0; j < 4; j++) for (int ab = 1; ab < k[i].breit; ab++) {
+        uint64_t maske = k[i].breit == 8 ? ~0ull : (1ull << k[i].breit * 8) - 1, vorher = 0x1122334455667788ull & maske, wert = 0xA1B2C3D4E5F60718ull, aus_[3] = {0}, jetzt_ = 0, soll; unsigned char *z = m + 4096 - ab;
+        VirtualProtect(m + 4096, 4096, PAGE_READWRITE, &alt); memset(m, 0x5a, 8192); memcpy(z, &vorher, k[i].breit); uint64_t davor; memcpy(&davor, m + 4096 - 8, 8);
+        kseite = m; kzahl = 0; krip = kcode = 0; VirtualProtect(m + 4096, 4096, s[j].p, &alt);
+        uint64_t rax = k[i].f(z, wert, vorher, aus_); kseite = 0; VirtualProtect(m + 4096, 4096, PAGE_READWRITE, &alt); memcpy(&jetzt_, z, k[i].breit);
+        soll = k[i].art == 0 ? wert : k[i].art == 1 ? vorher + wert : k[i].art == 2 ? wert : vorher | wert; soll &= maske;
+        uint64_t rdx = k[i].art == 2 || k[i].art == 3 ? wert : k[i].breit == 2 ? (wert & ~0xffffull) | vorher : vorher;
+        int ok = jetzt_ == soll && aus_[2] == rdx && aus_[1] == 0x1234567812345678ull && rax == vorher && (k[i].art || (aus_[0] & 0x8d5) == ((aus_[0] & 0x8d4) | 1)) && m[4096 - 8 - 1] == 0x5a && m[4096 + 8] == 0x5a;
+        if (s[j].code) ok = ok && kzahl == 1 && kcode == s[j].code && krip == (uint64_t)k[i].stelle && krdx == wert && krcx == (uint64_t)z && kdavor == davor && kwo >= (uint64_t)m + 4096 && kwo < (uint64_t)m + 4096 + 8; else ok = ok && !kzahl;
+        if (ok) gut++; else { schlecht++; SAG("kreuz FALSCH %s, %s, %d Bytes davor: %d Ausnahmen %llx Art %llx an +%llx, rip %+lld, steht %llx soll %llx, rdx %llx soll %llx, rax %llx, rbx %llx, fahnen %llx, davor %s\n", k[i].n, s[j].n, ab, kzahl, (unsigned long long)kcode, (unsigned long long)kart, (unsigned long long)(kwo - (uint64_t)m),
+            (long long)(krip - (uint64_t)k[i].stelle), (unsigned long long)jetzt_, (unsigned long long)soll, (unsigned long long)aus_[2], (unsigned long long)rdx, (unsigned long long)rax, (unsigned long long)aus_[1], (unsigned long long)aus_[0], kdavor == davor ? "gleich" : "ANDERS"); }
+    }
+    SAG("kreuz %d gut, %d schlecht\n", gut, schlecht); RemoveVectoredExceptionHandler(h);
+}
+
 /* Dauerlauf: Geht bei Millionen krummer Zugriffe je einer verloren? Art: 0 ungestört, 1 dauernd neuer Code, 2 Aufrufe ohne Rückkehr, 3 angehalten von außen, 4 Meldungen von Windows mitten hinein */
 struct dauer { void *feld; uint64_t runden, alt, neu, gelesen, steht, wo, geschafft; };
 extern uint64_t dauer(struct dauer *), dauer_g(struct dauer *), umweg(uint64_t), umweg_g(uint64_t);
@@ -348,12 +378,15 @@ int main(int argc, char **argv) {
     }
     if (!strcmp(nur, "dauer1")) { dauerlauf(atoi(argv[4]), atoi(argv[5]), atoi(argv[3]), atoi(argv[6])); return 0; }
     if (!strcmp(nur, "waechter")) { waechter(); SAG("ende\n"); return 0; }
+    if (!strcmp(nur, "kreuz")) { kreuz(); SAG("ende\n"); return 0; }
     if (!strcmp(nur, "schleifen")) {
         static _Alignas(4096) char platz[8192]; static uint32_t feld[1024]; static float ma[4096], mb[4096], mc[4096]; uint64_t s = 0;
         MESSE("lock add gerade", .2, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 64))));
         MESSE("lock add schief in 16 Bytes", .2, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 66))));
         MESSE("lock add ueber 16 Bytes", .2, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 78))));
         MESSE("lock add ueber 64 Bytes", .2, __asm__ volatile("lock addl $1, %0" : "+m"(*(int *)(platz + 126))));
+        uint64_t tx = 5; MESSE("xchg 8 gerade", .2, __asm__ volatile("xchgq %0, %1" : "+r"(tx), "+m"(*(uint64_t *)(platz + 64)))); MESSE("xchg 8 ueber 16 Bytes", .2, __asm__ volatile("xchgq %0, %1" : "+r"(tx), "+m"(*(uint64_t *)(platz + 75))));
+        MESSE("cmpxchg 8 ueber 16 Bytes", .2, __asm__ volatile("lock cmpxchgq %%rcx, %0" : "+m"(*(uint64_t *)(platz + 75)) : : "rax", "cc"));
         schleifen();
         for (int i = 0; i < 1024; i++) feld[i] = i * 77; for (int i = 0; i < 4096; i++) mb[i] = i % 7, mc[i] = i % 5;
         MESSE("rechnen, gewoehnlich", .3, s += rechnena(feld, 1000)); MESSE("rechnen, im geprueften Abschnitt", .3, s += rechnenb(feld, 1000));

@@ -143,3 +143,28 @@ UMWEG umweg
 .section .schutz,"wx"
 UMWEG umweg_g
 .balign 4096
+
+# Sperrbefehle über eine Seitengrenze: rcx = wohin, rdx = Wert, r8 = Vergleichswert, r9 = Ziel für die Fahnen danach
+.text
+.macro KREUZ name, befehl:vararg
+.globl \name, \name\()_stelle
+\name:
+    push rbx
+    mov rax, r8
+    mov rbx, 0x1234567812345678
+    stc
+\name\()_stelle:
+    \befehl
+    pushfq
+    pop [r9]
+    mov [r9+8], rbx
+    mov [r9+16], rdx
+    pop rbx
+    ret
+.endm
+KREUZ kreuz_tausch, xchg [rcx], rdx
+KREUZ kreuz_plus, lock xadd [rcx], rdx
+KREUZ kreuz_wenn, lock cmpxchg [rcx], rdx
+KREUZ kreuz_oder, lock or [rcx], rdx
+KREUZ kreuz_tausch4, xchg [rcx], edx
+KREUZ kreuz_tausch2, xchg [rcx], dx
