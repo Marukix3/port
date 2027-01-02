@@ -824,8 +824,8 @@ def start(oben, unten, name, bis):
 
 # Was auf der Seite Items wo stehen muss: Farbe, Feld und Mindestanteil darin
 VEIN = {'Item': (ITEM, (.065, .51, .415, .957), .1), 'Leben': (LEBEN, (.475, .51, .98, .735), .1), 'Begleiter': (LEBEN, (.475, .775, .781, .957), .03), 'Gaben': (GABE, (.02, .03, .60, .46), .05),
-        'Minikarte': (PUNKT, (.63, .03, .98, .46), .002)}
-ECKEN = {'Item': (ITEM, (.11, .51, .89, .98), .02), 'Leben': (LEBEN, (.11, .51, .89, .98), .03), 'Gaben': (GABE, (.02, .03, .60, .48), .01), 'Minikarte': (PUNKT, (.63, .03, .98, .48), .0008)}
+        'Minikarte': (PUNKT, (.63, .03, 1.05, .46), .002)}
+ECKEN = {'Item': (ITEM, (.11, .51, .89, .98), .02), 'Leben': (LEBEN, (.11, .51, .89, .98), .03), 'Gaben': (GABE, (.02, .03, .60, .48), .01), 'Minikarte': (PUNKT, (.63, .03, 1.05, .48), .0008)}
 
 
 def felder_unten(bild, wo, soll=None):
