@@ -74,7 +74,8 @@ def umgebung():
     for p, i in infos:
         sag('Prozess', p, i.replace('\n', ' # '))
     sag(root('ps -ef | grep -iE "wine|exe" | cut -c1-200 | head -40'))
-    p = max(infos, key=lambda x: int(x[1].splitlines()[-1]))[0]
+    infos = [x for x in infos if x[1].count('\n') >= 4 and 'A:\\CodeVein.exe|' in x[1].splitlines()[2] and 'explorer' not in x[1] and 'winhandler' not in x[1]]
+    p = infos[0][0]
     karten = root(f'cat /proc/{p}/maps')
     (AUS / 'maps.txt').write_text(karten)
     fex = re.findall(r'(/\S*libarm64ecfex\.dll)', karten)
@@ -82,7 +83,7 @@ def umgebung():
     env = subprocess.run(['sudo', 'docker', 'exec', 'a13', 'cat', f'/proc/{p}/environ'], capture_output=True).stdout.decode(errors='replace').split('\0')
     env = {e.split('=', 1)[0]: e.split('=', 1)[1] for e in env if '=' in e}
     (AUS / 'umgebung.txt').write_text('\n'.join(f'{k}={v}' for k, v in sorted(env.items())))
-    exe = root(f'readlink /proc/{p}/exe')
+    exe = re.sub(r'/lib/wine/.*', '/bin/wine', root(f'readlink /proc/{p}/exe'))
     return p, int(root(f'stat -c %u /proc/{p}')), env, exe, (fex or [None])[0]
 
 
