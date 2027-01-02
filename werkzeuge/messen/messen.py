@@ -19,9 +19,16 @@ def vorbereiten():
     adb('push', 'messen.exe', '/data/local/tmp/messen.exe')
     root(f'''d="{D}/CustomGames/CODE VEIN"; mkdir -p "$d/CodeVein/Content/Paks" "$d/CodeVein/Binaries/Win64"; cp /data/local/tmp/CodeVein.exe /data/local/tmp/messen.exe "$d/"; echo x > "$d/CodeVein/Content/Paks/a.pak"
         u=$(stat -c %u {D}); chown -R $u:$u {D}/CustomGames; chmod -R u+rwX {D}/CustomGames''')
+    shell('logcat -G 16M; logcat -c')
     symbol()
     oben, unten = Seite('oben', 0), Seite('unten', ZWEI[0])
     warte(lambda: oben.js('window.ready') and unten.js('window.ready'), 90)
+    # Das Artwork gehört dem Herausgeber und soll nicht in öffentlichen Fotos landen
+    warte(lambda: oben.js('bild[678960]'), 30)
+    root(f'cd /data/data/{APP}/files && rm -f duo_bild_* && mkdir -p duo_bild_678960_hero/x duo_bild_678960_logo/x')
+    oben.js('bild[678960]=0;draw()')
+    global SAUBER
+    SAUBER = True
     unten.js(f"Object.assign(g(),{{t:'exe',path:{json.dumps(SPIEL)},exe:'CodeVein.exe',gid:678960,drm:0,proj:'CodeVein',breit:1280,hoch:0,scale:100}});save()")
     time.sleep(1)
     sag(unten.js('JSON.stringify(g())'))
@@ -36,6 +43,16 @@ def vorbereiten():
             return True
         if p == 'leer' and time.time() - t > 30:
             break
+        f = shell('logcat -d -v time preLaunchApp:* LaunchDependencies:* *:S | grep -v beginning')
+        if f and time.time() - t > 20:
+            sag('Der Start meldet einen Fehler\n' + f[:1800])
+            fehler = shell('logcat -d -v time | grep -iE "download|okhttp|http" | grep -viE "ThreadedRenderer" | tail -25')
+            sag(fehler[:3000])
+            unten.js('Native.quit()')
+            time.sleep(6)
+            shell('logcat -c')
+            unten.tipp('text=Starten')
+            alt = None
         time.sleep(2)
     foto('start')
     sag(unten.text()[:400])
