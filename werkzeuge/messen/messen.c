@@ -46,6 +46,45 @@ static int rohr(uint64_t schief, int i) {
     return lesen && schreiben && !a.ret && !b.ret;
 }
 
+static DWORD schutz(void *p) { MEMORY_BASIC_INFORMATION m = {0}; VirtualQuery(p, &m, sizeof m); return m.Protect; }
+
+/* Ein Thread wartet lange in einem Lesen, dessen Ziel auf einer Codeseite liegt. Alle anderen müssen währenddessen weiterlaufen können */
+static unsigned char *warteziel;
+static DWORD WINAPI warter(void *p) {
+    IO_STATUS_BLOCK io = {0}; struct auftrag r = {nummer("NtReadFile"), 8, {(uint64_t)lesen, 0, 0, 0, (uint64_t)&io, (uint64_t)warteziel, 4, 0, 0}};
+    direkt(&r); *(uint64_t *)p = r.ret; return 0;
+}
+static DWORD WINAPI kurz(void *p) { return ((int (*)(void))p)(); }
+
+static void weiter(void) {
+    unsigned char *v = VirtualAlloc(0, 8192, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    memcpy(v, "\xb8\xef\xbe\xad\xde\xc3", 6);
+    int (*vf)(void) = (void *)v; int vorher = vf(); uint32_t wert = 0x55000001; IO_STATUS_BLOCK io = {0}; SIZE_T n = 0;
+    SAG("richtig seitenschutz    im Programm %lx (noch nie gelaufen %lx)  im eigenen Speicher %lx\n", schutz(daneben), schutz(gross + 3000 * 1024), schutz(v));
+    if (rohr(8, 50)) {
+        struct auftrag w = {nummer("NtWriteFile"), 8, {(uint64_t)schreiben, 0, 0, 0, (uint64_t)&io, (uint64_t)&wert, 4, 0, 0}}, r = {nummer("NtReadFile"), 8, {(uint64_t)lesen, 0, 0, 0, (uint64_t)&io, (uint64_t)(v + 1), 4, 0, 0}};
+        direkt(&w); direkt(&r);
+        SAG("richtig rohr in eigenen Speicher   lesen %08x  vorher %x  nachher %x  %s\n", (unsigned)r.ret, vorher, vf(), vf() == (int)wert ? "gut" : "FALSCH");
+        /* langes Warten */
+        warteziel = luecke; uint64_t erg = 1; ((int (*)(void))platzhalter)();
+        HANDLE t = CreateThread(0, 0, warter, &erg, 0, 0); Sleep(200);
+        int a = ((int (*)(void))platzhalter)(); DWORD c = 0; HANDLE k = CreateThread(0, 0, kurz, daneben, 0, 0); DWORD ok = WaitForSingleObject(k, 3000); GetExitCodeThread(k, &c);
+        ((int (*)(void))platzhalter)();
+        wert = 0x66000001; direkt(&w); WaitForSingleObject(t, 3000);
+        SAG("richtig langes Lesen    status %08x  waehrenddessen %x, neuer Thread %s  nachher %x  %s\n", (unsigned)erg, a, ok == 0 && c == 7 ? "laeuft" : "HAENGT", ((int (*)(void))platzhalter)(), ((int (*)(void))platzhalter)() == (int)wert ? "gut" : "FALSCH");
+        CloseHandle(lesen); CloseHandle(schreiben);
+    }
+    ((int (*)(void))platzhalter)(); wert = 0x55000002;
+    struct auftrag l = {nummer("NtReadVirtualMemory"), 8, {(uint64_t)-1, (uint64_t)&wert, (uint64_t)luecke, 4, (uint64_t)&n}}; direkt(&l);
+    SAG("richtig NtReadVirtualMemory in Code   %08x  nachher %x  %s\n", (unsigned)l.ret, ((int (*)(void))platzhalter)(), ((int (*)(void))platzhalter)() == (int)wert ? "gut" : "FALSCH");
+    wert = 0x55000003;
+    struct auftrag x = {nummer("NtWriteVirtualMemory"), 8, {(uint64_t)-1, (uint64_t)luecke, (uint64_t)&wert, 4, (uint64_t)&n}}; direkt(&x);
+    SAG("richtig NtWriteVirtualMemory in Code  %08x  nachher %x  %s\n", (unsigned)x.ret, ((int (*)(void))platzhalter)(), ((int (*)(void))platzhalter)() == (int)wert ? "gut" : "FALSCH");
+    wert = 0x55000004; *(volatile uint32_t *)luecke = wert;
+    SAG("richtig selbst in Code schreiben      nachher %x  %s\n", ((int (*)(void))platzhalter)(), ((int (*)(void))platzhalter)() == (int)wert ? "gut" : "FALSCH");
+    SAG("richtig seitenschutz    nach dem Ändern im Programm %lx\n", schutz(platzhalter));
+}
+
 static void richtig(void) {
     for (uint64_t schief = 0; schief <= 8; schief += 8) {
         MEMORY_BASIC_INFORMATION m = {0}; SIZE_T laenge = 0;
@@ -98,6 +137,7 @@ static unsigned char *stueck(unsigned char *p, int gesprungen) {
     *p++ = 0xc3;
     return p;
 }
+static int pf0(void) { return ((int (*)(void))platzhalter)(); }
 static void uebersetzen(const char *name, int gesprungen, int schutz) {
     int feld[16] = {0}; enum { N = 40000 }; static unsigned char *ort[N + 1];
     unsigned char *m = VirtualAlloc(0, 24 << 20, MEM_COMMIT | MEM_RESERVE, schutz), *p = m;
@@ -119,6 +159,7 @@ int main(int argc, char **argv) {
     AddVectoredExceptionHandler(1, fang);
     HMODULE nt = GetModuleHandleA("ntdll");
     richtig();
+    weiter();
     const char *nur = argc > 2 ? argv[2] : "";
     if (!strcmp(nur, "richtig")) { SAG("ende\n"); return 0; }
 
@@ -146,6 +187,8 @@ int main(int argc, char **argv) {
         MESSE("rohr 4 Bytes ueber ntdll", 1.5, nw(schreiben, 0, 0, 0, &io, &wert, 4, 0, 0); nr(lesen, 0, 0, 0, &io, &da, 4, 0, 0));
         struct auftrag w = {nummer("NtWriteFile"), 8, {(uint64_t)schreiben, 0, 0, 0, (uint64_t)&io, (uint64_t)&wert, 4, 0, 0}}, r = {nummer("NtReadFile"), 8, {(uint64_t)lesen, 0, 0, 0, (uint64_t)&io, (uint64_t)&da, 4, 0, 0}};
         MESSE("rohr 4 Bytes direkt", 1.5, schnell(&w); schnell(&r));
+        struct auftrag pr = r; pr.arg[5] = (uint64_t)luecke; pf0(); direkt(&w); uint64_t geht = direkt(&pr);
+        if (geht) { SAG("rohr in laufenden Code geht nicht: %08x\n", (unsigned)geht); goto weg; }
         r.arg[5] = (uint64_t)(gross + 4096);
         MESSE("rohr 4 Bytes direkt in Codeseite", 1.5, schnell(&w); schnell(&r));
         /* wirklich verteilt: jede Lücke liegt auf einer anderen Seite, und der Code dort lief schon */
@@ -153,6 +196,15 @@ int main(int argc, char **argv) {
         for (int i = 0; i < 512; i++) s += ((int (*)(void))(gross + i * 4096))();
         int k = 0;
         MESSE("rohr in laufenden Code + aufrufen", 2, schnell(&w); r.arg[5] = (uint64_t)(gross + (k & 511) * 4096 + 1); schnell(&r); s += ((int (*)(void))(gross + (k & 511) * 4096))(); k++);
+        /* wie beim Start: 20000 Lücken auf 1024 Seiten füllen, nach jeder läuft ein Stück Code */
+        for (int i = 0; i < 20000; i++) { unsigned char *z = gross + (i & 1023) * 4096 + 8 * (i >> 10) + 64; z[0] = 0xb8; z[5] = 0xc3; }
+        double a0 = jetzt(); int falsch = 0;
+        for (int i = 0; i < 20000; i++) {
+            unsigned char *z = gross + (i & 1023) * 4096 + 8 * (i >> 10) + 64; wert = i;
+            schnell(&w); r.arg[5] = (uint64_t)(z + 1); schnell(&r); falsch += ((int (*)(void))z)() != i;
+        }
+        SAG("zeit 20000 Lücken reparieren %.2f s, falsch %d\n", jetzt() - a0, falsch);
+    weg:
         CloseHandle(lesen); CloseHandle(schreiben);
     }
 
