@@ -131,7 +131,8 @@ def zufall(name, env, uid, exe, mehr, sek=100, n=4, folgen=12500, stoer=''):
     for k in range(n):
         erg = root(f'cat "{D}/CustomGames/CODE VEIN/zufall{k}.txt"; rm -f "{D}/CustomGames/CODE VEIN/zufall{k}.txt"')
         sag(f'ZUFALL {name} {k}: Ende {enden[k]}\n' + erg[:6000])
-        sag('Ausgabe', open(f'out/zufall{k}.aus', errors='replace').read()[-400:])
+        aus = open(f'out/zufall{k}.aus', errors='replace').read()
+        sag('Ausgabe', 'Merkstapel uebergelaufen:', aus.count('inbalance'), 'Ausnahmen:', aus.count('Exception: Code'), aus[-400:])
 
 
 THOR = {'FEX_TSOENABLED': '1', 'FEX_VECTORTSOENABLED': '0', 'FEX_MEMCPYSETTSOENABLED': '0', 'FEX_HALFBARRIERTSOENABLED': '1', 'FEX_MULTIBLOCK': '1', 'FEX_X87REDUCEDPRECISION': '1', 'FEX_HIDEHYBRID': '1'}
@@ -157,10 +158,13 @@ if vorbereiten():
         for x in nt:
             root(f'cp /data/local/tmp/ntdll.dll "{x}.neu"; chown {uid}:{uid} "{x}.neu"; chmod 755 "{x}.neu"; chcon --reference="{x}" "{x}.neu"; mv "{x}.neu" "{x}"')
             sag(root(f'ls -laZ "{x}"'))
-        zufall(neu.stem + ', Lieferungen', env, uid, exe, GEPRUEFT, 40, 3, stoer='3')
-        zufall(neu.stem + ', genau, Lieferungen', env, uid, exe, EXAKT, 40, 3, stoer='3')
-        zufall(neu.stem + ', alter Weg, Lieferungen', env, uid, exe, dict(GEPRUEFT, FEX_SPLITLOCKCALLS='0'), 40, 3, stoer='3')
-        zufall(neu.stem + ', angehalten', env, uid, exe, GEPRUEFT, 40, 3, stoer='1')
+        LAUT = {'FEX_SILENTLOG': '0', 'FEX_OUTPUTLOG': 'stderr'}
+        zufall(neu.stem + ', wenige immer wieder', env, uid, exe, dict(GEPRUEFT, **LAUT), 60, 4, folgen=200)
+        zufall(neu.stem + ', wenige immer wieder, genau', env, uid, exe, dict(EXAKT, **LAUT), 60, 4, folgen=200)
+        zufall(neu.stem + ', wie bisher', env, uid, exe, GEPRUEFT, 50, 3)
+        zufall(neu.stem + ', ohne L2', env, uid, exe, dict(GEPRUEFT, FEX_DISABLEL2CACHE='1'), 50, 3)
+        zufall(neu.stem + ', L1 immer gross', env, uid, exe, dict(GEPRUEFT, FEX_DYNAMICL1CACHE='0'), 50, 3)
+        zufall(neu.stem + ', ohne L2, L1 immer gross', env, uid, exe, dict(GEPRUEFT, FEX_DISABLEL2CACHE='1', FEX_DYNAMICL1CACHE='0'), 50, 3)
         continue
         leser = subprocess.Popen(['sudo', 'python3', 'werkzeuge/messen/lies.py', 'messen.exe'], stdout=open('out/zaehler.txt', 'w'), stderr=subprocess.STDOUT)
         lauf(neu.stem + ' geprueft, Schleifen', env, uid, exe, GEPRUEFT, 'schleifen', 90)
