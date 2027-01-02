@@ -89,7 +89,7 @@ def umgebung():
 
 def lauf(name, env, uid, exe, mehr={}, args='', t=150):
     e = dict(env, **mehr)
-    for weg in ('WINELOADERNOEXEC', 'WINEPRELOADRESERVE'):
+    for weg in ('WINELOADERNOEXEC', 'WINEPRELOADRESERVE', 'WINESERVERSOCKET'):
         e.pop(weg, None)
     skript = '#!/system/bin/sh\n' + ''.join(f'export {k}={shlex.quote(v)}\n' for k, v in e.items() if re.fullmatch(r'\w+', k)) + f'cd {shlex.quote(SPIEL)}\nexec {shlex.quote(exe)} "A:\\\\messen.exe" {shlex.quote(name)} {args}\n'
     pathlib.Path('lauf.sh').write_text(skript)
@@ -110,20 +110,23 @@ def lauf(name, env, uid, exe, mehr={}, args='', t=150):
     return erg
 
 
+THOR = {'FEX_TSOENABLED': '1', 'FEX_VECTORTSOENABLED': '0', 'FEX_MEMCPYSETTSOENABLED': '0', 'FEX_HALFBARRIERTSOENABLED': '1', 'FEX_MULTIBLOCK': '1', 'FEX_X87REDUCEDPRECISION': '1', 'FEX_HIDEHYBRID': '1'}
+
 if vorbereiten():
-    p, uid, env, exe, fex = umgebung()
-    subprocess.run(['sudo', 'docker', 'cp', f'a13:{fex}', 'out/libarm64ecfex.dll']) if fex else None
-    lauf('wie in der App', env, uid, exe)
-    wie = root(f'ls -laZ {fex}; md5sum {fex}')
-    sag(wie)
+    p, uid, env, exe, _ = umgebung()
+    for k in [k for k in env if k.startswith('FEX_')]:
+        sag('Voreinstellung', k, env.pop(k))
+    fex = root(f"find {env.get('GN_OVERLAY_UPPER', D)} -name libarm64ecfex.dll | head -1")
+    sag('FEX liegt in', fex, root(f'ls -la {fex}; md5sum {fex}; cat {D}/files/imagefs/home/xuser/.fex-emu/Config.json; find {D}/files/imagefs/home/xuser/ -maxdepth 4 -iname "*fex*"'))
+    lauf('wie auf dem Thor', env, uid, exe, THOR)
     for neu in sorted(pathlib.Path('werkzeuge/messen').glob('fex-*.dll')):
         adb('push', str(neu), '/data/local/tmp/neu.dll')
         root(f'cp -p {fex} {fex}.alt; cp /data/local/tmp/neu.dll {fex}.neu; chown {uid}:{uid} {fex}.neu; chmod 700 {fex}.neu; mv {fex}.neu {fex}')
-        lauf(neu.stem, env, uid, exe)
+        lauf(neu.stem, env, uid, exe, THOR)
         root(f'mv {fex}.alt {fex}')
-    lauf('Denuvo-Voreinstellung', env, uid, exe, {'FEX_TSOENABLED': '0', 'FEX_SMCCHECKS': 'full', 'FEX_HIDEHYPERVISORBIT': '1'}, 'richtig')
-    lauf('ohne Pruefung auf geaenderten Code', env, uid, exe, {'FEX_SMCCHECKS': 'none'})
-    lauf('Volatile', env, uid, exe, {'FEX_EXP_VOLATILE': '1'})
-    lauf('ohne Callret', env, uid, exe, {'FEX_EXP_SKIP_CALLRET_RESET': '1'})
-    lauf('ohne Mehrfachbloecke', env, uid, exe, {'FEX_MULTIBLOCK': '0'})
-(AUS / 'logcat.txt').write_text(shell('logcat -d -v time | tail -5000', 120))
+    lauf('Denuvo-Voreinstellung', env, uid, exe, dict(THOR, FEX_TSOENABLED='0', FEX_SMCCHECKS='full', FEX_HIDEHYPERVISORBIT='1'), 'richtig')
+    lauf('ohne Pruefung auf geaenderten Code', env, uid, exe, dict(THOR, FEX_SMCCHECKS='none'))
+    lauf('Volatile', env, uid, exe, dict(THOR, FEX_EXP_VOLATILE='1'))
+    lauf('ohne Callret', env, uid, exe, dict(THOR, FEX_EXP_SKIP_CALLRET_RESET='1'))
+    lauf('ohne Mehrfachbloecke', env, uid, exe, dict(THOR, FEX_MULTIBLOCK='0'))
+(AUS / 'logcat.txt').write_text(shell('logcat -d -v time | tail -3000', 120))
