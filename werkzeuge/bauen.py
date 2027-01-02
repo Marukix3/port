@@ -2,7 +2,8 @@
 """Baut die Port-APK aus der fertigen GameNative-APK und dem Code in app/.
 
 GameNative (GPL-3.0) bringt den Windows-Teil mit. Hinein kommen: der eigene Code als classes8.dex, die Oberfläche unter
-assets/duo, ein geändertes Manifest und das eigene Symbol. In GameNatives Code werden nur ein paar Methoden stillgelegt (DEX).
+assets/duo, ein geändertes Manifest und das eigene Symbol. In GameNatives Code werden nur ein paar Methoden stillgelegt (DEX), ein Text (TEXT) und
+eine Methode (CODE) geändert.
 Alles andere wird Byte für Byte übernommen. Gleiche Eingaben ergeben immer dieselbe Datei, deshalb kann die Signatur
 (app/signatur.bin) auf einem anderen Rechner entstehen als der Bau: Der private Schlüssel liegt nie in diesem Repository.
 
@@ -40,6 +41,13 @@ DEX = [
 # GameNative 1.4.3 trägt neuen Spielen eine Proton-Version ein, die in seiner eigenen Liste der nachladbaren Bausteine nicht vorkommt. Dann fehlt
 # der Windows-Teil und jedes Spiel endet sofort. Die Liste kennt dieselbe Fassung unter 11.0-3.
 TEXT = [('classes3.dex', 'proton-12.0-3-arm64ec-12', 'proton-11.0-3-arm64ec-12')]
+# GameNative liest die Liste der laufenden Programme aus „ps“ und hält die Überschrift manchmal für eine Zeile davon. An „PID“ statt einer Zahl
+# stürzt dann die ganze App ab, meist beim Beenden eines Spiels. Der Vergleich mit dem eigenen Benutzer steht jetzt vor dem Lesen der Zahlen.
+CODE = [('classes4.dex', 'Lcom/winlator/core/ProcessHelper;', 'listSubProcesses',
+         '1217 4607 0507 7110 3bf9 0700 0a09 1227 4607 0507 7110 3bf9 0700 0a0a 1247 4607 0507 7110 48f9 0700 0b07 130b 0800 460b 050b'
+         ' 6e20 99f9 4600 0a05 3805 cbff',
+         '6e20 99f9 4600 0a06 3806 e4ff'
+         ' 1217 4607 0507 7110 3bf9 0700 0a09 1227 4607 0507 7110 3bf9 0700 0a0a 1247 4607 0507 7110 48f9 0700 0b07 130b 0800 460b 050b')]
 SYMBOL = {'rund': 'ic_launcher_alt', 'hinten': 'ic_launcher_alt_background', 'vorn': 'ic_launcher_alt_foreground'}
 SYMBOL_XML = 'res/mipmap-anydpi-v26/ic_launcher_alt.xml'
 
@@ -161,12 +169,14 @@ def main():
     z = Zip(quelle)
     namen = {n for n, _ in z.da}
     ersatz = {'AndroidManifest.xml': manifest(z.daten('AndroidManifest.xml')), SYMBOL_XML: symbol_xml(z.daten(SYMBOL_XML))}
-    for datei in sorted({d[0] for d in DEX}):
+    for datei in sorted({d[0] for d in DEX + TEXT + CODE}):
         x = Dex(z.daten(datei))
         for _, klasse, methode, wert in (d for d in DEX if d[0] == datei):
             x.constant(klasse, methode, wert)
         for _, alt, neu in (t for t in TEXT if t[0] == datei):
             x.text(alt, neu)
+        for _, klasse, methode, alt, neu in (c for c in CODE if c[0] == datei):
+            x.code(klasse, methode, bytes.fromhex(alt), bytes.fromhex(neu))
         ersatz[datei] = x.save()
     for groesse in ('mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'):
         for eigen, name in SYMBOL.items():

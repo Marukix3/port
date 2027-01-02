@@ -209,9 +209,9 @@ def knopf(muster):
 
 
 def netz(an):
-    """Trennt Android vom Internet oder verbindet es wieder. Auch bestehende Verbindungen reißen dabei ab."""
-    r = subprocess.run(['sudo', 'iptables', '-D' if an else '-I', 'DOCKER-USER', '-p', 'tcp', '--dport', '443', '-j', 'REJECT', '--reject-with', 'tcp-reset'], capture_output=True, timeout=30)
-    return r.stderr.decode().strip() or 'getrennt'
+    """Trennt Android vom Internet oder verbindet es wieder. adb läuft über das Docker-Netz und bleibt dabei verbunden."""
+    root('ip rule del prio 5' if an else 'ip rule add not to 172.16.0.0/12 prio 5 unreachable')
+    return root('ip rule | head -4; toybox nc -w 3 1.1.1.1 443 < /dev/null > /dev/null 2>&1 && echo verbunden || echo getrennt')
 
 
 def protokoll():

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Ersetzt in einer fertigen .dex-Datei den Inhalt einer Methode durch „return null“ oder „return <Zahl>“ oder eine Textkonstante durch eine gleich lange.
+"""Ersetzt in einer fertigen .dex-Datei den Inhalt einer Methode durch „return null“ oder „return <Zahl>“, eine Textkonstante oder eine Folge von
+Befehlen durch eine gleich lange.
 
 Der Rest der Datei bleibt Byte für Byte gleich, nur Prüfsumme und SHA-1 im Kopf werden neu berechnet.
 """
@@ -85,6 +86,17 @@ class Dex:
         for i in range(size):                                   # der Rest wird zu nop, erreicht wird er nie
             struct.pack_into('<H', s.b, ins + 2 * i, new[i] if i < len(new) else 0)
         # tries_size bleibt stehen: Android prüft, dass die Code-Blöcke lückenlos aufeinander folgen, und nop ist überall ein gültiges Ziel
+
+    def code(s, cls, name, alt, neu):
+        """Ersetzt in einer Methode eine Folge von Befehlen durch eine gleich lange."""
+        hit = [c for n, _, c in s.methods(cls) if n == name]
+        assert len(hit) == 1 and len(alt) == len(neu), (cls, name, hit, len(alt), len(neu))
+        assert s.users(hit[0]) == 1, 'Code wird von mehreren Methoden benutzt'
+        ins = hit[0] + 16
+        ende = ins + 2 * struct.unpack_from('<I', s.b, hit[0] + 12)[0]
+        assert s.b.count(alt, ins, ende) == 1, (cls, name)
+        o = s.b.index(alt, ins, ende)
+        s.b[o:o + len(neu)] = neu
 
     def text(s, alt, neu):
         """Ersetzt eine Textkonstante durch eine gleich lange. Die Liste muss danach noch sortiert sein, sonst lehnt Android die Datei ab."""

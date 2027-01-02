@@ -63,7 +63,7 @@ Auf der Startseite stehen unter „Leistung“ vier Voreinstellungen. „Ausgewo
 
 Geprüft wird jede Fassung automatisch auf einem echten Android 13 mit ARM-Prozessor und zwei Bildschirmen, mit einem eigenen kleinen Windows-Programm als Testspiel: einrichten, starten, beide Bildschirme, Berührungen, Controller, anhalten, beenden, Spielstände.
 
-Noch nicht geprüft sind Code Vein selbst, Direct3D, die Bildrate und der AYN Thor. Die Positionen der Anzeigen sind in Spielbildern der PC-Version gemessen. Sitzt etwas daneben, lässt es sich unter „Mehr“ und „Ausschnitte anpassen“ verschieben.
+Mit Code Vein selbst klappen auf dem AYN Thor bisher das Einrichten, die Anmeldung und der Start des Programms. Bis zu einem Bild ist es mit Version 1.4 dort nicht gekommen. Version 1.5 behebt den Fehler, der am ehesten dahintersteckt, aber mit dem echten Spiel ist das noch nicht bestätigt. Noch nicht geprüft sind auch Direct3D und die Bildrate. Die Positionen der Anzeigen sind in Spielbildern der PC-Version gemessen. Sitzt etwas daneben, lässt es sich unter „Mehr“ und „Ausschnitte anpassen“ verschieben.
 
 Oben bleiben die kleinen Anzeigen des Spiels zu sehen, weil Code Vein sie fest im Bild hat.
 
@@ -84,8 +84,8 @@ Der eigene Code liegt in `app/`, die Werkzeuge und die Prüfung in `werkzeuge/`.
 
 ## Dank und Lizenz
 
-- Der Windows-Teil ist [GameNative 1.4.3](https://github.com/utkarshdalal/GameNative/tree/v1.4.3) (GPL-3.0) mit Wine, FEX, DXVK und weiteren Projekten. Geändert sind die Startseite, die Bildausgabe für den zweiten Bildschirm, Name und Symbol. Update-Hinweis und Nutzungsstatistik sind abgeschaltet. Was genau geändert wird, steht in `werkzeuge/bauen.py`.
-- Die Prozessor-Übersetzung ist [FEX](https://github.com/FEX-Emu/FEX) (MIT) mit den [Änderungen von GameNative](https://github.com/GameNative/FEX) und einer eigenen. Was die macht und wie man sie baut, steht in [`fex/`](fex/README.md).
+- Der Windows-Teil ist [GameNative 1.4.3](https://github.com/utkarshdalal/GameNative/tree/v1.4.3) (GPL-3.0) mit Wine, FEX, DXVK und weiteren Projekten. Geändert sind die Startseite, die Bildausgabe für den zweiten Bildschirm, Name und Symbol, dazu ein behobener Absturz beim Beenden. Update-Hinweis und Nutzungsstatistik sind abgeschaltet. Was genau geändert wird, steht in `werkzeuge/bauen.py`.
+- Die Prozessor-Übersetzung ist [FEX](https://github.com/FEX-Emu/FEX) (MIT) mit den [Änderungen von GameNative](https://github.com/GameNative/FEX) und zwei eigenen. Was die machen und wie man sie baut, steht in [`fex/`](fex/README.md).
 - [SilksongAndroid](https://github.com/jakobkhansen/SilksongAndroid) (MIT) hat beschrieben, wie der AYN Thor Tasten zwischen den Bildschirmen verteilt.
 - Vorbild für die Aufteilung ist [Elden DS](https://github.com/Hargels/elden-DS).
 
