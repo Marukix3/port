@@ -1,0 +1,634 @@
+Code Vein Port 1.7, Sat Jan 02 19:18:16 GMT 2027
+Gerät redroid redroid13_arm64_only (redroid_arm64_only, redroid, unknown), Android 13
+Speicher 15,6 GB, frei 13,2 GB, App-Speicher frei 96,9 GB
+Bildschirm 0 Built-in Screen, {id=1, width=1920, height=1080, fps=15.000001, alternativeRefreshRates=[]}, Merkmale 131
+Bildschirm 2 Overlay #1, {id=2, width=1240, height=1080, fps=15.000001, alternativeRefreshRates=[]}, Merkmale 136
+Eingabe 2 Microsoft X-Box 360 pad, 45e:28e, Art 1000511
+Eingabe 3 Port Finger, 1234:5678, Art 1002
+Controller der App: 2
+/proc/self/attr/current unconfined
+/proc/sys/kernel/yama/ptrace_scope 0
+/proc/version Linux version 7.0.0-1020-azure (buildd@bos03-arm64-004) (aarch64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026
+
+Zustand spiel
+n = Code Vein
+t = exe
+gid = 678960
+proj = CodeVein
+drm = 0
+breit = 1920
+hoch = 0
+cap = 30
+tune = 1
+scale = 70
+exe = CodeVein.exe
+Bild 1920x1080, Treiber Wrapper-gamenative  vulkanVersion=1.3,version=System,blacklistedExtensions=,maxDeviceMemory=0,presentMode=mailbox,syncFrame=0,disablePresentWait=0,resourceType=auto,bcnEmulation=auto,bcnEmulationType=compute,bcnEmulationCache=1,gpuName=Device
+Direct3D dxvk version=3.2.1-gn2-1,framerate=0,maxDeviceMemory=0,async=1,asyncCache=1,vkd3dVersion=3.2-0,vkd3dLevel=12_1,ddrawrapper=none,csmt=3,gpuName=NVIDIA GeForce GTX 480,videoMemorySize=2048,strict_shader_math=1,OffscreenRenderingMode=fbo,renderer=gl
+Windows-Teil proton-11.0-3-arm64ec-12, FEX 2611-port-3308 INTERMEDIATE, Einstellungen default , Ausgabe x11, Steam false false
+ntdll eigene Fassung 571bb43e62c7
+Umgebung WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=1 MESA_VK_WSI_PRESENT_MODE=mailbox TU_DEBUG=noconform PULSE_LATENCY_MSEC=144 DXVK_LOG_LEVEL=info DXVK_LOG_PATH=none FEX_HIDEHYBRID=1 FEX_VALIDATEDCODE=1 FEX_STRICTINPROCESSSPLITLOCKS=1 FEX_X87REDUCEDPRECISION=0 FEX_PORTSTATS=1 WINEDEBUG=+timestamp,+pid,+tid,+loaddll,+threadname FEX_PORTTRACE=16384 DXVK_CONFIG=dxgi.maxDeviceMemory\ =\ 4096;\ dxgi.maxSharedMemory\ =\ 4096
+Bilder je Sekunde 30.024105, schlechtestes Prozent 22.58967
+Aufteilung 1920x1080, Spielbereich RectF(0.0, 0.0, 1920.0, 1080.0), Bilder unten 776
+Ansicht 3, offen null, Anzeigen im mittleren Bild, Urteil 0
+gefunden 0: null
+gefunden 1: null
+gefunden 2: null
+gefunden 3: null
+seite: RectF(0.7057292, 0.68703705, 0.9453125, 0.95)
+karte: RectF(0.82708335, 0.037962962, 0.97760415, 0.3074074)
+items: RectF(0.067708336, 0.6703704, 0.14895834, 0.8148148)
+leben: RectF(0.059375, 0.8203704, 0.29895833, 0.9685185)
+begleiter: RectF(0.046875, 0.51111114, 0.171875, 0.6148148)
+
+
+== Starts
+02.01. 19:15:00 Start mit Einstellung 1, Standard
+02.01. 19:15:01 Vorbereiten misslungen: File download failed
+02.01. 19:15:04 Nächster Versuch mit Einstellung 1, Standard
+02.01. 19:15:36 Windows startet
+02.01. 19:15:36 Programme [], Fenster keine
+02.01. 19:15:59 Programme [plugplay.exe, services.exe, svchost.exe, wine, wineboot.exe, winedevice.exe, wineserver], Fenster keine
+02.01. 19:16:00 Programme [msiexec.exe, plugplay.exe, services.exe, start.exe, svchost.exe, winedevice.exe, wineserver], Fenster keine
+02.01. 19:16:05 Programme [plugplay.exe, winedevice.exe, wineserver], Fenster keine
+02.01. 19:16:06 Programme [plugplay.exe, services.exe, svchost.exe, wineboot.exe, winedevice.exe, wineserver, winhandler.exe], Fenster keine
+02.01. 19:16:08 Programme [explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe "" 1920x1080
+02.01. 19:16:09 das Spiel ist gestartet
+02.01. 19:16:09 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe "" 1920x1080, codevein.exe "" 1920x1080
+02.01. 19:16:11 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe "" 1920x1080, codevein.exe "" 1920x1080,  "" 1920x1080
+02.01. 19:16:11 oben ist etwas zu sehen
+02.01. 19:16:13 erstes Bild nach 37 Sekunden
+
+== Verlauf des Starts
+CodeVein.exe, je zehn Sekunden: Prozessor des Hauptthreads, auf welchem Kern, und aller Threads, Übersetzen, Ausnahmen, krumme Zugriffe, neue Stücke, Systemaufrufe, häufigste Stelle
+0:00  343 (3) 441 %, 34 %, 0 %, 7, 2286, 33530, 98 % EXE+2f40
+zuletzt EXE+2f40
+Systemaufrufe seit dem Start: NtQueryPerformanceCounter 20583x, NtQueryVirtualMemory 2521x, NtFlushInstructionCache 2486x, NtQuerySystemTime 2154x, NtReadFile 2064x, NtWriteFile 2042x, NtProtectVirtualMemory 371x, NtAllocateVirtualMemory 172x, NtClose 162x, NtWaitForSingleObject 132x, NtSetInformationFile 77x, NtQueryInformationFile 76x, NtCallbackReturn 69x, NtOpenKeyEx 66x, NtOpenFile 64x, NtQuerySection 58x, NtFreeVirtualMemory 54x, NtQueryValueKey 46x, NtMapViewOfSection 30x, NtAreMappedFilesTheSame 27x, NtCreateKey 27x, NtOpenSection 27x, NtEnumerateKey 20x, NtCreateSection 19x, NtSetValueKey 16x, NtFsControlFile 15x, NtCreateFile 14x, NtAllocateVirtualMemoryEx 12x, NtQueryDirectoryFile 12x, NtCreateEvent 12x, NtQueryVolumeInformationFile 9x, NtEnumerateValueKey 8x, NtQueryInformationProcess 7x, NtDeviceIoControlFile 7x, NtContinue 7x, NtDeleteValueKey 7x, NtQueryAttributesFile 6x, NtResumeThread 6x, NtGetNlsSectionPtr 6x, NtDeleteKey 5x, NtCreateUserProcess 4x, NtAddAtom 4x, NtQuerySystemInformation 3x, NtUnmapViewOfSection 3x, NtCreateThreadEx 2x, NtQueryKey 2x, NtQueryDefaultLocale 2x, NtSetInformationProcess 2x, NtSetEvent 2x, NtSetInformationThread 2x, NtInitializeNlsFiles 1x, NtOpenDirectoryObject 1x, NtOpenKey 1x, NtQueryObject 1x, NtCreateNamedPipeFile 1x, NtQueryInformationToken 1x
+insgesamt 1 Stellen, die häufigsten:
+    1x EXE+2f40, 8192 Bytes syscall 2 lock 38, beginnt mit 41 57 41 56 41 55 41 54 55 57 56 53 48 81 ec a8 08 00 00 0f 11 b4 24 40 08 00 00 0f 11 bc 24 50 08 00 00 44 0f 11 84 24
+
+
+== Auslastung
+Spiel CodeVein.exe
+gemessen 3.1 s, Angaben in Prozent eines Kerns: Programm, Kern, Wechsel je Sekunde
+Prozess App 392 + 4, 1242/s freiwillig, 4014/s gedrängt
+Prozess CodeVein.exe 3 + 0, 333/s freiwillig, 138/s gedrängt
+Thread App Thread<01> S 98 + 1, 12/s freiwillig, 1319/s gedrängt
+Thread App Thread<00> R 97 + 1, 17/s freiwillig, 238/s gedrängt
+Thread App Thread<02> R 96 + 0, 12/s freiwillig, 421/s gedrängt
+Thread App Thread<03> R 95 + 1, 13/s freiwillig, 1400/s gedrängt
+Thread App duo-bericht R 2 + 1, 19/s freiwillig, 18/s gedrängt
+Thread CodeVein.exe CodeVein.exe S 2 + 0, 69/s freiwillig, 47/s gedrängt
+  im Kern 98 59x, running 1x
+Thread CodeVein.exe CodeVein.exe S 0 + 0, 136/s freiwillig, 66/s gedrängt
+  im Kern 98 51x, running 8x, 63 1x
+  Übersetzen 0.0 %, Ausnahmen 0.0 %, neue Stücke 0/s, Nachschlagen 1/s, Code geändert 0/s, krumme Zugriffe 0/s
+  2 Stellen bei 60 Blicken
+    55x EXE+2f40, 8192 Bytes syscall 2 lock 38, beginnt mit 41 57 41 56 41 55 41 54 55 57 56 53 48 81 ec a8 08 00 00 0f 11 b4 24 40 08 00 00 0f 11 bc 24 50 08 00 00 44 0f 11 84 24
+    5x user32.dll+131920, 14 Bytes, beginnt mit 48 8b c4 48 89 58 20 55 5d e9 de 59 fa ff cc cc 48 8b c4 48 89 58 20 55 5d e9 ee ed fa ff cc cc 48 8b c4 48 89 58 20 55
+Thread CodeVein.exe wine_xinput_hid S 0 + 0, 0/s freiwillig, 19/s gedrängt
+  im Kern 98 59x, running 1x
+  Übersetzen 0.0 %, Ausnahmen 0.0 %, neue Stücke 0/s, Nachschlagen 0/s, Code geändert 0/s, krumme Zugriffe 0/s
+  1 Stellen bei 60 Blicken
+    60x EXE+6780, 48 Bytes, beginnt mit 55 48 89 e5 48 83 ec 20 83 fa 03 74 13 85 d2 74 0f b8 01 00 00 00 48 83 c4 20 5d c3 0f 1f 40 00 e8 ab 0a 00 00 b8 01 00
+Thread CodeVein.exe wine_sechost_de S 0 + 0, 0/s freiwillig, 0/s gedrängt
+  Übersetzen 0.0 %, Ausnahmen 0.0 %, neue Stücke 0/s, Nachschlagen 0/s, Code geändert 0/s, krumme Zugriffe 0/s
+  1 Stellen bei 60 Blicken
+    60x EXE+6780, 48 Bytes, beginnt mit 55 48 89 e5 48 83 ec 20 83 fa 03 74 13 85 d2 74 0f b8 01 00 00 00 48 83 c4 20 5d c3 0f 1f 40 00 e8 ab 0a 00 00 b8 01 00
+Übersetzung seit dem Start, in Klammern je Sekunde: Code geändert 0 (0), in Code gelesen 0 (0), misslungen 0 (0), offen 0 (0), in Code kopiert 0 (0), Ausnahmen 0 (0), geprüfter Code geändert 2064 (0)
+Systemaufrufe NtQueryPerformanceCounter (0/s) 20925x, NtWaitForSingleObject (30/s) 3787x, NtFlushInstructionCache (0/s) 2616x, NtQueryVirtualMemory (0/s) 2598x, NtQuerySystemTime (1/s) 2341x, NtWriteFile (0/s) 2128x, NtReadFile (0/s) 2092x, NtClose (6/s) 1150x, NtOpenKeyEx (5/s) 846x, NtQueryValueKey (3/s) 566x, NtProtectVirtualMemory (0/s) 371x, NtCreateKey (2/s) 339x, NtEnumerateKey (2/s) 280x, NtSetInformationFile (1/s) 249x, NtQueryInformationFile (1/s) 248x, NtSetValueKey (1/s) 224x
+davon selbst ausgelöst NtQueryInformationProcess (0/s) 1x, NtQuerySystemTime (0/s) 1x
+Seit dem Start, Thread 130: Übersetzen 0.0 s, Ausnahmen 0.0 s, krumme Zugriffe 7, Code geändert 0, langsame Kommazahlen 0, neue Stücke 2324, Nachschlagen 7077
+Seit dem Start, Thread 168: Übersetzen 0.0 s, Ausnahmen 0.0 s, krumme Zugriffe 0, Code geändert 0, langsame Kommazahlen 0, neue Stücke 0, Nachschlagen 2
+Seit dem Start, Thread 16c: Übersetzen 0.0 s, Ausnahmen 0.0 s, krumme Zugriffe 0, Code geändert 0, langsame Kommazahlen 0, neue Stücke 0, Nachschlagen 2
+
+
+== Frühere Beendigungen
+Sat Jan 02 19:14:20 GMT 2027 app.gamenative, Grund 2, Status 9, Wichtigkeit 100, Speicher 0 MB, null
+Sat Jan 02 19:14:20 GMT 2027 com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0, Grund 13, Status 0, Wichtigkeit 300, Speicher 0 MB, isolated not needed
+
+== Ausgabe des Windows-Teils
+evshim: P0 mmap'd inode=7091764 dev=52 addr=0xe6ff26473000
+evshim: P1 mmap'd inode=7091765 dev=52 addr=0xe6ff252ee000
+evshim: P2 mmap'd inode=7091766 dev=52 addr=0xe6ff252e9000
+evshim: P3 mmap'd inode=7091767 dev=52 addr=0xe6ff252e8000
+evshim: Wine process init (4 player(s))
+evshim: SDL 2.32.6 bound
+evshim: vjoy_updater P3 running (PID 5235)
+_r_debug not found in ld.so
+evshim: P0 mmap'd inode=7091764 dev=52 addr=0xf1210a59a000
+evshim: P1 mmap'd inode=7091765 dev=52 addr=0xf1210a415000
+evshim: P2 mmap'd inode=7091766 dev=52 addr=0xf1210a410000
+evshim: P3 mmap'd inode=7091767 dev=52 addr=0xf1210a40f000
+evshim: Wine process init (4 player(s))
+evshim: SDL 2.32.6 bound
+evshim: vjoy_updater P0 running (PID 5235)
+evshim: P0 virtual joystick id=0 inst=0 connected
+evshim: vjoy_updater P1 running (PID 5235)
+evshim: vjoy_updater P2 running (PID 5235)
+evshim: vjoy_updater P3 running (PID 5235)
+evshim: P0 mmap'd inode=7091764 dev=52 addr=0xecced0afa000
+evshim: P1 mmap'd inode=7091765 dev=52 addr=0xeccecf973000
+evshim: P2 mmap'd inode=7091766 dev=52 addr=0xeccecf970000
+evshim: P3 mmap'd inode=7091767 dev=52 addr=0xeccecf96f000
+evshim: Wine process init (4 player(s))
+evshim: SDL 2.32.6 bound
+evshim: vjoy_updater P0 running (PID 5249)
+evshim: P0 virtual joystick id=0 inst=0 connected
+evshim: vjoy_updater P1 running (PID 5249)
+evshim: vjoy_updater P2 running (PID 5249)
+evshim: vjoy_updater P3 running (PID 5249)
+ntsync: no usable /dev/ntsync, using userspace ntsync.
+_r_debug not found in ld.so
+354.166:0028:002c:err:module:use_lsteamclient lsteamclient disabled.
+354.166:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\wineboot.exe" at 0000000140000000: builtin
+354.166:0028:002c:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+354.169:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+354.169:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+354.177:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+354.177:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+354.177:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+354.178:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+354.179:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+354.179:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+354.180:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ws2_32.dll" at 0000005FFF250000: builtin
+[GameNativeDNS] gethostname -> … (hostname was localhost)
+_r_debug not found in ld.so
+354.223:0030:0034:err:module:use_lsteamclient lsteamclient disabled.
+354.223:0030:0034:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\services.exe" at 0000000140000000: builtin
+354.223:0030:0034:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+354.226:0030:0034:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+354.226:0030:0034:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+354.234:0030:0034:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+354.234:0030:0034:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+354.236:0030:0034:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+354.236:0030:0034:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+354.237:0030:0034:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+354.237:0030:0034:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+354.239:0030:0034:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\userenv.dll" at 0000005FFF1C0000: builtin
+354.241:0030:0034:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\setupapi.dll" at 0000005FFF070000: builtin
+354.275:0030:0038:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_server"
+_r_debug not found in ld.so
+354.308:003c:0040:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\winedevice.exe" at 0000000140000000: builtin
+354.308:003c:0040:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+354.311:003c:0040:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+354.311:003c:0040:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+354.320:003c:0040:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+354.320:003c:0040:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+354.320:003c:0040:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+354.320:003c:0040:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+354.322:003c:0040:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+354.322:003c:0040:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+354.324:003c:0040:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ntoskrnl.exe" at 0000005FFEF30000: builtin
+354.335:0030:0044:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_io"
+354.339:0030:0048:warn:threadname:NtSetInformationThread Thread renamed to L"wine_threadpool_worker"
+354.343:003c:0050:warn:threadname:NtSetInformationThread Thread renamed to L"wine_sechost_service"
+354.346:0030:0054:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_io"
+354.350:003c:004c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\drivers\\mountmgr.sys" at 0000005FFEE90000: builtin
+354.359:003c:004c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\setupapi.dll" at 0000005FFF070000: builtin
+354.372:003c:004c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\drivers\\sharedgpures.sys" at 0000005FFEE50000: builtin
+_r_debug not found in ld.so
+354.409:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\plugplay.exe" at 0000000140000000: builtin
+354.409:0064:0068:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+354.412:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+354.412:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+354.420:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+354.420:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+354.420:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+354.420:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+354.421:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+354.421:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+354.426:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+354.426:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\gdi32.dll" at 0000005FFE9E0000: builtin
+354.426:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\user32.dll" at 0000005FFEB60000: builtin
+354.546:0064:0068:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\imm32.dll" at 0000005FFE840000: builtin
+354.547:0030:006c:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_io"
+354.550:0064:0074:warn:threadname:NtSetInformationThread Thread renamed to L"wine_sechost_service"
+354.551:0064:0078:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_server"
+_r_debug not found in ld.so
+354.575:007c:0080:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\svchost.exe" at 0000000140000000: builtin
+354.575:007c:0080:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+354.578:007c:0080:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+354.579:007c:0080:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+354.586:007c:0080:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+354.587:007c:0080:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+354.587:007c:0080:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+354.587:007c:0080:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+354.588:007c:0080:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+354.588:007c:0080:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+354.598:007c:0080:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\wevtsvc.dll" at 0000005FFE7B0000: builtin
+354.601:0030:0084:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_io"
+354.605:007c:008c:warn:threadname:NtSetInformationThread Thread renamed to L"wine_sechost_service"
+354.612:0030:0090:warn:threadname:NtSetInformationThread Thread renamed to L"wine_threadpool_worker"
+354.614:003c:004c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\drivers\\nsiproxy.sys" at 0000005FFE720000: builtin
+354.615:003c:0094:warn:threadname:NtSetInformationThread Thread renamed to L"wine_nsi_notification"
+354.624:003c:004c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\dnsapi.dll" at 0000005FFE4E0000: builtin
+354.626:003c:004c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\nsi.dll" at 0000005FFE440000: builtin
+354.627:003c:004c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ws2_32.dll" at 0000005FFF250000: builtin
+354.627:003c:004c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\iphlpapi.dll" at 0000005FFE5A0000: builtin
+354.627:003c:004c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\drivers\\ndis.sys" at 0000005FFE680000: builtin
+_r_debug not found in ld.so
+354.666:009c:00a0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\winedevice.exe" at 0000000140000000: builtin
+354.666:009c:00a0:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+354.668:009c:00a0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+354.669:009c:00a0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+354.677:009c:00a0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+354.678:009c:00a0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+354.678:009c:00a0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+354.679:009c:00a0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+354.680:009c:00a0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+354.680:009c:00a0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+354.682:009c:00a0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ntoskrnl.exe" at 0000005FFEF30000: builtin
+354.694:0030:00a4:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_io"
+354.728:009c:00ac:warn:threadname:NtSetInformationThread Thread renamed to L"wine_sechost_service"
+354.740:009c:00a8:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\drivers\\hidparse.sys" at 0000005FFE300000: builtin
+354.740:009c:00a8:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\drivers\\winebus.sys" at 0000005FFE3A0000: builtin
+354.742:009c:00a8:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\setupapi.dll" at 0000005FFF070000: builtin
+354.758:009c:00a8:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+354.758:009c:00a8:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\gdi32.dll" at 0000005FFE9E0000: builtin
+354.758:009c:00a8:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\user32.dll" at 0000005FFEB60000: builtin
+354.758:009c:00a8:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\drivers\\hidclass.sys" at 0000005FFE1C0000: builtin
+354.759:009c:00a8:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\drivers\\winehid.sys" at 0000005FFE260000: builtin
+354.948:009c:00a8:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\imm32.dll" at 0000005FFE840000: builtin
+354.955:0064:00b0:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_io"
+354.956:0064:00b4:warn:threadname:NtSetInformationThread Thread renamed to L"wine_threadpool_worker"
+355.026:009c:00a8:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\drivers\\winebth.sys" at 0000005FFE110000: builtin
+355.026:009c:00a8:err:ntoskrnl:ZwLoadDriver failed to create driver L"\\Registry\\Machine\\System\\CurrentControlSet\\Services\\winebth": c00000e5
+355.031:0030:0034:fixme:service:scmdatabase_autostart_services Auto-start service L"winebth" failed to start: 1359
+355.033:009c:00c4:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\combase.dll" at 0000005FFDE40000: builtin
+355.037:009c:00c4:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\coml2.dll" at 0000005FFDD90000: builtin
+355.037:009c:00c4:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ole32.dll" at 0000005FFDF50000: builtin
+355.045:009c:00c4:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\uxtheme.dll" at 0000005FFDC90000: builtin
+355.072:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shcore.dll" at 0000005FFD0F0000: builtin
+355.076:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+355.077:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\gdi32.dll" at 0000005FFE9E0000: builtin
+355.077:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\user32.dll" at 0000005FFEB60000: builtin
+355.077:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shlwapi.dll" at 0000005FFD1A0000: builtin
+355.077:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shell32.dll" at 0000005FFD2B0000: builtin
+355.093:009c:00c4:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\drivers\\winexinput.sys" at 0000005FFD050000: builtin
+355.105:009c:00c4:fixme:xinput:pdo_pnp code 0xc, not implemented!
+355.200:009c:00c4:fixme:xinput:pdo_pnp code 0xc, not implemented!
+355.281:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\imm32.dll" at 0000005FFE840000: builtin
+355.284:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\combase.dll" at 0000005FFDE40000: builtin
+355.285:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\coml2.dll" at 0000005FFDD90000: builtin
+355.285:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ole32.dll" at 0000005FFDF50000: builtin
+355.509:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\mpr.dll" at 0000005FFCE50000: builtin
+355.509:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\wininet.dll" at 0000005FFCF10000: builtin
+355.541:0020:0024:err:module:use_lsteamclient lsteamclient disabled.
+355.541:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\start.exe" at 0000000140000000: builtin
+355.541:0020:0024:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+355.544:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+355.544:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+355.558:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+355.558:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+355.558:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+355.558:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+355.559:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+355.559:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+355.560:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shcore.dll" at 0000005FFD0F0000: builtin
+355.571:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+355.572:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\gdi32.dll" at 0000005FFE9E0000: builtin
+355.572:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\user32.dll" at 0000005FFEB60000: builtin
+355.573:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shlwapi.dll" at 0000005FFD1A0000: builtin
+355.573:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shell32.dll" at 0000005FFD2B0000: builtin
+355.800:0020:0024:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\imm32.dll" at 0000005FFE840000: builtin
+_r_debug not found in ld.so
+evshim: P0 mmap'd inode=7091764 dev=52 addr=0xe778df03c000
+evshim: P1 mmap'd inode=7091765 dev=52 addr=0xe778df005000
+evshim: P2 mmap'd inode=7091766 dev=52 addr=0xe778ddda1000
+evshim: P3 mmap'd inode=7091767 dev=52 addr=0xe778ddda0000
+evshim: Wine process init (4 player(s))
+evshim: SDL 2.32.6 bound
+evshim: vjoy_updater P0 running (PID 5325)
+evshim: vjoy_updater P1 running (PID 5325)
+evshim: P0 virtual joystick id=0 inst=0 connected
+evshim: vjoy_updater P3 running (PID 5325)
+evshim: vjoy_updater P2 running (PID 5325)
+355.827:00d8:00dc:err:module:use_lsteamclient lsteamclient disabled.
+355.827:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\explorer.exe" at 0000000140000000: builtin
+355.827:00d8:00dc:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+355.834:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+355.834:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+355.843:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+355.843:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+355.844:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+355.844:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+355.845:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+355.845:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+355.849:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+355.849:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\gdi32.dll" at 0000005FFE9E0000: builtin
+355.849:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\user32.dll" at 0000005FFEB60000: builtin
+355.983:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\imm32.dll" at 0000005FFE840000: builtin
+355.991:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\winex11.drv" at 0000005FFCFB0000: builtin
+[GameNativeDNS] gethostname -> … (hostname was localhost)
+356.097:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\uxtheme.dll" at 0000005FFDC90000: builtin
+356.146:00d8:00e4:warn:threadname:NtSetInformationThread Thread renamed to L"wine_explorer_display_settings_restorer"
+356.157:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shcore.dll" at 0000005FFD0F0000: builtin
+356.157:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shlwapi.dll" at 0000005FFD1A0000: builtin
+356.157:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shell32.dll" at 0000005FFD2B0000: builtin
+356.160:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\combase.dll" at 0000005FFDE40000: builtin
+356.161:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\coml2.dll" at 0000005FFDD90000: builtin
+356.161:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ole32.dll" at 0000005FFDF50000: builtin
+_r_debug not found in ld.so
+356.239:00ec:00f0:err:module:use_lsteamclient lsteamclient disabled.
+356.239:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\winhandler.exe" at 0000000140000000: native
+356.239:00ec:00f0:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+356.248:00d8:00f4:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_server"
+356.259:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\libarm64ecfex.dll" at 0000005FFCB50000: builtin
+356.268:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\oleaut32.dll" at 0000005FFC850000: builtin
+356.268:00d8:00dc:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\actxprxy.dll" at 0000005FFCA70000: builtin
+356.273:0030:00f8:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_io"
+356.273:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+356.273:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+356.277:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+_r_debug not found in ld.so
+356.292:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+356.292:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+356.292:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+356.292:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+356.292:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+356.292:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shcore.dll" at 0000005FFD0F0000: builtin
+356.311:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+356.313:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\gdi32.dll" at 0000005FFE9E0000: builtin
+356.313:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\user32.dll" at 0000005FFEB60000: builtin
+356.314:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shlwapi.dll" at 0000005FFD1A0000: builtin
+356.314:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\SHELL32.dll" at 0000005FFD2B0000: builtin
+356.316:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\WS2_32.dll" at 0000005FFF250000: builtin
+356.320:00fc:0100:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcss.exe" at 0000000140000000: builtin
+356.320:00fc:0100:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+356.341:00fc:0100:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+356.341:00fc:0100:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+356.357:00fc:0100:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+356.357:00fc:0100:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+356.359:00fc:0100:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+356.359:00fc:0100:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+356.360:00fc:0100:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+356.360:00fc:0100:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+356.425:0030:0104:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_io"
+356.435:00fc:010c:warn:threadname:NtSetInformationThread Thread renamed to L"wine_sechost_service"
+356.444:00fc:0110:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_server"
+356.448:00fc:0114:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_server"
+356.481:00fc:0118:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_io"
+356.485:00fc:011c:warn:threadname:NtSetInformationThread Thread renamed to L"wine_threadpool_worker"
+_r_debug not found in ld.so
+356.546:0120:0124:err:module:use_lsteamclient lsteamclient disabled.
+356.546:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\tabtip.exe" at 0000000140000000: builtin
+356.546:0120:0124:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+356.549:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+356.549:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+356.565:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+356.565:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+356.565:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+356.565:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+356.566:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+356.567:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+356.570:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+356.571:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\gdi32.dll" at 0000005FFE9E0000: builtin
+356.571:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\user32.dll" at 0000005FFEB60000: builtin
+356.578:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\combase.dll" at 0000005FFDE40000: builtin
+356.583:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\coml2.dll" at 0000005FFDD90000: builtin
+356.583:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ole32.dll" at 0000005FFDF50000: builtin
+356.588:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shcore.dll" at 0000005FFD0F0000: builtin
+356.589:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shlwapi.dll" at 0000005FFD1A0000: builtin
+356.589:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\shell32.dll" at 0000005FFD2B0000: builtin
+356.590:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\oleaut32.dll" at 0000005FFC850000: builtin
+356.610:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\imm32.dll" at 0000005FFE840000: builtin
+356.615:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\combase.dll" at 0000005FFDE40000: builtin
+356.616:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\coml2.dll" at 0000005FFDD90000: builtin
+356.616:00ec:00f0:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ole32.dll" at 0000005FFDF50000: builtin
+_r_debug not found in ld.so
+356.649:012c:0130:err:module:use_lsteamclient lsteamclient disabled.
+356.649:012c:0130:trace:loaddll:build_module Loaded L"A:\\CodeVein.exe" at 0000000140000000: native
+356.649:012c:0130:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+356.652:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\libarm64ecfex.dll" at 0000005FFCB50000: builtin
+356.660:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+356.660:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+356.668:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+356.669:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+356.672:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+356.672:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+356.672:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+356.672:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+356.674:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+356.674:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\user32.dll" at 0000005FFEB60000: builtin
+356.674:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\GDI32.dll" at 0000005FFE9E0000: builtin
+356.742:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\imm32.dll" at 0000005FFE840000: builtin
+356.746:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\oleacc.dll" at 0000005FFC650000: builtin
+356.746:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\uiautomationcore.dll" at 0000005FFC710000: builtin
+356.749:0120:0124:trace:loaddll:build_module Loaded L"c:\\windows\\system32\\winex11.drv" at 0000005FFCFB0000: builtin
+[GameNativeDNS] gethostname -> … (hostname was localhost)
+356.766:0120:0124:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\uxtheme.dll" at 0000005FFDC90000: builtin
+356.792:0120:0124:fixme:oleacc:find_class_data unhandled window class: L"#32769"
+356.792:0120:0124:fixme:uiautomation:uia_get_providers_for_hwnd Override provider callback currently unimplemented.
+356.792:0120:0124:fixme:uiautomation:default_uia_provider_callback Default ProviderType_NonClientArea provider unimplemented.
+356.793:0120:0138:warn:threadname:NtSetInformationThread Thread renamed to L"wine_rpcrt4_server"
+356.799:0120:0124:fixme:oleacc:find_class_data unhandled window class: L"#32769"
+356.802:0120:0124:fixme:uiautomation:base_hwnd_fragment_get_FragmentRoot 0000000000718A28, 000000000011FC08: stub!
+356.802:0120:0124:fixme:uiautomation:base_hwnd_fragment_GetEmbeddedFragmentRoots 0000000000718A28, 000000000011FBF8: stub!
+356.812:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\imm32.dll" at 0000005FFE840000: builtin
+356.819:012c:0130:trace:loaddll:build_module Loaded L"c:\\windows\\system32\\winex11.drv" at 0000005FFCFB0000: builtin
+[GameNativeDNS] gethostname -> … (hostname was localhost)
+356.837:012c:0130:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\uxtheme.dll" at 0000005FFDC90000: builtin
+_r_debug not found in ld.so
+357.113:0140:0144:err:module:use_lsteamclient lsteamclient disabled.
+357.113:0140:0144:trace:loaddll:build_module Loaded L"A:\\CodeVein.exe" at 0000000140000000: native
+357.113:0140:0144:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+357.115:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\libarm64ecfex.dll" at 0000005FFCB50000: builtin
+357.122:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+357.122:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+357.130:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+357.130:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+357.133:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+357.133:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+357.133:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+357.133:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+357.135:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+357.135:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\user32.dll" at 0000005FFEB60000: builtin
+357.135:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\GDI32.dll" at 0000005FFE9E0000: builtin
+357.262:0140:0144:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\imm32.dll" at 0000005FFE840000: builtin
+357.275:0140:0144:err:seh:note_exception place 0: exception c0000005 flags 0 at 0000555500001000 in the main thread, parameters 2 8 555500001000 0
+357.275:0140:0144:err:seh:note_details  rip 0000555500001000 eflags 246 stack 0000000000022000-0000000000220000
+357.275:0140:0144:err:seh:note_details  rax 555500001000 rcx 0 rdx 5ffcc83618 rbx 0 rsp 21f628 rbp 21ff40 rsi 2 rdi 15a36b8
+357.275:0140:0144:err:seh:note_details  r8 21f568 r9 4 r10 0 r11 9 r12 5fffd72470 r13 25b440 r14 0 r15 1400542a0
+357.275:0140:0144:err:seh:note_details  [rsp+0] L"CodeVein.exe"+307c
+357.275:0140:0144:err:seh:note_details  [rsp+2a0] L"CodeVein.exe"+13e0
+357.275:0140:0144:err:seh:note_details  [rsp+310] L"msvcrt.dll"+1198f0
+357.275:0140:0144:err:seh:note_details  [rsp+330] L"msvcrt.dll"+118284
+357.275:0140:0144:err:seh:note_details  [rsp+348] L"CodeVein.exe"+d040
+357.275:0140:0144:err:seh:note_details  [rsp+358] L"CodeVein.exe"+d048
+357.275:0140:0144:err:seh:note_details  [rsp+360] L"msvcrt.dll"+95850
+357.275:0140:0144:err:seh:note_details  [rsp+3a0] L"ntdll.dll"+cc12c
+357.275:0140:0144:err:seh:note_details  [rsp+5c0] L"kernelbase.dll"+a25d8
+357.275:0140:0144:err:seh:note_details  [rsp+618] L"msvcrt.dll"+f2300
+357.275:0140:0144:err:seh:note_details  [rsp+660] L"ntdll.dll"+99b50
+357.275:0140:0144:err:seh:note_details  [rsp+668] L"msvcrt.dll"+8c5b0
+357.275:0140:0144:err:seh:note_details  [rsp+6c0] L"ntdll.dll"+99264
+357.275:0140:0144:err:seh:note_details  [rsp+720] L"msvcrt.dll"+145000
+357.275:0140:0144:err:seh:note_details  [rsp+740] L"msvcrt.dll"+ce428
+357.275:0140:0144:err:seh:note_details  [rsp+758] L"msvcrt.dll"+a5908
+357.275:0140:0144:err:seh:note_details  [rsp+760] L"msvcrt.dll"+a5900
+357.275:0140:0144:err:seh:note_details  [rsp+770] L"msvcrt.dll"+ac910
+357.275:0140:0144:err:seh:note_details  [rsp+780] L"msvcrt.dll"+f2498
+357.276:0140:0144:err:seh:note_end process 0000000000000000 ends with 4d, called by the main thread
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+94af0
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+c98f8
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+a1ccc
+357.276:0140:0144:err:seh:note_end  from L"kernel32.dll"+47d90
+357.276:0140:0144:err:seh:note_end  from L"kernel32.dll"+5f290
+357.276:0140:0144:err:seh:note_end  from L"CodeVein.exe"+1698
+357.276:0140:0144:err:seh:note_end  from L"kernelbase.dll"+f0f9c
+357.276:0140:0144:err:seh:note_end  from L"kernelbase.dll"+8eff0
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+96614
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+caacc
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+ca284
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+958e4
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+cacc4
+357.276:0140:0144:err:seh:note_end  from 0000555500001000
+357.276:0140:0144:err:seh:note_end  from L"CodeVein.exe"+307c
+357.276:0140:0144:err:seh:note_end  from L"CodeVein.exe"+1307
+357.276:0140:0144:err:seh:note_end  from L"CodeVein.exe"+13fa
+357.276:0140:0144:err:seh:note_end  from L"kernel32.dll"+5ed4c
+357.276:0140:0144:err:seh:note_end  from L"kernel32.dll"+53c7c
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+cc158
+357.276:0140:0144:err:seh:note_end process FFFFFFFFFFFFFFFF ends with 4d, called by the main thread
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+94af0
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+c98f8
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+a1cdc
+357.276:0140:0144:err:seh:note_end  from L"kernel32.dll"+47d90
+357.276:0140:0144:err:seh:note_end  from L"kernel32.dll"+5f290
+357.276:0140:0144:err:seh:note_end  from L"CodeVein.exe"+1698
+357.276:0140:0144:err:seh:note_end  from L"kernelbase.dll"+f0f9c
+357.276:0140:0144:err:seh:note_end  from L"kernelbase.dll"+8eff0
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+96614
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+caacc
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+ca284
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+958e4
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+cacc4
+357.276:0140:0144:err:seh:note_end  from 0000555500001000
+357.276:0140:0144:err:seh:note_end  from L"CodeVein.exe"+307c
+357.276:0140:0144:err:seh:note_end  from L"CodeVein.exe"+1307
+357.276:0140:0144:err:seh:note_end  from L"CodeVein.exe"+13fa
+357.276:0140:0144:err:seh:note_end  from L"kernel32.dll"+5ed4c
+357.276:0140:0144:err:seh:note_end  from L"kernel32.dll"+53c7c
+357.276:0140:0144:err:seh:note_end  from L"ntdll.dll"+cc158
+_r_debug not found in ld.so
+357.304:0148:014c:err:module:use_lsteamclient lsteamclient disabled.
+357.304:0148:014c:trace:loaddll:build_module Loaded L"A:\\CodeVein.exe" at 0000000140000000: native
+357.304:0148:014c:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+357.313:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\libarm64ecfex.dll" at 0000005FFCB50000: builtin
+357.322:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+357.322:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+357.332:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+357.332:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+357.336:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+357.336:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+357.336:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+357.336:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+357.337:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+357.338:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\user32.dll" at 0000005FFEB60000: builtin
+357.338:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\GDI32.dll" at 0000005FFE9E0000: builtin
+357.532:0148:014c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\imm32.dll" at 0000005FFE840000: builtin
+357.533:0148:014c:err:seh:note_exception place 0: exception c000001d flags 0 at L"CodeVein.exe"+4f03a in the main thread, parameters 0 0 0 0
+357.533:0148:014c:err:seh:note_details  rip L"CodeVein.exe"+4f03a eflags 202 stack 0000000000022000-0000000000220000
+357.533:0148:014c:err:seh:note_details  rax 1122334455667788 rcx 0 rdx 5ffcc83618 rbx 1 rsp 21f5e0 rbp 21ff40 rsi 2 rdi 15a36b8
+357.533:0148:014c:err:seh:note_details  r8 21f568 r9 4 r10 0 r11 9 r12 5fffd72470 r13 25b440 r14 0 r15 1400542a0
+357.533:0148:014c:err:seh:note_details  code 0f 0b 65 48 8b 04 25 08 00 00 00 48 8d 60 e0 48 b8 88 77 66 55 44 33 22 11 48 89 04 24 48 89 44 
+357.533:0148:014c:err:seh:note_details  [rsp+48] L"CodeVein.exe"+57bd
+357.533:0148:014c:err:seh:note_details  [rsp+2e8] L"CodeVein.exe"+13e0
+357.533:0148:014c:err:seh:note_details  [rsp+358] L"msvcrt.dll"+1198f0
+357.533:0148:014c:err:seh:note_details  [rsp+378] L"msvcrt.dll"+118284
+357.533:0148:014c:err:seh:note_details  [rsp+390] L"CodeVein.exe"+d040
+357.533:0148:014c:err:seh:note_details  [rsp+3a0] L"CodeVein.exe"+d048
+357.533:0148:014c:err:seh:note_details  [rsp+3a8] L"msvcrt.dll"+95850
+357.533:0148:014c:err:seh:note_details  [rsp+3e8] L"ntdll.dll"+cc12c
+357.533:0148:014c:err:seh:note_details  [rsp+608] L"kernelbase.dll"+a25d8
+357.533:0148:014c:err:seh:note_details  [rsp+660] L"msvcrt.dll"+f2300
+357.533:0148:014c:err:seh:note_details  [rsp+6a8] L"ntdll.dll"+99b50
+357.533:0148:014c:err:seh:note_details  [rsp+6b0] L"msvcrt.dll"+8c5b0
+357.533:0148:014c:err:seh:note_details  [rsp+708] L"ntdll.dll"+99264
+357.533:0148:014c:err:seh:note_details  [rsp+768] L"msvcrt.dll"+145000
+357.533:0148:014c:err:seh:note_details  [rsp+788] L"msvcrt.dll"+ce428
+357.533:0148:014c:err:seh:note_details  [rsp+7a0] L"msvcrt.dll"+a5908
+357.533:0148:014c:err:seh:note_details  [rsp+7a8] L"msvcrt.dll"+a5900
+357.533:0148:014c:err:seh:note_details  [rsp+7b8] L"msvcrt.dll"+ac910
+357.533:0148:014c:err:seh:note_details  [rsp+7c8] L"msvcrt.dll"+f2498
+357.536:0148:014c:err:seh:note_end process 0000000000000000 ends with 4e, called by the main thread
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+94af0
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+c98f8
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+a1ccc
+357.536:0148:014c:err:seh:note_end  from L"kernel32.dll"+47d90
+357.536:0148:014c:err:seh:note_end  from L"kernel32.dll"+5f290
+357.536:0148:014c:err:seh:note_end  from L"CodeVein.exe"+1698
+357.536:0148:014c:err:seh:note_end  from L"kernelbase.dll"+f0f9c
+357.536:0148:014c:err:seh:note_end  from L"kernelbase.dll"+8eff0
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+96614
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+caacc
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+ca284
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+958e4
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+cacc4
+357.536:0148:014c:err:seh:note_end  from L"CodeVein.exe"+4f03a
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+357.536:0148:014c:err:seh:note_end process FFFFFFFFFFFFFFFF ends with 4e, called by the main thread
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+94af0
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+c98f8
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+a1cdc
+357.536:0148:014c:err:seh:note_end  from L"kernel32.dll"+47d90
+357.536:0148:014c:err:seh:note_end  from L"kernel32.dll"+5f290
+357.536:0148:014c:err:seh:note_end  from L"CodeVein.exe"+1698
+357.536:0148:014c:err:seh:note_end  from L"kernelbase.dll"+f0f9c
+357.536:0148:014c:err:seh:note_end  from L"kernelbase.dll"+8eff0
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+96614
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+caacc
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+ca284
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+958e4
+357.536:0148:014c:err:seh:note_end  from L"ntdll.dll"+cacc4
+357.536:0148:014c:err:seh:note_end  from L"CodeVein.exe"+4f03a
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+357.536:0148:014c:err:seh:note_end  from 1122334455667788
+_r_debug not found in ld.so
+357.559:0150:0154:err:module:use_lsteamclient lsteamclient disabled.
+357.559:0150:0154:trace:loaddll:build_module Loaded L"A:\\CodeVein.exe" at 0000000140000000: native
+357.559:0150:0154:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+357.565:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\libarm64ecfex.dll" at 0000005FFCB50000: builtin
+357.575:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+357.575:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+357.583:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+357.583:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+357.586:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+357.586:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+357.586:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+357.586:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+357.587:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+357.587:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\user32.dll" at 0000005FFEB60000: builtin
+357.587:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\GDI32.dll" at 0000005FFE9E0000: builtin
+357.715:0150:0154:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\imm32.dll" at 0000005FFE840000: builtin
+357.716:0150:0154:err:seh:note_exception place 0: exception c000001d flags 0 at L"CodeVein.exe"+4f066 in the main thread, parameters 0 0 0 0
+357.716:0150:0154:err:seh:note_details  rip L"CodeVein.exe"+4f066 eflags 297 stack 0000000000022000-0000000000220000
+357.716:0150:0154:err:seh:note_details  rax 1122334455667788 rcx 0 rdx 5ffcc83618 rbx 2 rsp 21ffe0 rbp 21ff40 rsi 2 rdi 15a36b8
+357.716:0150:0154:err:seh:note_details  r8 21f568 r9 4 r10 0 r11 9 r12 5fffd72470 r13 25b440 r14 0 r15 1400542a0
+357.716:0150:0154:err:seh:note_details  code 0f 0b 53 48 89 cb 48 83 ec 40 48 b8 58 57 56 55 54 53 52 51 48 89 04 24 48 89 44 24 08 48 89 44 
+357.716:0150:0154:err:seh:dispatch_exception nobody handles exception c000001d flags 0 at L"CodeVein.exe"+4f066 in the main thread, status c0000144
+357.716:0150:0154:err:seh:NtRaiseException Unhandled exception code c000001d flags 0 addr 0x14004f066
+_r_debug not found in ld.so
+357.741:0158:015c:err:module:use_lsteamclient lsteamclient disabled.
+357.741:0158:015c:trace:loaddll:build_module Loaded L"A:\\CodeVein.exe" at 0000000140000000: native
+357.741:0158:015c:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+357.743:0158:015c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\libarm64ecfex.dll" at 0000005FFCB50000: builtin
+357.751:0158:015c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+357.751:0158:015c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: builtin
+357.758:0158:015c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\msvcrt.dll" at 0000005FFF330000: builtin
+357.758:0158:015c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\advapi32.dll" at 0000005FFF9C0000: builtin
+357.761:0158:015c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\ucrtbase.dll" at 0000005FFF4E0000: builtin
+357.762:0158:015c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\cryptbase.dll" at 0000005FFF6E0000: builtin
+357.762:0158:015c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\rpcrt4.dll" at 0000005FFF780000: builtin
+357.762:0158:015c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\sechost.dll" at 0000005FFF900000: builtin
+357.767:0158:015c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\win32u.dll" at 0000005FFE900000: builtin
+357.767:0158:015c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\us

@@ -1,0 +1,736 @@
+[    10s] GUT    APK lässt sich installieren Performing Streamed Install
+Success
+[    10s] GUT    Die neue Fassung geht über die alte, und deren Daten bleiben versionName=1.6 -> versionName=1.7
+[    13s] Bildschirme ['2'] Controller True Finger 2: Port Finger
+  Device 3: Port Finger
+    AssociatedDisplayPort: <none>
+    AssociatedDisplayUniqueId: <none>
+[    15s] Nachbau von GameHub Lite Serving...
+Performing Incremental Install
+
+Exception occurred while executing 'install-incremental':
+java.lang.IllegalArgumentException: Incremental installation not allowed.
+	at com.android.server.pm.PackageInstallerSession.<init>(PackageInstallerSession.java:986)
+	at com.android.server.pm.PackageInstallerService.createSessionInternal(PackageInstallerService.java:857)
+	at com.android.server.pm.PackageInstallerService.createSession(PackageInstallerService.java:593)
+	at com.android.server.pm.PackageManagerShellCommand.doCreateSession(PackageManagerShellCommand.java:3434)
+	at com.android.server.pm.PackageManagerShellCommand.doRunInstall(PackageManagerShellCommand.java:1446)
+	at com.android.server.pm.PackageManagerShellCommand.runIncrementalInstall(PackageManagerShellCommand.java:1404)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:225)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:5996)
+	at android.os.Binder.shellCommand(Binder.java:1049)
+	at android.os.Binder.onTransact(Binder.java:877)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4313)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:5980)
+	at android.os.Binder.execTransactInternal(Binder.java:1285)
+	at android.os.Binder.execTransact(Binder.java:1244)
+Performing Streamed Install
+Success
+[    20s] /data/data/gamehub.lite/files/Steam/steamapps:
+total 20
+drwx------ 3 u0_a78 u0_a78 4096 2027-01-02 19:12 .
+drwx------ 3 u0_a78 u0_a78 4096 2027-01-02 19:12 ..
+-rw------- 1 u0_a78 u0_a78   63 2027-01-02 19:12 appmanifest_1245620.acf
+-rw------- 1 u0_a78 u0_a78   82 2027-01-02 19:12 appmanifest_678960.acf
+drwx------ 4 u0_a78 u0_a78 4096 2027-01-02 19:12 common
+
+/data/data/gamehub.lite/files/Steam/steamapps/common:
+total 16
+drwx------ 4 u0_a78 u0_a78 4096 2027-01-02 19:12 .
+drwx------ 3 u0_a78 u0_a78 4096 2027-01-02 19:12 ..
+drwx------ 3 u0_a78 u0_a78 4096 2027-01-02 19:12 CODE VEIN
+drwx------ 3 u0_a78 u0_a78 4096 2027-01-02 19:12 ELDEN RING
+
+/data/data/gamehub.lite/files/Steam/steamapps/common/CODE VEIN:
+total 1132
+drwx------ 3 u0_a78 u0_a78   4096 2027-01-02 19:12 .
+drwx------ 4 u0_a78 u0_a78   4096 2027-01-02 19:12 ..
+drwx------ 4 u0_a78 u0_a78   4096 2027-01-02 19:12 CodeVein
+-rw------- 1 u0_a78 u0_a78 569927 2027-01-02 19:12 CodeVein.exe
+-rw------- 1 u0_a78 u0_a78 569927 2027-01-02 19:12 vcredist_x64.exe
+
+/data/data/gamehub.lite/files/Steam/steamapps/common/CODE VEIN/CodeVein:
+total 16
+drwx------ 4 u0_a78 u0_a78 4096 2027-01-02 19:12 .
+drwx------ 3 u0_a78 u0_a78 4096 2027-01-02 19:12 ..
+drwx------ 3 u0_a78 u0_a78 4096 2027-01-02 19:12 Binaries
+drwx------ 3 u0_a78 u0_a78 4096 2027-01-02 19:12 Content
+
+/data/data/gamehub.lite/files/Steam/steamapps/common/CODE VEIN/CodeVein/Binaries:
+total 12
+drwx------ 3 u0_a78 u0_a78 4096 2027-01-02 19:12 .
+drwx------ 4 u0_a78 u0_a78 4096 2027-01-02 19:12 ..
+drwx------ 2 u0_a78 u0_a78 4096 2027-01-02 19:12 Win64
+
+/data/data/gamehub.lite/files/Steam/steamapps/common/CODE VEIN/CodeVein/Binaries/Win64:
+total 568
+drwx------ 2 u0_a78 u0_a78   4096 2027-01-02 19:12 .
+drwx------ 3 u0_a78 u0_a78   4096 2027-01-02 19:12 ..
+Disabled
+[    21s] GUT    Titelbild und Logo kommen aus dem Steam-Shop 2
+[    22s] GUT    Startseite oben und Einrichtung unten sind da Startseite
+[    22s] GUT    Die App sieht zwei Bildschirme {"bat":0,"laedt":false,"ram":12.4,"zwei":true,"still":true,"phase":"leer"}
+[    22s] GUT    Die App erkennt, dass GameHub Lite Spiele anbietet Code Vein | Spiele |  | Das Spiel fehlt noch | Wähle den Ordner, in dem CodeVein.exe liegt. |  | Aus GameHub Lite holenSpielordner wählenÜber Steam laden
+[    26s] GUT    Solange oben die Ordnerauswahl offen ist, sagt der untere Bildschirm, was zu tun ist com.android.documentsui/.picker.PickActivity True 'Schau auf den anderen Bildschirm\n\nÖffne dort den Ordner, in dem die EXE deines Spiels liegt. Tippe dann unten auf „Diesen Ordner verwenden“ und danach auf „Zula'
+[    29s] GUT    Ein Knopf unten führt von dort zurück Startseite
+[    35s] GUT    Geht man oben ganz woanders hin, macht die App auch unten Platz com.android.launcher3/.uioverrides.QuickstepLauncher
+[    41s] GUT    Danach ist die App wieder auf beiden Bildschirmen Startseite 'Code Vein\nSpiele\n\nDas Spiel fehlt noch\nWähle den Ordner, in dem CodeVein.exe liegt.\n\nAus GameHub Lite holenSpielordner w'
+[    68s] GUT    Die App findet das Spiel auch, wenn man den Ordner darüber wählt {"name":"Code Vein","ordner":"Code Vein","exen":["CodeVein.exe","CodeVein/Binaries/Win64/CodeVein-Win64-Shipping.exe"],"gid":678960,"drm":true,"size":61709781,"free":106710261760,"pfad":"/storage/emulated/0/Download/Vom PC/Code Vein","exe":"CodeVein.exe"}
+[    68s] GUT    Startdatei ist CodeVein.exe, Hilfsprogramme stehen nicht zur Wahl CodeVein.exe,CodeVein/Binaries/Win64/CodeVein-Win64-Shipping.exe
+[    71s] Erlaubnisfrage com.android.permissioncontroller/.permission.ui.GrantPermissionsActivity
+[    71s] GUT    Erst jetzt fragt Android nach dem Zugriff, und unten steht, was zu tun ist com.android.permissioncontroller/.permission.ui.GrantPermissionsActivity 'Schau auf den anderen Bildschirm\n\nAndroid fragt dort, ob die App auf Dateien zugreifen darf. Tippe auf „Zulassen“.\n\nZurü'
+[    72s] GUT    Der Ordner ist dort eingerichtet, wo er liegt {"id":"codevein","n":"Code Vein","t":"exe","path":"/storage/emulated/0/Download/Vom PC/Code Vein","exe":"CodeVein.exe","gid":678960,"proj":"CodeVein","drm":1,"online":1,"breit":1920,"hoch":0,"cap":30,"tune":1,"scale":70,"runs":[]}
+[    72s] GUT    Code Vein läuft ohne Zutun mit dem echten Steam, auch nach einem Update 1,1,0,1
+[    99s] GUT    Ein Ordner vom PC lässt sich Bit für Bit gleich kopieren fehlt set(), dazu kamen set()
+[   107s] GUT    Die Ordnerauswahl ist gleich in GameHub Lite offen com.android.documentsui/.picker.PickActivity
+[   118s] GUT    Die App findet dort alle Spiele aus Steam mit ihrer Nummer CODE VEIN:678960|ELDEN RING:1245620
+[   120s] Speicher vor dem Kopieren: 315 MB in 7 Prozessen (gesamt, eigener, geteilter)
+  203 98 31 app.gamenative                                                        
+  80 15 7 com.android.webview:sandboxed_process0:org.chromium.content.app.Sandbo
+  18 6 1 com.android.webview:webview_apk                                       
+  8 3 1 webview_zygote                                                        
+  6 4 0 com.android.webview:webview_service                                   
+  0 0 0 sh -c u=$(stat -c %u /data/data/app.gamenative); for p in $(ls /proc |
+  0 0 0 sh -c u=$(stat -c %u /data/data/app.gamenative); for p in $(ls /proc |
+  MemFree: 5230660 kB MemAvailable: 13724284 kB Cached: 8779540 kB Dirty: 4744 kB Shmem: 314896 kB
+[   120s] GUT    Code Vein aus GameHub Lite lässt sich nur kopieren {"name":"Code Vein","ordner":"CODE VEIN","exen":["CodeVein.exe","CodeVein/Binaries/Win64/CodeVein-Win64-Shipping.exe"],"gid":678960,"drm":true,"size":1401709781,"free":106709676032,"pfad":"","exe":"CodeVein.exe"}
+[   126s] mitten beim Kopieren {"p":47,"f":"pakchunk0-WindowsNoEditor.pak","t":"0,6 von 1,3 GB"} 7078080 700000000
+7078064 4194304
+[   127s] nach dem Abbruch pakchunk0-WindowsNoEditor.pak 7078080 700000000 1798917150
+pakchunk1-WindowsNoEditor.pak 7078064 12582912 1798917260
+0
+[   130s] GUT    Nach einem Abbruch beim Kopieren sagt die App, was war und wie es weitergeht Code Vein | Spiele |  | Das Kopieren wurde unterbrochen. |  | Grund laut Android: Android hat die App beendet. |  | Hol das Spiel einfach noch einmal. Es geht dort weiter, wo es aufgehört hat. |  | Bericht speichern | Ausblenden |  | Spiel geladen | CodeVein.exe |  | Noch nicht bei Steam angemeldet | Beim ersten Start scannst du d
+[   131s] GUT    Nach der Unterbrechung bleibt das bisher eingerichtete Spiel erhalten {"id":"codevein","n":"Code Vein","t":"exe","path":"/storage/emulated/0/Download/Vom PC/Code Vein","exe":"CodeVein.exe","gid":678960,"proj":"CodeVein","drm":1,"online":1,"breit":1920,"hoch":0,"cap":30,"tune":1,"scale":70,"runs":[]}
+[   156s] GUT    Das Kopieren füllt den Arbeitsspeicher nicht {'MemFree': '13126 -> 13126', 'Cached': '1178 -> 1189', 'Dirty': '1 -> 1'}
+[   156s] GUT    Der Hinweis auf die Unterbrechung ist danach weg Code Vein | Spiele |  | Spiel geladen | CodeVein.exe |  | Noch nicht bei Steam angemeldet | Beim ersten Start scannst du dafür einmal einen QR-Code mit der Steam-App auf dein
+[   156s] GUT    Das Spiel ist in die App kopiert und eingerichtet [{"id":"codevein","n":"Code Vein","t":"exe","path":"/data/user/0/app.gamenative/CustomGames/CODE VEIN","exe":"CodeVein.exe","gid":678960,"proj":"CodeVein","drm":1,"online":1,"breit":1920,"hoch":0,"cap":30,"tune":1,"scale":70,"runs":[]}]
+[   158s] Speicher nach dem Kopieren: 312 MB in 7 Prozessen (gesamt, eigener, geteilter)
+  204 100 31 app.gamenative                                                        
+  76 17 3 com.android.webview:sandboxed_process0:org.chromium.content.app.Sandbo
+  18 6 1 com.android.webview:webview_apk                                       
+  8 3 1 webview_zygote                                                        
+  6 4 0 com.android.webview:webview_service                                   
+  0 0 0 sh -c u=$(stat -c %u /data/data/app.gamenative); for p in $(ls /proc |
+  0 0 0 sh -c u=$(stat -c %u /data/data/app.gamenative); for p in $(ls /proc |
+  MemFree: 13344428 kB MemAvailable: 14070616 kB Cached: 1245588 kB Dirty: 2084 kB Shmem: 272784 kB
+[   158s] GUT    Nach einer Unterbrechung geht das Kopieren weiter: Die fertigen Dateien bleiben {'pakchunk0-WindowsNoEditor.pak': ['7078080', '700000000', '1798917150'], 'pakchunk1-WindowsNoEditor.pak': ['7078064', '12582912', '1798917260']} -> {'pakchunk0-WindowsNoEditor.pak': ['7078080', '700000000', '1798917150'], 'pakchunk1-WindowsNoEditor.pak': ['7078064', '700000000', '1798917153']}
+[   165s] GUT    Jede kopierte Datei ist Bit für Bit gleich fehlt set(), dazu kamen set()
+[   165s] GUT    Im Ordner der anderen App hat sich nichts verändert CODE VEIN
+ELDEN RING
+[   165s] GUT    Der Zugriff auf die andere App ist danach zurückgegeben 
+[   165s] Ohne Internet 0:	from all lookup local 
+5:	not from all to 172.16.0.0/12 unreachable
+10000:	from all fwmark 0xc0000/0xd0000 lookup legacy_system 
+11000:	from all iif lo oif eth0 uidrange 0-0 lookup eth0 
+getrennt
+[   167s] Speicher vor dem Start: 316 MB in 7 Prozessen (gesamt, eigener, geteilter)
+  207 105 29 app.gamenative                                                        
+  77 15 6 com.android.webview:sandboxed_process0:org.chromium.content.app.Sandbo
+  18 6 1 com.android.webview:webview_apk                                       
+  8 3 1 webview_zygote                                                        
+  6 4 0 com.android.webview:webview_service                                   
+  0 0 0 sh -c u=$(stat -c %u /data/data/app.gamenative); for p in $(ls /proc |
+  0 0 0 sh -c u=$(stat -c %u /data/data/app.gamenative); for p in $(ls /proc |
+  MemFree: 13360184 kB MemAvailable: 14096652 kB Cached: 1255192 kB Dirty: 4672 kB Shmem: 272872 kB
+[   167s] Tastenfokus FocusedDisplayId: 2 |   FocusedApplications: |     displayId=0, name='ActivityRecord{c23169b u0 app.gamenative/.MainActivityAliasDefault} t9}', dispatchingTimeout=5000ms |   FocusedWindows: |     displayId=2, name='65d8c4b app.gamenative' |   FocusRequests: |     displayId=2, name='65d8c4b app.gamenative' result='OK'
+[   168s] Phase start nach 0 s
+[   169s] GUT    Misslingt der Download, sagt die App das und fängt von selbst noch einmal an Code Vein |  | Code Vein wird gestartet |  | Der Download ist abgebrochen. Die App versucht es gleich noch einmal. |  | Beim ersten Mal lädt die App den Windows-Teil herunter und richtet ihn ein. Das dauert einig
+[   205s] Phase boot nach 37 s
+[   235s] Phase laden nach 67 s
+[   242s] Phase spiel nach 74 s
+[   251s] GUT    Windows-Programm läuft (erster Start) nach 83 s
+[   251s] Protokoll:
+start 1920x1080
+anzeigen innen
+ini C:\users\xuser\AppData\Local\CodeVein\Saved\Config\WindowsNoEditor\Engine.ini
+ini| ; >>> Port: sparsame Grafik
+ini| [SystemSettings]
+ini| r.Streaming.PoolSize=2048
+ini| r.ScreenPercentage=70
+ini| r.VolumetricFog=0
+ini| r.MotionBlurQuality=0
+ini| r.DepthOfFieldQuality=0
+ini| r.LensFlareQuality=0
+ini| r.SceneColorFringeQuality=0
+ini| r.SSR.Quality=0
+ini| r.LightShaftQuality=0
+ini| r.SSS.HalfRes=1
+ini| r.BloomQuality=2
+ini| r.Shadow.MaxResolution=1024
+ini| r.Shadow.MaxCSMResolution=1024
+ini| r.Shadow.CSM.MaxCascades=2
+ini| r.MaxAnisotropy=4
+ini| ; <<< Port
+reparieren vorher 64 falsch 0 selbst 64 in 221 ms
+neben Code: Uhrzeit 00000000 Prozess 00000000, 200000 mal geschrieben in 0 ms
+fehler 0 ende 0000004d nach 197 ms
+fehler 1 ende 0000004e nach 260 ms
+fehler 2 ende c000001d nach 186 ms
+fehler 3 ende 00000050 nach 184 ms
+fehler behandelt 4 von 4
+d3d11 80004005
+vulkan Wrapper(SwiftShader Device (LLVM 10.0.0))
+surface 1920x1080, 2 Formate, erstes 44, support 1
+kette 3 Bilder, Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 153, 30.5 je Sekunde
+bilder 304, 30.0 je Sekunde
+[   252s] GUT    Code Vein bekommt ein scharfes 16:9-Bild 1920x1080
+anzeigen 
+[   252s] GUT    Grafikwerte landen dort, wo Unreal-Spiele sie lesen 
+[   252s] GUT    Der Download hat beim zweiten Anlauf geklappt 1920x1080&#10;02.01. 19:16:09 das Spiel ist gestartet&#10;02.01. 19:16:09 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1920x1080, codevein.exe &quot;&quot; 1920x1080&#10;02.01. 19:16:11 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1920x1080, codevein.exe &quot;&quot; 1920x1080,  &quot;&quot; 1920x1080&#10;02.01. 19:16:11 oben ist etwas zu sehen&#10;02.01. 19:16:13 erstes Bild nach 37 Sekunden</string>
+[   252s] GUT    Das Spiel darf seinen eigenen, schon gelaufenen Code reparieren ['reparieren vorher 64 falsch 0 selbst 64 in 221 ms\r']
+[   252s] GUT    Fehler in geschütztem Code behandelt Windows wie auf dem PC, statt dass das Spiel verschwindet ['fehler 0 ende 0000004d nach 197 ms\r', 'fehler 1 ende 0000004e nach 260 ms\r', 'fehler 2 ende c000001d nach 186 ms\r', 'fehler 3 ende 00000050 nach 184 ms\r', 'fehler behandelt 4 von 4\r']
+[   253s] GUT    Dafür liegt die korrigierte ntdll.dll schon beim allerersten Start an ihrem Platz 571bb43e62c7527e82e4b60fc0c3bb654b098ab7c68ba3efcab76090c20c3fb6  /data/data/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/aarch64-windows/ntdll.dll
+571bb43e62c7527e82e4b60fc0c3bb654b098ab7c68ba3efcab76090c20c3fb6  /data/data/app.gamenative/files/imagefs/home/xuser-CUSTOM_GAME_2045436028/.wine/drive_c/windows/system32/ntdll.dll
+790a6bd8f3b1d3d8ec84ff6471b9dbe8dfb144983f590209b9bf1110c65ea213  /data/data/app.gamenative/files/duo_ntdll.dll
+/data/data/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/base_prefix/.wine/drive_c/windows/system32/ntdll.dll
+/data/data/app.gamenative/files/imagefs_shared/home/xuser-CUSTOM_GAME_2045436028/.wine/drive_c/windows/system32/ntdll.dll
+[   253s] GUT    Neben seinem Code darf es schreiben, schnell und auch über Windows ['neben Code: Uhrzeit 00000000 Prozess 00000000, 200000 mal geschrieben in 0 ms\r']
+[   253s] GUT    Dafür läuft die mitgelieferte Übersetzung FEX_VALIDATEDCODE=1
+fexcorePreset":"INTERMEDIATE"
+fexcoreVersion":"2611-port-3308"
+fexcoreVersion":"2611-port-3308"
+2611-port-3308
+[   253s] GUT    Das Spiel bekommt eine Grenze für den Grafikspeicher DXVK_CONFIG=dxgi.maxDeviceMemory = 4096; dxgi.maxSharedMemory = 4096
+DXVK_CONFIG_FILE=/data/user/0/app.gamenative/files/imagefs/home/xuser/.config/dxvk.conf
+[   254s] GUT    Das Spiel zeichnet über Vulkan wie Direct3D-Spiele mit DXVK ['kette 3 Bilder, Art 0\r', 'bild holen -3\r', 'present -3, Art 0\r', 'kette 3 Bilder, Art 1\r']
+[   260s] Speicher im Spiel: 1066 MB in 20 Prozessen (gesamt, eigener, geteilter)
+  547 330 132 app.gamenative                                                        
+  94 75 11 A:\CodeVein.exe                                                       
+  77 16 3 com.android.webview:sandboxed_process0:org.chromium.content.app.Sandbo
+  49 43 0 C:\windows\system32xplorer.exe /desktop=shell,1920x1080 winhandler.e
+  44 43 0 winhandler.exe "A:\CodeVein.exe"                                      
+  44 41 0 C:\windows\system32	abtip.exe                                        
+  34 32 0 C:\windows\system32\winedevice.exe                                    
+  33 32 0 start.exe /exec explorer /desktop=shell,1920x1080 winhandler.exe      
+  22 22 0 C:\windows\system32\winedevice.exe                                    
+  MemFree: 8244824 kB MemAvailable: 13265340 kB Cached: 5579452 kB Dirty: 7176 kB Shmem: 419392 kB
+[   263s] GUT    Der untere Bildschirm bekommt laufend echte Spielbilder 137 -> 153
+[   265s] GUT    Unten sind Item, Leben, Begleiter, Gaben, Minikarte aus dem Spiel zu sehen (wie bei Code Vein gemessen) {'Item': 0.1957, 'Leben': 0.232, 'Begleiter': 0.0594, 'Gaben': 0.0801, 'Minikarte': 0.0037}
+[   265s] GUT    Oben füllt das Spiel den Bildschirm [1.0, 1.0, 1.0]
+[   268s] GUT    Oben läuft das Spiel sichtbar weiter 0.1292
+[   270s] GUT    Tippen auf das Item benutzt es 
+[   276s] GUT    Wischen und Pfeile wechseln das Item 1 1 2
+[   278s] GUT    Tippen auf die Lebensanzeige löst nichts aus 4
+[   284s] GUT    Menü unten öffnet das Menü des Spiels 1
+[   284s] GUT    Unten ist das echte Menü des Spiels zu sehen 0.0063 0.0353
+[   286s] GUT    Oben bleibt dabei die Spielwelt stehen 0.00000
+[   287s] GUT    Tippen trifft das richtige Symbol im Menü ['2']
+[   293s] GUT    Zwei Finger vergrößern das Menü, und Tippen trifft weiter genau ['2', '2', '4'] 0.0361
+[   296s] GUT    Zwei Finger schieben das vergrößerte Menü ['2', '2', '4', '2']
+[   300s] GUT    Zusammenziehen zeigt wieder alles ['2', '2', '4', '2', '7']
+[   302s] GUT    Ohne Vergrößerung sind zwei Finger das Mausrad ['rad 120\r', 'rad 120\r', 'rad 120\r', 'rad 120\r']
+[   307s] GUT    Karte zeigt unten die Minikarte groß, das Spiel läuft dabei weiter 0.0572 0.0028
+[   313s] GUT    Ganze Karte zeigt nur das Kartenfeld aus dem Menü, groß 0.0596 0.0000
+[   314s] GUT    Tippen auf die Karte trifft dieselbe Stelle im Spiel [('24', '75')]
+[   317s] GUT    Von der Karte zum Menü bleibt das Menü offen 
+[   321s] GUT    Items schließt das Menü wieder 2
+[   326s] GUT    Alle Items öffnet das Schnellmenü des Spiels 0.0682
+[   328s] GUT    Tippen trifft das richtige Fach ['schnellfeld 0']
+[   331s] GUT    Danach ist es wieder zu 2
+[   333s] GUT    Öffnet der Controller das Menü, zieht der untere Bildschirm mit 1
+[   337s] GUT    Und schaltet danach zurück 0
+[   342s] GUT    Der Controller kommt auch nach Berührungen unten beim Spiel an ['controller verbunden\r', 'knoepfe 0002\r', 'knoepfe 0000\r', 'knoepfe 0008\r', 'knoepfe 0000\r', 'knoepfe 0004\r', 'knoepfe 0000\r', 'knoepfe 0008\r']
+[   347s] GUT    Zum Anpassen ist unten das ganze Spielbild zu sehen 0.0065 0.0128
+[   356s] Speicher im Spiel, später: 1057 MB in 20 Prozessen (gesamt, eigener, geteilter)
+  536 327 124 app.gamenative                                                        
+  94 75 11 A:\CodeVein.exe                                                       
+  79 16 3 com.android.webview:sandboxed_process0:org.chromium.content.app.Sandbo
+  49 43 0 C:\windows\system32xplorer.exe /desktop=shell,1920x1080 winhandler.e
+  44 43 0 winhandler.exe "A:\CodeVein.exe"                                      
+  44 41 0 C:\windows\system32	abtip.exe                                        
+  34 32 0 C:\windows\system32\winedevice.exe                                    
+  33 32 0 start.exe /exec explorer /desktop=shell,1920x1080 winhandler.exe      
+  22 22 0 C:\windows\system32\winedevice.exe                                    
+  MemFree: 8181476 kB MemAvailable: 13236296 kB Cached: 5614900 kB Dirty: 1812 kB Shmem: 421456 kB
+[   359s] Messwerte {"bat":0,"laedt":false,"ram":13.2,"zwei":true,"still":true,"phase":"spiel","fps":29.9,"cpu":99,"unten":3,"bilder":776}
+[   365s] GUT    Bericht lässt sich speichern {'bericht.txt': 879859, 'duo_spur_jetzt_320_0.bin': 10522704, 'bild.jpg': 94784, 'spiel.txt': 1672}
+[   365s] GUT    Er nennt den Aufbau der Spieldaten Programm 5235 start.exe
+Programm 5262 services.exe
+Programm 5269 winedevice.exe
+Programm 5284 plugplay.exe
+Programm 5294 svchost.exe
+Programm 5306 winedevice.exe
+Programm 5325 explorer.exe
+Programm 5334 winhandler.exe
+Programm 5342 rpcss.exe
+Programm 5359 tabtip.exe
+Programm 5366 CodeVein.exe
+Programm bei 140000000, 20 Abschnitte, Zeitstempel 6b394c07
+Abschnitt .text 1000 c068 60000060
+Abschnitt .data e000 e0 c0000040
+Abschnitt .schutz f000 41000 e0000020
+Abschnitt .rdata 50000 1aa0 40000040
+Abschnitt .pdata 52000 54c 40000040
+Abschnitt .xdata 53000 64c 40000040
+Abschnitt .bss 54000 1e880 c0000080
+Abschnitt .idata 73000 f88 c0000040
+Abschnitt .CRT 74000 60 c0000040
+Abschnitt .tls 75000 10 c0000040
+Abschnitt .reloc 76000 90 42000040
+Abschnitt /4 77000 6e0 42000040
+Abschnitt /19 78000 140c9 42000040
+Abschnitt /31 8d000 3605 42000040
+Abschnitt /45 91000 701a 42000040
+Abschnitt /57 99000 186
+[   365s] GUT    Er nennt jede Stelle, an der es einen Fehler gab ['357.275:0140:0144:err:seh:note_exception place 0: exception c0000005 flags 0 at 0000555500001000 in the main thread, parameters 2 8 555500001000 0', '357.533:0148:014c:err:seh:note_exception place 0: exception c000001d flags 0 at L"CodeVein.exe"+4f03a in the main thread, parameters 0 0 0 0', '357.716:0150:0154:err:seh:note_exception place 0: exception c000001d flags 0 at L"CodeVein.exe"+4f066 in the main thread, parameters 0 0 0 0', '357.987:012c:0130:err:seh:note_exception place 0: exception 20474343 flags 0 at L"kernelbase.dll"+8ec08 in the main thread, parameters 1 16445d0 0 0']
+[   365s] GUT    Er sagt, womit das Spiel beschäftigt ist == Auslastung
+Spiel CodeVein.exe
+gemessen 3.1 s, Angaben in Prozent eines Kerns: Programm, Kern, Wechsel je Sekunde
+Prozess App 392 + 4, 1242/s freiwillig, 4014/s gedrängt
+Prozess CodeVein.exe 3 + 0, 333/s freiwillig, 138/s gedrängt
+Thread App Thread<01> S 98 + 1, 12/s freiwillig, 1319/s gedrängt
+Thread App Thread<00> R 97 + 1, 17/s freiwillig, 238/s gedrängt
+Thread App Thread<02> R 96 + 0, 12/s freiwillig, 421/s gedrängt
+Thread App Thread<03> R 95 + 1, 13/s freiwillig, 1400/s gedrängt
+Thread App duo-bericht R 2 + 1, 19/s freiwillig, 18/s gedrängt
+Thread CodeVein.exe CodeVein.exe S 2 + 0, 69/s freiwillig, 47/s gedrängt
+  im Kern 98 59x, running 1x
+Thread CodeVein.exe CodeVein.exe S 0 + 0, 136/s freiwillig, 66/s gedrängt
+  im Kern 98 51x, running 8x, 63 1x
+  Übersetzen 0.0 %, Ausnahmen 0.0 %, neue Stücke 0/s, Nachschlagen 1/s, Code geändert 0/s, krumme Zugriffe 0/s
+  2 Stellen bei 60 Blicken
+    55x EXE+2f40, 8192 Bytes syscall 2 lock 38, beginnt mit 41 57 41 56 41 55 41 54 55 57 56 53 48 81 ec a8 08 00 00 0f 11 b4 24 40 08 00 00 0f 11 bc 24 50 08 00 00 44 0f 11 84 24
+    5x user32.dll+131920, 14 Bytes, beginnt mit 48 8b c4 48 89 58 20 55 5d e9 de 59 fa ff cc cc 48 8b c4 48 89 58 20 55 5d e9 ee ed fa ff cc cc 48 8b c4 48 89 58 20 55
+Thread CodeVein.exe wine_xinput_hid S 0 + 0, 0/s freiwillig, 19/s gedrängt
+  im Kern 98 59x, running 1x
+  Übersetzen 0.0 %, Ausnahmen 0.0 %, neue Stücke 0/s, Nachschlagen 0/s, Code geändert 0/s, krumme Zugriffe 0/s
+  1 Stellen bei 60 Blicken
+    60x EXE+6780, 48 Bytes, beginnt mit 55 48 89 e5 48 83 ec 20 83 fa 03 74 13 85 d2 74 0f b8 01 00 00 00 48 83 c4 20 5d c3 0f 1f 40 00 e8 ab 0a 00 00 b8 01 00
+Thread CodeVein.exe wine_sechost_de S 0 + 0, 0/s freiwillig, 0/s gedrängt
+  Übersetzen 0.0 %, Ausnahmen 0.0 %, neue Stücke 0/s, Nachschlagen 0/s, 
+[   365s] GUT    Er enthält nichts über Konten 
+[   373s] GUT    Tasten, Maus und Text kommen an ['zeichen 9', 'zeichen 72', 'zeichen 105', 'zeichen 50']
+[   387s] GUT    Anhalten hält das Programm an pause 0
+[   400s] GUT    Danach läuft es weiter 
+[   409s] GUT    Nach dem Ausflug zum Startbildschirm läuft das Spiel weiter Laufzeit spiel
+[   414s] GUT    Beenden führt zurück zur Startseite Startseite leer
+[   417s] GUT    Spielstand lässt sich sichern total 12
+drwxrws--- 2 u0_a73 media_rw 4096 2027-01-02 19:19 .
+drwxrws--- 3 u0_a73 media_rw 4096 2027-01-02 19:19 ..
+-rw-rw---- 1 u0_a73 media_rw  155 2027-01-02 19:19 2027-01-02 19-19-08.zip
+[   417s] GUT    „Starten“ gibt es bei Code Vein auch ohne Steam-Konto Code Vein | Spiele |  | Spiel geladen | CodeVein.exe |  | Noch nicht bei Steam angemeldet | Beim ersten Start scannst du dafür einmal einen QR-Code mit der Steam-App auf deinem Handy. |  | Starten | Leistung | Schön | feines Bild, 30 FPS | Ausgewogen | 30 FPS | Flüssig | bis 60 FPS | Sparsam | k
+[   420s] GUT    Beim ersten Mal erscheint oben der QR-Code von Steam https://s.team/q/1 Startseite anmelden
+[   420s] GUT    Unten steht, was damit zu tun ist Code Vein |  | Scanne den Code mit der Steam-App auf deinem Handy. |  | Öffne dort unten das Schild „Steam Guard“, tippe auf „QR-Code scannen“ und bestätige die Anmeldung. Danach startet das Spiel von selbst. |  | Das ist nur beim ersten Mal nötig. Code Vein hat einen Kopierschutz und fragt bei Steam nach, ob e
+[   424s] GUT    Abbrechen führt zurück zur Startseite leer
+[   436s] GUT    Name und Passwort gehen auch, dafür öffnet sich die Seite der Laufzeit Laufzeit 'Code Vein\n\nMelde dich oben bei Steam an.\n\nDanach geht es von selbst hierher zurück. Dein Passwort bekommt nur Steam.\n\nAbbrechen'
+[   439s] GUT    Auch von dort geht es zurück Startseite
+[   449s] GUT    Mit Steam-Konto wird aus dem kopierten Ordner das Steam-Spiel Code Vein kennung_codevein">STEAM_678960< . .. .download_complete .gamenative CodeVein CodeVein.exe _CommonRedist protokoll.txt vcredist_x64.exe
+[   451s] Phase start nach 0 s
+[   454s] Phase boot nach 3 s
+[   458s] Phase laden nach 7 s
+[   462s] Phase spiel nach 12 s
+[   472s] GUT    Windows-Programm läuft (zweiter Start) nach 21 s
+[   472s] Protokoll:
+ Sekunde
+rechts 646 634
+taste 16
+taste 72
+zeichen 72
+taste 73
+zeichen 105
+taste 50
+zeichen 50
+bilder 4066, 30.0 je Sekunde
+bilder 4110, 2.8 je Sekunde
+bilder 4262, 30.4 je Sekunde
+bilder 4412, 30.0 je Sekunde
+bilder 4538, 18.8 je Sekunde
+bilder 4691, 30.6 je Sekunde
+start 1280x1080
+anzeigen aussen
+ini C:\users\xuser\AppData\Local\CodeVein\Saved\Config\WindowsNoEditor\Engine.ini
+ini| ; >>> Port: sparsame Grafik
+ini| [SystemSettings]
+ini| r.Streaming.PoolSize=2048
+ini| r.VolumetricFog=0
+ini| r.MotionBlurQuality=0
+ini| r.DepthOfFieldQuality=0
+ini| r.LensFlareQuality=0
+ini| r.SceneColorFringeQuality=0
+ini| r.SSR.Quality=0
+ini| r.LightShaftQuality=0
+ini| r.SSS.HalfRes=1
+ini| r.BloomQuality=2
+ini| r.Shadow.MaxResolution=1024
+ini| r.Shadow.MaxCSMResolution=1024
+ini| r.Shadow.CSM.MaxCascades=2
+ini| r.MaxAnisotropy=4
+ini| ; <<< Port
+spielstand Lauf 356857
+reparieren vorher 64 falsch 0 selbst 64 in 207 ms
+neben Code: Uhrzeit 00000000 Prozess 00000000, 200000 mal geschrieben in 0 ms
+fehler 0 ende 0000004d nach 170 ms
+fehler 1 ende 0000004e nach 186 ms
+fehler 2 ende c000001d nach 194 ms
+fehler 3 ende 00000050 nach 188 ms
+fehler behandelt 4 von 4
+d3d11 80004005
+vulkan Wrapper(SwiftShader Device (LLVM 10.0.0))
+surface 1280x1080, 2 Formate, erstes 44, support 1
+kette 3 Bilder, Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 153, 30.6 je Sekunde
+bilder 303, 30.0 je Sekunde
+[   472s] GUT    Spielstand vom ersten Lauf ist noch da 
+[   473s] GUT    Mit mehr Höhe auf Automatisch bekommt das Spiel zuerst ein etwas höheres Bild 1280x1080
+anzeigen 
+[   482s] GUT    Unten sind Item, Leben, Gaben, Minikarte aus dem Spiel zu sehen (Anzeigen in den Ecken) {'Item': 0.0573, 'Leben': 0.0568, 'Gaben': 0.0878, 'Minikarte': 0.0051}
+[   488s] GUT    Beenden führt zurück zur Startseite Startseite leer
+[   488s] Phase boot nach 0 s
+[   492s] Phase laden nach 3 s
+[   499s] Phase spiel nach 10 s
+[   508s] GUT    Windows-Programm läuft (dritter Start) nach 20 s
+[   508s] Protokoll:
+Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 153, 30.6 je Sekunde
+bilder 303, 30.0 je Sekunde
+bilder 454, 30.0 je Sekunde
+stick 32000
+bilder 604, 30.0 je Sekunde
+stick 0
+bilder 754, 30.0 je Sekunde
+start 1280x1440
+anzeigen aussen
+ini C:\users\xuser\AppData\Local\CodeVein\Saved\Config\WindowsNoEditor\Engine.ini
+ini| ; >>> Port: sparsame Grafik
+ini| [SystemSettings]
+ini| r.Streaming.PoolSize=2048
+ini| r.VolumetricFog=0
+ini| r.MotionBlurQuality=0
+ini| r.DepthOfFieldQuality=0
+ini| r.LensFlareQuality=0
+ini| r.SceneColorFringeQuality=0
+ini| r.SSR.Quality=0
+ini| r.LightShaftQuality=0
+ini| r.SSS.HalfRes=1
+ini| r.BloomQuality=2
+ini| r.Shadow.MaxResolution=1024
+ini| r.Shadow.MaxCSMResolution=1024
+ini| r.Shadow.CSM.MaxCascades=2
+ini| r.MaxAnisotropy=4
+ini| ; <<< Port
+spielstand Lauf 577425
+reparieren vorher 64 falsch 0 selbst 64 in 184 ms
+neben Code: Uhrzeit 00000000 Prozess 00000000, 200000 mal geschrieben in 0 ms
+fehler 0 ende 0000004d nach 160 ms
+fehler 1 ende 0000004e nach 161 ms
+fehler 2 ende c000001d nach 169 ms
+fehler 3 ende 00000050 nach 190 ms
+fehler behandelt 4 von 4
+d3d11 80004005
+vulkan Wrapper(SwiftShader Device (LLVM 10.0.0))
+surface 1280x1440, 2 Formate, erstes 44, support 1
+kette 3 Bilder, Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 153, 30.6 je Sekunde
+bilder 303, 30.0 je Sekunde
+[   509s] GUT    Beim nächsten Start ist es hoch genug für die Anzeigen 1280x1440
+anzeigen 
+[   519s] GUT    Unten sind Item, Leben, Gaben, Minikarte aus dem Spiel zu sehen (hohes Bild) {'Item': 0.0718, 'Leben': 0.0715, 'Gaben': 0.0851, 'Minikarte': 0.0122}
+[   519s] GUT    Oben ist dann nur noch die Spielwelt, ganz ohne Anzeigen [0.95, 0.95, 1.0]
+[   524s] GUT    Beenden führt zurück zur Startseite Startseite leer
+[   525s] Phase boot nach 0 s
+[   529s] Phase laden nach 3 s
+[   532s] Phase spiel nach 7 s
+[   544s] GUT    Windows-Programm läuft (vierter Start) nach 19 s
+[   544s] Protokoll:
+ Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 153, 30.6 je Sekunde
+bilder 303, 30.0 je Sekunde
+bilder 454, 30.0 je Sekunde
+stick 32000
+bilder 605, 30.0 je Sekunde
+stick 0
+bilder 756, 30.0 je Sekunde
+start 1280x1440
+anzeigen innen
+ini C:\users\xuser\AppData\Local\CodeVein\Saved\Config\WindowsNoEditor\Engine.ini
+ini| ; >>> Port: sparsame Grafik
+ini| [SystemSettings]
+ini| r.Streaming.PoolSize=2048
+ini| r.VolumetricFog=0
+ini| r.MotionBlurQuality=0
+ini| r.DepthOfFieldQuality=0
+ini| r.LensFlareQuality=0
+ini| r.SceneColorFringeQuality=0
+ini| r.SSR.Quality=0
+ini| r.LightShaftQuality=0
+ini| r.SSS.HalfRes=1
+ini| r.BloomQuality=2
+ini| r.Shadow.MaxResolution=1024
+ini| r.Shadow.MaxCSMResolution=1024
+ini| r.Shadow.CSM.MaxCascades=2
+ini| r.MaxAnisotropy=4
+ini| ; <<< Port
+spielstand Lauf 613972
+reparieren vorher 64 falsch 0 selbst 64 in 198 ms
+neben Code: Uhrzeit 00000000 Prozess 00000000, 200000 mal geschrieben in 0 ms
+fehler 0 ende 0000004d nach 238 ms
+fehler 1 ende 0000004e nach 163 ms
+fehler 2 ende c000001d nach 177 ms
+fehler 3 ende 00000050 nach 161 ms
+fehler behandelt 4 von 4
+d3d11 80004005
+vulkan Wrapper(SwiftShader Device (LLVM 10.0.0))
+surface 1280x1440, 2 Formate, erstes 44, support 1
+kette 3 Bilder, Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 154, 30.6 je Sekunde
+bilder 304, 30.0 je Sekunde
+[   545s] GUT    Danach bleibt es bei dieser Höhe 1280x1440
+anzeigen 
+[   578s] GUT    Unten sind Item, Leben, Begleiter, Gaben, Minikarte aus dem Spiel zu sehen (hohes Bild, Anzeigen im 16:9-Teil) {'Item': 0.1957, 'Leben': 0.2134, 'Begleiter': 0.0612, 'Gaben': 0.0785, 'Minikarte': 0.0037}
+[   584s] GUT    Beenden führt zurück zur Startseite Startseite leer
+[   585s] Phase boot nach 0 s
+[   588s] Phase laden nach 3 s
+[   595s] Phase spiel nach 10 s
+[   603s] GUT    Windows-Programm läuft (fünfter Start) nach 19 s
+[   603s] Protokoll:
+lder 304, 30.0 je Sekunde
+bilder 455, 30.0 je Sekunde
+stick 32000
+bilder 606, 30.0 je Sekunde
+bilder 756, 30.0 je Sekunde
+bilder 906, 30.0 je Sekunde
+bilder 1056, 30.0 je Sekunde
+bilder 1207, 30.0 je Sekunde
+bilder 1357, 30.0 je Sekunde
+stick 0
+bilder 1508, 30.0 je Sekunde
+start 1280x720
+anzeigen innen
+ini C:\users\xuser\AppData\Local\CodeVein\Saved\Config\WindowsNoEditor\Engine.ini
+ini| ; >>> Port: sparsame Grafik
+ini| [SystemSettings]
+ini| r.Streaming.PoolSize=2048
+ini| r.VolumetricFog=0
+ini| r.MotionBlurQuality=0
+ini| r.DepthOfFieldQuality=0
+ini| r.LensFlareQuality=0
+ini| r.SceneColorFringeQuality=0
+ini| r.SSR.Quality=0
+ini| r.LightShaftQuality=0
+ini| r.SSS.HalfRes=1
+ini| r.BloomQuality=2
+ini| r.Shadow.MaxResolution=1024
+ini| r.Shadow.MaxCSMResolution=1024
+ini| r.Shadow.CSM.MaxCascades=2
+ini| r.MaxAnisotropy=4
+ini| ; <<< Port
+spielstand Lauf 650395
+reparieren vorher 64 falsch 0 selbst 64 in 230 ms
+neben Code: Uhrzeit 00000000 Prozess 00000000, 200000 mal geschrieben in 0 ms
+fehler 0 ende 0000004d nach 165 ms
+fehler 1 ende 0000004e nach 163 ms
+fehler 2 ende c000001d nach 171 ms
+fehler 3 ende 00000050 nach 164 ms
+fehler behandelt 4 von 4
+d3d11 80004005
+vulkan Wrapper(SwiftShader Device (LLVM 10.0.0))
+surface 1280x720, 2 Formate, erstes 44, support 1
+kette 3 Bilder, Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 153, 30.6 je Sekunde
+bilder 303, 30.0 je Sekunde
+[   604s] GUT    Bleiben die Ränder leer, entfällt die zusätzliche Höhe 1280x720
+anzeigen i
+[   608s] GUT    Unten sind Item, Leben, Begleiter, Gaben, Minikarte aus dem Spiel zu sehen (720p) {'Item': 0.1957, 'Leben': 0.2169, 'Begleiter': 0.0599, 'Gaben': 0.0784, 'Minikarte': 0.0037}
+[   614s] GUT    Beenden führt zurück zur Startseite Startseite leer
+[   624s] GUT    Solange das Bild schwarz ist, steht unten, was gerade passiert Code Vein |  | Code Vein wird gestartet |  | Code Vein lädt, das Bild ist noch schwarz. Das läuft seit 0:07. |  | Kommt in 0:22 kein Bild, probiert die App von selbst die nächste Grafikeinstellung. |  | Abbrechen
+[   646s] GUT    Oben steht solange das Titelbild mit dem Stand statt eines schwarzen Bilds (670, 943)
+[   646s] GUT    Kommt kein Bild, geht die App von selbst zur nächsten Grafikeinstellung Code Vein |  | Code Vein wird gestartet |  | Die App startet das Spiel mit der nächsten Grafikeinstellung. |  | Nach 30 Sekunden war noch kein Bild da. Jetzt läuft Grafikeinstellung 2 von 3. |  | Abbrechen
+[   666s] GUT    Der nächste Versuch läuft von selbst an und zeigt das Spiel spiel 2
+[   666s] GUT    Die Einstellung, mit der es ging, bleibt <int name="weg_codevein" value="1" />
+    <int name="lief_codevein" value="1" />
+[   666s] GUT    Der zweite Versuch nimmt ältere Treiber dxwrapperConfig":"version=2.4.1-gplasync
+[   668s] GUT    Unten sind Item, Leben, Begleiter, Gaben, Minikarte aus dem Spiel zu sehen (nach dem zweiten Versuch) {'Item': 0.1957, 'Leben': 0.2065, 'Begleiter': 0.0602, 'Gaben': 0.0786, 'Minikarte': 0.0037}
+[   673s] GUT    Beenden führt zurück zur Startseite Startseite leer
+[   725s] GUT    Beendet sich das Spiel gleich wieder, sagt die App das Code Vein | Spiele |  | Code Vein ist nicht gestartet. |  | Das Spiel hat sich nach 3 Sekunden selbst beendet, ohne ein Bild zu zeigen. |  | Ein Bericht hilft, den Fehler zu finden. |  | Bericht speichern | Ausblenden |  | Spiel geladen | CodeVein.exe |  | Noch nicht bei Steam angemeldet |  | 
+[   725s] Starts
+02.01. 19:23:08 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1280x720, codevein.exe &quot;&quot; 1280x720
+02.01. 19:23:09 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1280x720, codevein.exe &quot;&quot; 1280x720,  &quot;&quot; 1280x720
+02.01. 19:23:10 oben ist etwas zu sehen
+02.01. 19:23:11 erstes Bild nach 8 Sekunden
+02.01. 19:23:27 Start mit Einstellung 2, ältere Treiber
+02.01. 19:23:28 Windows startet
+02.01. 19:23:28 Programme [], Fenster keine
+02.01. 19:23:29 Programme [plugplay.exe, services.exe, svchost.exe, wineboot.exe, winedevice.exe, wineserver, winhandler.exe], Fenster keine
+02.01. 19:23:31 das Spiel ist gestartet
+02.01. 19:23:31 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1280x720
+02.01. 19:23:32 Programme [explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1280x720
+02.01. 19:23:56 Nach 28 Sekunden war noch kein Bild da.
+02.01. 19:23:56 wartet weiter
+02.01. 19:24:16 Das Spiel hat sich nach 3 Sekunden selbst beendet, ohne ein Bild zu zeigen.</string>
+[   735s] GUT    Solange nur das Startbild steht, sagt die App, dass das Spiel noch lädt Code Vein |  | Code Vein wird gestartet |  | Code Vein zeigt schon sein Startbild und lädt weiter. Das läuft seit 0:07. |  | Code Vein kann beim Starten mehrere Minuten brauchen, auch auf dem PC. Bleib solange in der App, sonst hält es an. |  | Abbrechen
+[   754s] GUT    Stirbt das Spiel hinter seinem Startbild, merkt die App das und versucht es von selbst neu Code Vein |  | Code Vein wird gestartet |  | Die App startet das Spiel mit der nächsten Grafikeinstellung. |  | Code Vein ist nach 13 Sekunden beim Laden abgestürzt. Jetzt läuft Grafikeinstellung 2 von 3. |  | Abbrechen
+[   765s] GUT    Der nächste Versuch zeigt dann das Spiel spiel 2
+[   779s] GUT    Was vor einem verbotenen Zugriff geschah, liegt als Spur dabei {'duo_spur_1_308_0.bin': (b'DUOSPUR1', 10524536, ['0xc0000005', '0x0', '0x1234', '0x140006667', '0x283', '0x138', '0x10000', '0x0']), 'duo_spur_jetzt_320_0.bin': (b'DUOSPUR1', 10522704, ['0xc0000005', '0x8', '0x555500001000', '0x555500001000', '0x246', '0x144', '0x10000', '0x0'])}
+[   779s] GUT    Der Bericht hält fest, was beim Absturz noch da war == Ende des Spiels 1
+Sat Jan 02 19:24:39 GMT 2027 Versuch 1, Standard, 13 Sekunden nach dem Start
+Von CodeVein-Win64-Shipping.exe sind noch 6 Threads da
+Thread 10568 CodeVein-Win64- Z 0.13 s, im Kern ? 0
+Thread 10570 wine S 0.0 s, im Kern 98 futex_do_wait
+Thread 10571 wine S 0.0 s, im Kern 98 futex_do_wait
+Thread 10572 wine S 0.0 s, im Kern 98 futex_do_wait
+Thread 10573 wine S 0.0 s, im Kern 98 futex_do_wait
+Thread 10575 CodeVein-Win64- S 0.0 s, im Kern 98 futex_do_wait
+Seit dem Start, Thread 148: Übersetzen 0.0 s, Ausnahmen 0.0 s, krumme Zugriffe 0, Code geändert 0, langsame Kommazahlen 0, neue Stücke 12, Nachschlagen 26
+Systemaufrufe NtQueryPerformanceCounter 686x, NtProtectVirtualMemory 217x, NtQueryVirtualMemory 199x, NtAllocateVirtualMemory 153x, NtFlushInstructionCache 109x, NtWriteFile 84x, NtFreeVirtualMemory 80x, NtCallbackReturn 63x, NtClose 40x, NtQuerySection 40x, NtReadFile 22x, NtMapViewOfSection 21x, NtOpenSection 16x, NtQueryValueKey 13x, NtAreMappedFilesTheSame 13x, NtAllocateVirtualMemoryEx 12x
+-- Ordner des Spiels
+11 Sat Jan 02 19:23:07 GMT 2027 /SaveGames/Spielstand.sav
+387 Sat Jan 02 19:19:44 GMT 2027 /Config/WindowsNoEditor/Engine.ini
+-- Zuletzt gemeldet
+ntsync: no usable /dev/ntsync, using userspace ntsync.
+850.655:0028:002c:err:module:use_lsteamclient lsteamclient disabled.
+850.655:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\wineboot.exe" at 0000000140000000: builtin
+850.655:0028:002c:trace:loaddll:build_ntdll_module Loaded L"C:\\windows\\system32\\ntdll.dll" at 0000005FFFE30000: builtin
+850.658:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernelbase.dll" at 0000005FFFAC0000: builtin
+850.658:0028:002c:trace:loaddll:build_module Loaded L"C:\\windows\\system32\\kernel32.dll" at 0000005FFFD10000: buil
+[   779s] GUT    Er zeigt auch den Verlauf des Starts == Verlauf des Starts
+CodeVein-Win64-Shipping.exe, je zehn Sekunden: Prozessor des Hauptthreads, auf welchem Kern, und aller Threads, Übersetzen, Ausnahmen, krumme Zugriffe, neue Stücke, Systemaufrufe, häufigste Stelle
+0:10  1 (3) 1 %, 0 %, 0 %, 0, 56, 1658, 100 % kernelbase.dll+104380
+0:12  nicht mehr lesbar, 84 % kernelbase.dll+104380
+zuletzt kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380 kernelbase.dll+104380
+Systemaufrufe seit dem Start: NtQueryPerformanceCounter 686x, NtProtectVirtualMemory 217x, NtQueryVirtualMemory 199x, NtAllocateVirtualMemory 153x, NtFlushInstructionCache 109x, NtWriteFile 84x, NtFreeVirtualMemory 80x, NtCallbackReturn 63x, NtClose 40x, NtQuerySection 40x, NtReadFile 22x, NtMapViewOfSection 21x, NtOpenSection 16x, NtQueryValueKey 13x, NtAreMappedFilesTheSame 13x, NtAllocateVirtualMemoryEx 12x, NtCreateSection 11x, NtOpenFile 11x, NtFsControlFile 7x, NtGetNlsSectionPtr 6x, NtCreateKey 6x, NtQueryVolumeInformationFile 6x, NtQueryAttributesFile 5x, NtQuerySystemTime 5x, NtOpenKeyEx 5x, NtAddAtom 4x, NtCreateFile 4x, NtQueryInformationProcess 3x, NtQueryInformationThread 3x, NtContinue 2x, NtQueryDefaultLocale 2x, NtQuerySystemInformation 2x, NtSetValueKey 2x, NtUnmapViewOfSection 2x, NtInitializeNlsFiles 1x, NtTerminateThread 1x, NtCreateThreadEx 1x, NtDuplicateObject 1x, NtResumeThread 1x, NtOpenKey 1x, NtQueryInformationToken 1x, NtDelayExecution 1x, NtQueryObject 1x
+insgesamt 1 Stellen, die häufigsten:
+    122x kernelbase.dll+104380, 14 Bytes, beginnt mit 48 8b c4 48 89 58 20 55 5d e9 9a c4 fd ff cc cc 48 8b c4 48 89 58 20 55 5d e9 26 e0 fd ff cc cc 48 8b c4 48 89 58 20 55
+
+
+[   781s] Starts
+02.01. 19:24:24 Programme [explorer.exe, plugplay.exe, services.exe, start.exe, svchost.exe, winedevice.exe, wineserver], Fenster keine
+02.01. 19:24:25 das Spiel ist gestartet
+02.01. 19:24:25 Programme [CodeVein-Win64-Shipping.exe, CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1280x720, codevein-win64-shipping.exe &quot;&quot; 493x489
+02.01. 19:24:26 oben ist etwas zu sehen
+02.01. 19:24:39 das Spiel ist weg, sein Startbild steht noch
+02.01. 19:24:39 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1280x720, codevein-win64-shipping.exe &quot;&quot; 493x489
+02.01. 19:24:47 Code Vein ist nach 13 Sekunden beim Laden abgestürzt.
+02.01. 19:24:50 Nächster Versuch mit Einstellung 2, ältere Treiber
+02.01. 19:24:50 Windows startet
+02.01. 19:24:50 Programme [], Fenster keine
+02.01. 19:24:52 Programme [plugplay.exe, services.exe, svchost.exe, wineboot.exe, winedevice.exe, wineserver, winhandler.exe], Fenster keine
+02.01. 19:24:53 Programme [explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1280x720
+02.01. 19:24:55 das Spiel ist gestartet
+02.01. 19:24:55 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1280x720, codevein.exe &quot;&quot; 1280x720,  &quot;&quot; 1280x720
+02.01. 19:24:55 oben ist etwas zu sehen
+02.01. 19:24:57 erstes Bild nach 6 Sekunden</string>
+[   797s] ohne Aufteilung: True {"bat":0,"laedt":false,"ram":13.7,"zwei":true,"still":true,"phase":"leer"} 1280x720
+anzeigen innen
+ini C:\users\xuser\AppData\Local\CodeVein\Saved\Config\WindowsNoEditor\Engine.ini
+ini| ; >>> Port: sparsame Grafik
+ini| [SystemSettings]
+ini| r.Streaming.PoolSize=2048
+ini| r.VolumetricFog=0
+ini| r.MotionBlurQuality=0
+ini| r.DepthOfFieldQuality=0
+ini| r.LensFlareQuality=0
+ini| r.SceneColorFringeQuality=0
+ini| r.SSR.Quality=0
+ini| r.LightShaftQuality=0
+ini| r.SSS.HalfRes=1
+ini| r.BloomQuality=2
+ini| r.Shadow.MaxResolution=1024
+ini| r.Shadow.MaxCSMResolution=1024
+ini| r.Shadow.CSM.MaxCascades=2
+ini| r.MaxAnisotropy=4
+ini| ; <<< Port
+spielstand Lauf 775 Code Vein | Spiele |  | Code Vein ist nicht gestartet. |  | Das Spiel hat sich nach 2 Sekunden selbst beendet, ohne ein Bild zu zeigen. Auch die anderen Grafikeinstellungen haben nicht geholfen. |  | Ein Bericht hilft, den Fehler zu finden. |  | Bericht speichern | Ausblenden |  | Spiel geladen | CodeVein.exe |  | Noch nicht bei
+[   797s] Starts
+02.01. 19:24:55 das Spiel ist gestartet
+02.01. 19:24:55 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1280x720, codevein.exe &quot;&quot; 1280x720,  &quot;&quot; 1280x720
+02.01. 19:24:55 oben ist etwas zu sehen
+02.01. 19:24:57 erstes Bild nach 6 Sekunden
+02.01. 19:25:15 Start mit Einstellung 3, ohne geteiltes Bild
+02.01. 19:25:18 Windows startet
+02.01. 19:25:18 Programme [], Fenster keine
+02.01. 19:25:23 Das Spiel hat sich nach 2 Sekunden selbst beendet, ohne ein Bild zu zeigen.</string>
+[   797s] Sperre ::1             ip6-localhost
+127.0.0.1 api.steampowered.com
+127.0.0.1 cm0-ord1.cm.steampowered.com
+PING api.steampowered.com (127.0.0.1) 56(84) bytes of data.
+[   798s] Konto -rw------- 1 u0_a77 u0_a77 38792 2027-01-02 19:25 /data/data/app.gamenative/files/datastore/PluviaPreferences.preferences_pb
+[   799s] GUT    Mit gespeichertem Konto steht dort, dass du angemeldet bist Code Vein | Spiele |  | Spiel geladen | CodeVein.exe |  | Bei Steam angemeldet |  | Starten | Leistung | Schön | feines Bild, 30 FPS | Ausgewogen | 30 FPS | Flüssig | bis 60 FPS | Sparsam | kühl, leise | Einzeln einstellen | Steam | Echtes 
+[   799s] Steam-Start ('start', 'Das Spiel wird vorbereitet.') nach 0 s
+[   802s] Steam-Start ('start', 'Der Windows-Teil wird vorbereitet.') nach 2 s
+[   807s] Steam-Start ('boot', 'Der Windows-Teil wird vorbereitet.') nach 8 s
+[   810s] Steam-Start ('boot', 'Windows startet.') nach 11 s
+[   830s] Steam-Start ('laden', 'Code Vein startet, noch ohne Bild.') nach 30 s
+[   832s] Steam-Start ('laden', 'Code Vein lädt, das Bild ist noch schwarz.') nach 32 s
+[   834s] Steam-Start ('spiel', None) nach 35 s
+[   903s] kein Seitenfoto unten Connection timed out
+[   906s] Prozesse /data/user/0/app.gamenative/files/imagefs_shared/proton/proton-11.0-3-arm64ec-12/lib/wine/../../bin/wineserver 
+C:\Program Files (x86)\Steam\steamapps\common\CODE VEIN\CodeVein.exe -useallavailablecores -high -useallavailablecores -high                                    
+C:\Program Files (x86)\Steam\steamclient_loader_x64.exe -useallavailablecores -high                                                                             
+C:\windows\system32\explorer.exe /desktop=shell,1280x720 winhandler.exe "C:\\Program Files (x86)\\Steam\\steamclient_loader_x64.exe" -useallavailablecores -high
+C:\windows\system32\plugplay.exe                                                                                                                                
+C:\windows\system32\rpcss.exe                                                                                                                                   
+C:\windows\system32\services.exe                                                                                                                                
+C:\windows\system32\svchost.exe -k LocalServiceNetworkRestricted                                                                                                
+C:\windows\system32\tabtip.exe                                                                                                                                  
+C:\windows\system32\winedevice.exe                                                                                                                              
+sh -c for p in /proc/[0-9]*; do tr "\0" " " < $p/cmdline 2>/dev/null | grep -iE "exe|wine" | cut -c1-160; done | sort -u | head -20 
+start.exe /exec explorer /desktop=shell,1280x720 winhandler.exe "C:\\Program Files (x86)\\Steam\\steamclient_loader_x64.exe" -useallavailablecores              
+winhandler.exe "C:\\Program Files (x86)\\Steam\\steamclient_loader_x64.exe" -useallavailablecores -high
+[   908s] GUT    Code Vein startet auch als Steam-Spiel und zeigt ein Bild {"bat":0,"laedt":false,"ram":13,"zwei":true,"still":true,"phase":"spiel","fps":30,"cpu":98,"unten":0,"bilder":748} <string name="kennung_codevein">STEAM_678960</string>
+[   908s] Starts
+ Einstellung 1, Standard
+02.01. 19:25:41 Windows startet
+02.01. 19:25:41 Programme [], Fenster keine
+02.01. 19:25:59 Programme [plugplay.exe, services.exe, svchost.exe, wineboot.exe, winedevice.exe, wineserver, winhandler.exe], Fenster keine
+02.01. 19:26:00 Programme [plugplay.exe, services.exe, start.exe, svchost.exe, winedevice.exe, wineserver], Fenster keine
+02.01. 19:26:02 das Spiel ist gestartet
+02.01. 19:26:02 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, steamclient_loader_x64.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1280x720
+02.01. 19:26:04 Programme [CodeVein.exe, explorer.exe, plugplay.exe, rpcss.exe, services.exe, start.exe, steamclient_loader_x64.exe, svchost.exe, tabtip.exe, winedevice.exe, wineserver, winhandler.exe], Fenster explorer.exe &quot;&quot; 1280x720, codevein.exe &quot;&quot; 1280x720,  &quot;&quot; 1280x720
+02.01. 19:26:04 oben ist etwas zu sehen
+02.01. 19:26:05 erstes Bild nach 24 Sekunden</string>
+[   908s] GUT    Die App lässt den Kopierschutz der EXE in Ruhe CodeVein CodeVein.exe _CommonRedist protokoll.txt vcredist_x64.exe
+[   917s] GUT    Das Steam-Konto lässt sich wieder abmelden Code Vein | Spiele |  | Spiel geladen | CodeVein.exe |  | Noch nicht bei Steam angemeldet | Beim ersten Start scannst du dafür einmal einen QR-Code mit der Steam-App auf deinem Handy. |  | Starten | Leistung | Schön | feines
+[   930s] GUT    Nach einem Absturz nennt die App den Grund Code Vein | Spiele |  | Die App wurde beim letzten Mal unerwartet beendet. |  | Grund laut Android: ein Fehler in der Grafik oder im Windows-Teil. |  | Ein Bericht hilft, den Fehler zu finden. |  | Bericht speichern | Au
+[   931s] GUT    Der Bericht nennt den Absturz == Frühere Beendigungen
+Sat Jan 02 19:27:37 GMT 2027 com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0, Grund 13, Status 0, Wichtigkeit 300, Speicher 73 MB, isolated not needed
+Sat Jan 02 19:27:31 GMT 2027 app.gamenative, Grund 5, Status 11, Wichtigkeit 100, Speicher 469 MB, crash
+Sat Jan 02 19:25:31 GMT 2027 app.gamenative, Grund 10, Status 0, Wichtigkeit 100, Speicher 0 MB, stop app.gamenative due to from pid 11324
+Sat Jan 02 19:25:30 GMT 2027 com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0, Grund 13, Status 0, Wichtigkeit 300, Speicher 0 MB, isolated not needed
+Sat Jan 02 19:25:30 GMT 2027 app.gamenative, Grund 10, Status 0, Wichtigkeit 100, Speicher 0 MB, stop app.gamenative due to from pid 11268
+Sat Jan 02 19:25:14 GMT 2027 com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProc
+[   934s] 124 von 124 Prüfungen gut []

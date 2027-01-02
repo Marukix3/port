@@ -1,0 +1,69 @@
+/data/data/app.gamenative:
+total 52
+drwx------  12 u0_a77 u0_a77       4096 2027-01-02 19:15 .
+drwxrwx--x 104 system system       4096 2027-01-02 19:14 ..
+drwx------   3 u0_a77 u0_a77       4096 2027-01-02 19:14 CustomGames
+drwxrwx--x   2 u0_a77 u0_a77       4096 2027-01-02 19:12 app_textures
+drwx------   3 u0_a77 u0_a77       4096 2027-01-02 19:25 app_webview
+drwxrws--x   5 u0_a77 u0_a77_cache 4096 2027-01-02 19:27 cache
+drwxrws--x   2 u0_a77 u0_a77_cache 4096 2027-01-02 19:12 code_cache
+drwxrwx--x   2 u0_a77 u0_a77       4096 2027-01-02 19:25 databases
+drwxrwx--x  20 u0_a77 u0_a77       4096 2027-01-02 19:27 files
+-rw-r--r--   1 root   root            3 2027-01-02 19:12 marke
+drwxrwx--x   2 u0_a77 u0_a77       4096 2027-01-02 19:12 no_backup
+drwxrwx--x   2 u0_a77 u0_a77       4096 2027-01-02 19:27 shared_prefs
+drwxrwx--x   2 u0_a77 u0_a77       4096 2027-01-02 19:15 storage
+
+/data/data/app.gamenative/files:
+total 196256
+drwxrwx--x 20 u0_a77 u0_a77      4096 2027-01-02 19:27 .
+drwx------ 12 u0_a77 u0_a77      4096 2027-01-02 19:15 ..
+drwx------  2 u0_a77 u0_a77      4096 2027-01-02 19:15 amazon
+drwx------  3 u0_a77 u0_a77      4096 2027-01-02 19:25 assets
+drwx------  6 u0_a77 u0_a77      4096 2027-01-02 19:15 contents
+drwx------  2 u0_a77 u0_a77      4096 2027-01-02 19:27 datastore
+drwxr-xr-x  3 root   root        4096 2027-01-02 19:12 duo_bild_678960_hero
+drwxr-xr-x  3 root   root        4096 2027-01-02 19:12 duo_bild_678960_logo
+-rw-------  1 u0_a77 u0_a77   1835008 2027-01-02 19:15 duo_ntdll.dll
+drwx------  2 u0_a77 u0_a77      4096 2027-01-02 19:15 epic
+drwx------  2 u0_a77 u0_a77      4096 2027-01-02 19:27 exit_info
+-rw-------  1 u0_a77 u0_a77  15527222 2027-01-02 19:15 experimental-drm-20261029.tzst
+drwx------  2 u0_a77 u0_a77      4096 2027-01-02 19:16 filedetect
+drwx------  2 u0_a77 u0_a77      4096 2027-01-02 19:15 gamepad_shm
+drwx------  6 u0_a77 u0_a77      4096 2027-01-02 19:25 gamescope
+drwxrwx--x  7 u0_a77 u0_a77      4096 2027-01-02 19:25 imagefs
+-rw-------  1 u0_a77 u0_a77 183506500 2027-01-02 19:15 imagefs_bionic.txz
+drwx------  5 u0_a77 u0_a77      4096 2027-01-02 19:15 imagefs_shared
+-rw-------  1 u0_a77 u0_a77      1468 2027-01-02 19:25 library_hero_slot.json
+-rw-------  1 u0_a77 u0_a77        24 2027-01-02 19:27 profileInstalled
+-rw-------  1 u0_a77 u0_a77         8 2027-01-02 19:12 profileinstaller_profileWrittenFor_lastUpdateTime.dat
+drwx------  2 u0_a77 u0_a77      4096 2027-01-02 19:19 profiles
+drwxrwx--x  4 u0_a77 u0_a77      4096 2027-01-02 19:25 pulseaudio
+drwx------  3 u0_a77 u0_a77      4096 2027-01-02 19:25 reshade
+drwx------  3 u0_a77 u0_a77      4096 2027-01-02 19:12 splitcompat
+drwx------  3 u0_a77 u0_a77      4096 2027-01-02 19:25 tmp
+
+/data/data/app.gamenative/files/imagefs:
+total 276
+drwxrwx--x  7 u0_a77 u0_a77   4096 2027-01-02 19:25 .
+drwxrwx--x 20 u0_a77 u0_a77   4096 2027-01-02 19:27 ..
+-rwxrwx--x  1 u0_a77 u0_a77   8196 2027-01-02 19:25 .DS_Store
+drwx------  2 u0_a77 u0_a77   4096 2027-01-02 19:25 .winlator
+drwxrwx--x  3 u0_a77 u0_a77   4096 2027-01-02 19:15 Steamless
+lrwxrwxrwx  1 u0_a77 u0_a77      7 2027-01-02 19:15 bin -> usr/bin
+lrwxrwxrwx  1 u0_a77 u0_a77      7 2027-01-02 19:15 etc -> usr/etc
+-rwxr-xr-x  1 u0_a77 u0_a77 241152 2027-01-02 19:15 generate_interfaces_file.exe
+lrwxrwxrwx  1 u0_a77 u0_a77     53 2027-01-02 19:15 home -> /data/user/0/app.gamenative/files/imagefs_shared/home
+lrwxrwxrwx  1 u0_a77 u0_a77      7 2027-01-02 19:15 lib -> usr/lib
+drwxrwx--x  4 u0_a77 u0_a77   4096 2027-01-02 19:19 opt
+lrwxrwxrwx  1 u0_a77 u0_a77      9 2027-01-02 19:15 share -> usr/share
+drwxrwx--x  2 u0_a77 u0_a77   4096 2027-01-02 19:15 storage
+lrwxrwxrwx  1 u0_a77 u0_a77      7 2027-01-02 19:15 tmp -> usr/tmp
+drwxrwx--x 10 u0_a77 u0_a77   4096 2027-01-02 19:15 usr
+lrwxrwxrwx  1 u0_a77 u0_a77      7 2027-01-02 19:15 var -> usr/var
+Filesystem      Size Used Avail Use% Mounted on
+overlay         144G  48G   96G  34% /storage/emulated/0/Android/obb
+		total        used        free      shared     buffers
+Mem:            15941        8985        6955         313          42
+-/+ buffers/cache:           8943        6998
+Swap:            3071           0        3071

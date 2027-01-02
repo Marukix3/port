@@ -1,0 +1,9 @@
+proton-12.0-3-arm64ec-12.wcp 200 119112928 Sat, 02 Jan 2027 01:16:42 GMT
+proton-11.0-3-arm64ec-12.wcp 200 119112930 Tue, 29 Dec 2026 23:49:19 GMT
+experimental-drm-20261029.tzst 200 15527222 Thu, 29 Oct 2026 10:22:00 GMT
+steamhost-20261228.tzst 200 56293859 Mon, 28 Dec 2026 19:06:03 GMT
+steam-token.tzst 200 10972 Tue, 13 Jan 2026 07:17:06 GMT
+library_hero.jpg 200 523620 https://shared.steamstatic.com/store_item_assets/steam/apps
+library_hero.jpg 200 523620 https://cdn.cloudflare.steamstatic.com/steam/apps
+logo.png 200 45445 https://shared.steamstatic.com/store_item_assets/steam/apps
+logo.png 200 45445 https://cdn.cloudflare.steamstatic.com/steam/apps

@@ -1,0 +1,59 @@
+Programm 5235 start.exe
+Programm 5262 services.exe
+Programm 5269 winedevice.exe
+Programm 5284 plugplay.exe
+Programm 5294 svchost.exe
+Programm 5306 winedevice.exe
+Programm 5325 explorer.exe
+Programm 5334 winhandler.exe
+Programm 5342 rpcss.exe
+Programm 5359 tabtip.exe
+Programm 5366 CodeVein.exe
+Programm bei 140000000, 20 Abschnitte, Zeitstempel 6b394c07
+Abschnitt .text 1000 c068 60000060
+Abschnitt .data e000 e0 c0000040
+Abschnitt .schutz f000 41000 e0000020
+Abschnitt .rdata 50000 1aa0 40000040
+Abschnitt .pdata 52000 54c 40000040
+Abschnitt .xdata 53000 64c 40000040
+Abschnitt .bss 54000 1e880 c0000080
+Abschnitt .idata 73000 f88 c0000040
+Abschnitt .CRT 74000 60 c0000040
+Abschnitt .tls 75000 10 c0000040
+Abschnitt .reloc 76000 90 42000040
+Abschnitt /4 77000 6e0 42000040
+Abschnitt /19 78000 140c9 42000040
+Abschnitt /31 8d000 3605 42000040
+Abschnitt /45 91000 701a 42000040
+Abschnitt /57 99000 1860 42000040
+Abschnitt /70 9b000 39d 42000040
+Abschnitt /81 9c000 2318 42000040
+Abschnitt /97 9f000 797e 42000040
+Abschnitt /113 a7000 567 42000040
+Namensliste bei 547b0, Text ab 16
+Objektliste bei 547d0, 1500 Einträge
+Abstände: Eltern 48, Kinder 56, nächstes 40, Stelle 68, Typ 112
+
+== Klassen und Werte
+K Class <  0 Class
+K Package <  0 Package
+K SceneComponent <  0 /Script/Engine
+  160 RelativeLocation Struct Vector
+K Widget <  0 /Script/Engine
+K CVItemSlot < Widget 240 /Script/CodeVein
+  218 ItemCount Int 
+
+== Teile der Oberfläche
+W Widget WB_HUD
+W CVItemSlot ItemSlot_0 in WB_HUD
+
+== Häufigkeit
+0001478 Object
+0000011 Class
+0000003 Package
+0000003 FloatProperty
+0000001 Widget
+0000001 StructProperty
+0000001 ScriptStruct
+0000001 IntProperty
+0000001 CVItemSlot

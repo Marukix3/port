@@ -1,0 +1,321 @@
+start 1920x1080
+anzeigen innen
+ini C:\users\xuser\AppData\Local\CodeVein\Saved\Config\WindowsNoEditor\Engine.ini
+ini| ; >>> Port: sparsame Grafik
+ini| [SystemSettings]
+ini| r.Streaming.PoolSize=2048
+ini| r.ScreenPercentage=70
+ini| r.VolumetricFog=0
+ini| r.MotionBlurQuality=0
+ini| r.DepthOfFieldQuality=0
+ini| r.LensFlareQuality=0
+ini| r.SceneColorFringeQuality=0
+ini| r.SSR.Quality=0
+ini| r.LightShaftQuality=0
+ini| r.SSS.HalfRes=1
+ini| r.BloomQuality=2
+ini| r.Shadow.MaxResolution=1024
+ini| r.Shadow.MaxCSMResolution=1024
+ini| r.Shadow.CSM.MaxCascades=2
+ini| r.MaxAnisotropy=4
+ini| ; <<< Port
+reparieren vorher 64 falsch 0 selbst 64 in 221 ms
+neben Code: Uhrzeit 00000000 Prozess 00000000, 200000 mal geschrieben in 0 ms
+fehler 0 ende 0000004d nach 197 ms
+fehler 1 ende 0000004e nach 260 ms
+fehler 2 ende c000001d nach 186 ms
+fehler 3 ende 00000050 nach 184 ms
+fehler behandelt 4 von 4
+d3d11 80004005
+vulkan Wrapper(SwiftShader Device (LLVM 10.0.0))
+surface 1920x1080, 2 Formate, erstes 44, support 1
+kette 3 Bilder, Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 153, 30.5 je Sekunde
+bilder 304, 30.0 je Sekunde
+bilder 455, 30.0 je Sekunde
+bilder 605, 30.0 je Sekunde
+bilder 755, 30.0 je Sekunde
+bilder 905, 30.0 je Sekunde
+knoepfe 0002
+aktion benutzen
+knoepfe 0000
+knoepfe 0008
+aktion weiter
+knoepfe 0000
+bilder 1056, 30.0 je Sekunde
+knoepfe 0004
+aktion davor
+knoepfe 0000
+knoepfe 0008
+aktion weiter
+knoepfe 0000
+bilder 1206, 30.0 je Sekunde
+knoepfe 0010
+aktion menue
+knoepfe 0000
+bilder 1357, 30.0 je Sekunde
+maus 446 196
+links 446 196
+menuepunkt 2
+bilder 1508, 30.0 je Sekunde
+maus 384 196
+maus 446 196
+links 446 196
+menuepunkt 2
+bilder 1659, 30.0 je Sekunde
+maus 554 196
+links 554 196
+menuepunkt 4
+maus 421 196
+links 446 196
+menuepunkt 2
+bilder 1809, 30.0 je Sekunde
+links 715 196
+menuepunkt 7
+rad 120
+rad 120
+rad 120
+rad 120
+bilder 1960, 30.0 je Sekunde
+knoepfe 2000
+aktion zurueck
+knoepfe 0000
+bilder 2111, 30.0 je Sekunde
+knoepfe 0010
+aktion menue
+knoepfe 0000
+bilder 2261, 30.0 je Sekunde
+links 1242 674
+kartenpunkt 24 75
+bilder 2411, 30.0 je Sekunde
+knoepfe 2000
+aktion zurueck
+knoepfe 0000
+bilder 2561, 30.0 je Sekunde
+knoepfe 0020
+aktion schnell
+knoepfe 0000
+bilder 2712, 30.0 je Sekunde
+links 530 590
+schnellfeld 0
+knoepfe 0020
+aktion schnell
+knoepfe 0000
+bilder 2863, 30.0 je Sekunde
+knoepfe 0010
+aktion menue
+knoepfe 0000
+knoepfe 0010
+aktion menue
+knoepfe 0000
+bilder 3014, 30.0 je Sekunde
+stick 32000
+stick 0
+bilder 3164, 30.0 je Sekunde
+bilder 3314, 30.0 je Sekunde
+bilder 3465, 30.0 je Sekunde
+bilder 3615, 30.0 je Sekunde
+bilder 3765, 30.0 je Sekunde
+taste 9
+zeichen 9
+bilder 3915, 30.0 je Sekunde
+rechts 646 634
+taste 16
+taste 72
+zeichen 72
+taste 73
+zeichen 105
+taste 50
+zeichen 50
+bilder 4066, 30.0 je Sekunde
+bilder 4110, 2.8 je Sekunde
+bilder 4262, 30.4 je Sekunde
+bilder 4412, 30.0 je Sekunde
+bilder 4538, 18.8 je Sekunde
+bilder 4691, 30.6 je Sekunde
+start 1280x1080
+anzeigen aussen
+ini C:\users\xuser\AppData\Local\CodeVein\Saved\Config\WindowsNoEditor\Engine.ini
+ini| ; >>> Port: sparsame Grafik
+ini| [SystemSettings]
+ini| r.Streaming.PoolSize=2048
+ini| r.VolumetricFog=0
+ini| r.MotionBlurQuality=0
+ini| r.DepthOfFieldQuality=0
+ini| r.LensFlareQuality=0
+ini| r.SceneColorFringeQuality=0
+ini| r.SSR.Quality=0
+ini| r.LightShaftQuality=0
+ini| r.SSS.HalfRes=1
+ini| r.BloomQuality=2
+ini| r.Shadow.MaxResolution=1024
+ini| r.Shadow.MaxCSMResolution=1024
+ini| r.Shadow.CSM.MaxCascades=2
+ini| r.MaxAnisotropy=4
+ini| ; <<< Port
+spielstand Lauf 356857
+reparieren vorher 64 falsch 0 selbst 64 in 207 ms
+neben Code: Uhrzeit 00000000 Prozess 00000000, 200000 mal geschrieben in 0 ms
+fehler 0 ende 0000004d nach 170 ms
+fehler 1 ende 0000004e nach 186 ms
+fehler 2 ende c000001d nach 194 ms
+fehler 3 ende 00000050 nach 188 ms
+fehler behandelt 4 von 4
+d3d11 80004005
+vulkan Wrapper(SwiftShader Device (LLVM 10.0.0))
+surface 1280x1080, 2 Formate, erstes 44, support 1
+kette 3 Bilder, Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 153, 30.6 je Sekunde
+bilder 303, 30.0 je Sekunde
+bilder 454, 30.0 je Sekunde
+stick 32000
+bilder 604, 30.0 je Sekunde
+stick 0
+bilder 754, 30.0 je Sekunde
+start 1280x1440
+anzeigen aussen
+ini C:\users\xuser\AppData\Local\CodeVein\Saved\Config\WindowsNoEditor\Engine.ini
+ini| ; >>> Port: sparsame Grafik
+ini| [SystemSettings]
+ini| r.Streaming.PoolSize=2048
+ini| r.VolumetricFog=0
+ini| r.MotionBlurQuality=0
+ini| r.DepthOfFieldQuality=0
+ini| r.LensFlareQuality=0
+ini| r.SceneColorFringeQuality=0
+ini| r.SSR.Quality=0
+ini| r.LightShaftQuality=0
+ini| r.SSS.HalfRes=1
+ini| r.BloomQuality=2
+ini| r.Shadow.MaxResolution=1024
+ini| r.Shadow.MaxCSMResolution=1024
+ini| r.Shadow.CSM.MaxCascades=2
+ini| r.MaxAnisotropy=4
+ini| ; <<< Port
+spielstand Lauf 577425
+reparieren vorher 64 falsch 0 selbst 64 in 184 ms
+neben Code: Uhrzeit 00000000 Prozess 00000000, 200000 mal geschrieben in 0 ms
+fehler 0 ende 0000004d nach 160 ms
+fehler 1 ende 0000004e nach 161 ms
+fehler 2 ende c000001d nach 169 ms
+fehler 3 ende 00000050 nach 190 ms
+fehler behandelt 4 von 4
+d3d11 80004005
+vulkan Wrapper(SwiftShader Device (LLVM 10.0.0))
+surface 1280x1440, 2 Formate, erstes 44, support 1
+kette 3 Bilder, Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 153, 30.6 je Sekunde
+bilder 303, 30.0 je Sekunde
+bilder 454, 30.0 je Sekunde
+stick 32000
+bilder 605, 30.0 je Sekunde
+stick 0
+bilder 756, 30.0 je Sekunde
+start 1280x1440
+anzeigen innen
+ini C:\users\xuser\AppData\Local\CodeVein\Saved\Config\WindowsNoEditor\Engine.ini
+ini| ; >>> Port: sparsame Grafik
+ini| [SystemSettings]
+ini| r.Streaming.PoolSize=2048
+ini| r.VolumetricFog=0
+ini| r.MotionBlurQuality=0
+ini| r.DepthOfFieldQuality=0
+ini| r.LensFlareQuality=0
+ini| r.SceneColorFringeQuality=0
+ini| r.SSR.Quality=0
+ini| r.LightShaftQuality=0
+ini| r.SSS.HalfRes=1
+ini| r.BloomQuality=2
+ini| r.Shadow.MaxResolution=1024
+ini| r.Shadow.MaxCSMResolution=1024
+ini| r.Shadow.CSM.MaxCascades=2
+ini| r.MaxAnisotropy=4
+ini| ; <<< Port
+spielstand Lauf 613972
+reparieren vorher 64 falsch 0 selbst 64 in 198 ms
+neben Code: Uhrzeit 00000000 Prozess 00000000, 200000 mal geschrieben in 0 ms
+fehler 0 ende 0000004d nach 238 ms
+fehler 1 ende 0000004e nach 163 ms
+fehler 2 ende c000001d nach 177 ms
+fehler 3 ende 00000050 nach 161 ms
+fehler behandelt 4 von 4
+d3d11 80004005
+vulkan Wrapper(SwiftShader Device (LLVM 10.0.0))
+surface 1280x1440, 2 Formate, erstes 44, support 1
+kette 3 Bilder, Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 154, 30.6 je Sekunde
+bilder 304, 30.0 je Sekunde
+bilder 455, 30.0 je Sekunde
+stick 32000
+bilder 606, 30.0 je Sekunde
+bilder 756, 30.0 je Sekunde
+bilder 906, 30.0 je Sekunde
+bilder 1056, 30.0 je Sekunde
+bilder 1207, 30.0 je Sekunde
+bilder 1357, 30.0 je Sekunde
+stick 0
+bilder 1508, 30.0 je Sekunde
+start 1280x720
+anzeigen innen
+ini C:\users\xuser\AppData\Local\CodeVein\Saved\Config\WindowsNoEditor\Engine.ini
+ini| ; >>> Port: sparsame Grafik
+ini| [SystemSettings]
+ini| r.Streaming.PoolSize=2048
+ini| r.VolumetricFog=0
+ini| r.MotionBlurQuality=0
+ini| r.DepthOfFieldQuality=0
+ini| r.LensFlareQuality=0
+ini| r.SceneColorFringeQuality=0
+ini| r.SSR.Quality=0
+ini| r.LightShaftQuality=0
+ini| r.SSS.HalfRes=1
+ini| r.BloomQuality=2
+ini| r.Shadow.MaxResolution=1024
+ini| r.Shadow.MaxCSMResolution=1024
+ini| r.Shadow.CSM.MaxCascades=2
+ini| r.MaxAnisotropy=4
+ini| ; <<< Port
+spielstand Lauf 650395
+reparieren vorher 64 falsch 0 selbst 64 in 230 ms
+neben Code: Uhrzeit 00000000 Prozess 00000000, 200000 mal geschrieben in 0 ms
+fehler 0 ende 0000004d nach 165 ms
+fehler 1 ende 0000004e nach 163 ms
+fehler 2 ende c000001d nach 171 ms
+fehler 3 ende 00000050 nach 164 ms
+fehler behandelt 4 von 4
+d3d11 80004005
+vulkan Wrapper(SwiftShader Device (LLVM 10.0.0))
+surface 1280x720, 2 Formate, erstes 44, support 1
+kette 3 Bilder, Art 0
+ausgabe vulkan 0
+xinput da
+controller verbunden
+bild holen -3
+present -3, Art 0
+kette 3 Bilder, Art 1
+bilder 153, 30.6 je Sekunde
+bilder 303, 30.0 je Sekunde
