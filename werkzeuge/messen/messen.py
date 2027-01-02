@@ -122,7 +122,11 @@ if vorbereiten():
     for neu in sorted(pathlib.Path('werkzeuge/messen').glob('fex-*.dll')):
         adb('push', str(neu), '/data/local/tmp/neu.dll')
         root(f'cp -p {fex} {fex}.alt; cp /data/local/tmp/neu.dll {fex}.neu; chown {uid}:{uid} {fex}.neu; chmod 700 {fex}.neu; mv {fex}.neu {fex}')
+        leser = subprocess.Popen(['sudo', 'python3', 'werkzeuge/messen/lies.py', 'messen.exe'], stdout=open('out/zaehler.txt', 'w'), stderr=subprocess.STDOUT)
         lauf(neu.stem, env, uid, exe, THOR)
+        subprocess.run(['sudo', 'pkill', '-f', 'lies.py'])
+        z = open('out/zaehler.txt').read().splitlines()
+        sag('Zähler\n' + '\n'.join(x[:900] for x in z[:2] + z[-3:]))
         root(f'mv {fex}.alt {fex}')
     lauf('ohne Pruefung auf geaenderten Code', env, uid, exe, dict(THOR, FEX_SMCCHECKS='none'))
 (AUS / 'logcat.txt').write_text(shell('logcat -d -v time | tail -3000', 120))
