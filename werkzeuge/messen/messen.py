@@ -162,7 +162,7 @@ if vorbereiten():
         zufall(neu.stem + ', alter Weg, angehalten', env, uid, exe, dict(GEPRUEFT, FEX_SPLITLOCKCALLS='0'), 40, 3, stoer='1')
         zufall(neu.stem + ', mit Fahrtenschreiber', env, uid, exe, dict(GEPRUEFT, FEX_PORTTRACE='16384'), 40, 3, stoer='1')
         root(f'find {env.get("GN_OVERLAY_UPPER", D)} {D}/files/imagefs_shared -name "duo_spur*" -delete')
-        zufall(neu.stem + ', Absturz mit Fahrtenschreiber', env, uid, exe, dict(GEPRUEFT, FEX_PORTTRACE='16384'), 5, 1, stoer='0 sturz')
+        zufall(neu.stem + ', Absturz mit Fahrtenschreiber', env, uid, exe, dict(GEPRUEFT, FEX_PORTTRACE='16384'), 5, 1, stoer='1 sturz')
         spur = root(f'find {env.get("GN_OVERLAY_UPPER", D)} {D}/files/imagefs_shared -name "duo_spur*" | xargs ls -la')
         sag('Spur', spur)
         for k, x in enumerate(re.findall(r'(/\S*duo_spur\S*)', spur)):
